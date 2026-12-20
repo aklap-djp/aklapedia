@@ -1,29 +1,29 @@
 /* Buku Troubleshooting SAKTI DJP Edisi 2: style.css dari file sumber, dicakup ke .bk */
 .bk {
-  --navy: #222D63;        
-  --navy-9: #0F173E;      
-  --navy-side: #121A45;   
-  --navy-2: #1A2357;      
-  --navy-3: #2E2C68;      
-  --gold: #F4BE16;        
-  --gold-2: #FFD70D;      
-  --red: #DA2D1D;         
-  --ink: #161D4B;         
-  --muted: #5A6286;       
-  --faint: #8C94BC;       
-  --line: #E2E5EF;        
-  --line-2: #EDEFF5;      
-  --surface: #FFFFFF;     
-  --surface-2: #F7F8FC;   
-  --bg: #F4F6FB;          
-  --hl: #FFF3C4;          
-  --link: #24357D;        
-  --ok: #1F7A4D;  --ok-bg: #E6F4EC;     
-  --bad: #B3261A; --bad-bg: #FDECEA;    
-  --warn: #7A4F00; --warn-bg: #FFF3C4;  
-  --info: #24357D; --info-bg: #EEF1FA;  
-  --r: 12px;              
-  --r-sm: 8px;            
+  --navy: #222D63;
+  --navy-9: #0F173E;
+  --navy-side: #121A45;
+  --navy-2: #1A2357;
+  --navy-3: #2E2C68;
+  --gold: #F4BE16;
+  --gold-2: #FFD70D;
+  --red: #DA2D1D;
+  --ink: #161D4B;
+  --muted: #5A6286;
+  --faint: #8C94BC;
+  --line: #E2E5EF;
+  --line-2: #EDEFF5;
+  --surface: #FFFFFF;
+  --surface-2: #F7F8FC;
+  --bg: #F4F6FB;
+  --hl: #FFF3C4;
+  --link: #24357D;
+  --ok: #1F7A4D;  --ok-bg: #E6F4EC;
+  --bad: #B3261A; --bad-bg: #FDECEA;
+  --warn: #7A4F00; --warn-bg: #FFF3C4;
+  --info: #24357D; --info-bg: #EEF1FA;
+  --r: 12px;
+  --r-sm: 8px;
 }
 .bk { font-feature-settings: "calt" 0; font-family: var(--mi-font, system-ui, sans-serif); font-size: 9.6pt; line-height: 1.58; color: var(--ink); }
 .bk { margin: 0; }
@@ -46,10 +46,7 @@
 .bk .foot-run a { color: var(--muted); }
 .bk .foot-run .ic { width: 8pt; height: 8pt; vertical-align: -1.2pt; margin-right: 1mm; color: var(--navy); }
 .bk svg.ic { width: 11pt; height: 11pt; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.bk .cover { page: cover; position: relative; width: 210mm; height: 297mm; overflow: hidden; color: #fff;
-  background:
-    radial-gradient(120% 90% at 100% 100%, rgba(218,45,29,.30), transparent 55%),
-    linear-gradient(135deg, var(--navy-2) 0%, var(--navy) 55%, var(--navy-3) 100%); }
+.bk .cover { page: cover; position: relative; width: 210mm; height: 297mm; overflow: hidden; color: #fff; background: radial-gradient(120% 90% at 100% 100%, rgba(218,45,29,.30), transparent 55%), linear-gradient(135deg, var(--navy-2) 0%, var(--navy) 55%, var(--navy-3) 100%); }
 .bk .cover-dots { position: absolute; inset: 0; background: radial-gradient(rgba(255,255,255,.075) 0.5mm, transparent 0.6mm) 0 0 / 6mm 6mm; }
 .bk .cover-stripe { position: absolute; left: 0; right: 0; top: 0; height: 3mm; background: linear-gradient(90deg, var(--gold) 0 64%, var(--red) 64% 100%); }
 .bk .cover-inner { position: absolute; left: 22mm; right: 22mm; top: 26mm; bottom: 22mm; }
@@ -107,10 +104,7 @@
 .bk .legend p { font-size: 8.3pt; color: var(--muted); margin: 0; line-height: 1.45; }
 .bk .legend .demo { margin-bottom: 1.6mm; }
 .bk .opener { page: opener; break-before: page; position: relative; width: 210mm; height: 297mm; }
-.bk .op-top { position: absolute; left: 0; right: 0; top: 0; height: 158mm; color: #fff; overflow: hidden;
-  background:
-    radial-gradient(110% 140% at 100% 100%, rgba(218,45,29,.30), transparent 55%),
-    linear-gradient(135deg, var(--navy-2) 0%, var(--navy) 60%, var(--navy-3) 100%); }
+.bk .op-top { position: absolute; left: 0; right: 0; top: 0; height: 158mm; color: #fff; overflow: hidden; background: radial-gradient(110% 140% at 100% 100%, rgba(218,45,29,.30), transparent 55%), linear-gradient(135deg, var(--navy-2) 0%, var(--navy) 60%, var(--navy-3) 100%); }
 .bk .op-top .cover-dots { opacity: .9; }
 .bk .op-stripe { position: absolute; left: 0; right: 0; top: 0; height: 2.4mm; background: linear-gradient(90deg, var(--gold) 0 64%, var(--red) 64% 100%); }
 .bk .op-in { position: absolute; left: 22mm; right: 22mm; bottom: 20mm; }
@@ -294,9 +288,9 @@
 .bk .about-intro strong { color: var(--navy); }
 .bk .src-line { margin-top: 10mm; font: 700 7.5pt var(--mi-font, system-ui, sans-serif); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .bk .stages { display: flex; gap: 2.6mm; margin: 2mm 0 5mm; break-inside: avoid; }
-.bk .stage { flex: 1; border: 0.3mm solid var(--line); border-radius: var(--r-sm); padding: 3mm; position: relative; background: var(--surface); display: flex; flex-direction: column; }
+.bk .stage { flex: 1; border: 0.3mm solid var(--line); border-radius: var(--r-sm); padding: 3mm; position: relative; background: var(--surface); display: block; }
 .bk .stage + .stage::before { content: "→"; position: absolute; left: -2.6mm; top: 3.2mm; color: #B8860B; font-weight: 800; }
-.bk .st-n { display: inline-block; align-self: flex-start; padding: 0 2mm; height: 5.6mm; border-radius: 99mm; background: var(--navy); color: #fff; font: 700 7.4pt/5.6mm var(--mi-font, system-ui, sans-serif); text-align: center; }
+.bk .st-n { display: inline-block; padding: 0 2mm; height: 5.6mm; border-radius: 99mm; background: var(--navy); color: #fff; font: 700 7.4pt/5.6mm var(--mi-font, system-ui, sans-serif); text-align: center; }
 .bk .st-t { font: 700 9pt/1.3 var(--mi-font, system-ui, sans-serif); margin: 2mm 0 1.6mm; }
 .bk .st-a { font-size: 8pt; line-height: 1.4; color: var(--ink); flex: 1; }
 .bk .st-a span, .bk .st-d small { display: block; font: 700 6.4pt var(--mi-font, system-ui, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: .6mm; }
@@ -327,10 +321,64 @@
 .bk a.pgn::after { content: target-counter(attr(href), page); font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
 .bk .qr td.r a::after { content: " · hlm. " target-counter(attr(href), page); }
 .bk .qr td.r a.xref::after { content: " · hlm. " target-counter(attr(href), page); }
-.bk #toc-rinci .toc-chap { padding: 1.4mm 0 .9mm; margin-top: 1.2mm; }
-.bk #toc-rinci .toc-row { padding: .55mm 0; font-size: 7.9pt; }
+.bk #bk-toc-rinci .toc-chap { padding: 1.4mm 0 .9mm; margin-top: 1.2mm; }
+.bk #bk-toc-rinci .toc-row { padding: .55mm 0; font-size: 7.9pt; }
 .bk .toc-row a, .bk .op-row a { position: relative; padding-right: 8mm; display: block; }
 .bk .toc-row a::after, .bk .op-row a::after { float: none !important; position: absolute; right: 0; top: 0; padding-left: 0 !important; }
+.bk .alur-h { display: flex; gap: 4mm; align-items: center; margin: 9mm 0 4mm; padding: 3.6mm 4mm; border-radius: var(--r); background: var(--hl); border: 0.3mm solid rgba(244,190,22,.7); break-after: avoid; }
+.bk .al-n { flex: none; width: 13mm; height: 13mm; border-radius: 3mm; background: var(--gold); color: var(--navy-9); text-align: center; }
+.bk .al-n small { display: block; font: 800 5.6pt var(--mi-font, system-ui, sans-serif); letter-spacing: .12em; padding-top: 1.6mm; }
+.bk .al-n b { display: block; font: 800 15pt/1 var(--mi-font, system-ui, sans-serif); margin-top: .4mm; }
+.bk .al-t { flex: 1; }
+.bk .al-t .item-cat { color: var(--warn); }
+.bk .alur-h h2 { font: 800 14pt/1.2 var(--mi-font, system-ui, sans-serif); margin-top: .6mm; bookmark-level: 2; }
+.bk .chapter > .keep:first-child .alur-h { margin-top: 0; }
+.bk h5.ssub { display: flex; gap: 2mm; align-items: baseline; font: 700 9.6pt/1.35 var(--mi-font, system-ui, sans-serif); color: var(--navy); margin: 4.6mm 0 2mm; bookmark-level: none; }
+.bk h5.ssub::before { content: ""; flex: none; width: 2.4mm; height: 2.4mm; border-radius: .6mm; background: var(--gold); align-self: center; }
+.bk h5.ssub .sn { flex: none; font: 800 7.6pt var(--mi-font, system-ui, sans-serif); color: var(--navy-9); background: var(--hl); border: 0.3mm solid rgba(244,190,22,.7); border-radius: 1mm; padding: 0 1.4mm; }
+.bk .clip { display: grid; grid-template-columns: 40mm 1fr; column-gap: 4mm; margin: 2.4mm 0 3.6mm; padding: 2.6mm; border: 0.3mm solid var(--line); border-radius: var(--r-sm); background: var(--surface); break-inside: avoid; }
+.bk .clip-v { display: block; border-radius: 1.6mm; background: linear-gradient(135deg, var(--navy-2), var(--navy)); color: #fff; padding: 2.4mm 2.8mm; min-height: 17mm; position: relative; }
+.bk .clip-v .ic { width: 15pt; height: 15pt; display: block; margin-bottom: 1.4mm; }
+.bk .clip-v .cv-src { display: block; font: 700 6.4pt var(--mi-font, system-ui, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.62); }
+.bk .clip-v b { display: block; font: 700 8.2pt/1.25 var(--mi-font, system-ui, sans-serif); color: #fff; margin-top: .4mm; }
+.bk .clip-v .cv-meta { display: block; font: 600 7.2pt var(--mi-font, system-ui, sans-serif); color: var(--gold); margin-top: .6mm; font-variant-numeric: tabular-nums; }
+.bk .clip-v.doc { background: var(--surface-2); border: 0.3mm dashed #B9C0DA; display: flex; align-items: center; justify-content: center; }
+.bk .clip-v.doc .ic { width: 20pt; height: 20pt; margin: 0; }
+.bk .clip-t { font-size: 9pt; line-height: 1.5; align-self: center; }
+.bk .clip-t > strong { color: var(--navy); }
+.bk p.srcnote { font-size: 7.8pt; line-height: 1.45; color: var(--muted); padding: 2mm 3mm 2mm 3mm; border-left: 0.8mm solid var(--line); background: var(--surface-2); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.bk p.srcnote .ic { width: 8pt; height: 8pt; vertical-align: -1pt; margin-right: 1.2mm; }
+.bk p.srcnote strong { color: var(--ink); }
+.bk nav.rel { display: flex; flex-wrap: wrap; gap: 1.6mm; align-items: center; margin: 3mm 0 5mm; padding-top: 2.4mm; border-top: 0.3mm dashed var(--line); break-inside: avoid; }
+.bk nav.rel .rel-k .ic { width: 9pt; height: 9pt; }
+.bk .pill { display: inline-block; font: 600 7.4pt/1.6 var(--mi-font, system-ui, sans-serif); padding: .2mm 2.4mm; border-radius: 99mm; border: 0.3mm solid var(--line); background: var(--surface-2); color: var(--muted); }
+.bk a.pill { color: var(--link); background: var(--info-bg); border-color: #D6DCF0; }
+.bk .pg-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2.6mm; margin: 2mm 0 3mm; }
+.bk .pg-tile { display: flex; gap: 2.6mm; align-items: center; border: 0.3mm solid var(--line); border-radius: var(--r-sm); padding: 2.6mm 3mm; background: var(--surface); color: var(--ink); }
+.bk .pg-tile b { flex: none; width: 8mm; height: 8mm; border-radius: 2mm; background: var(--gold); color: var(--navy-9); font: 800 11pt/8mm var(--mi-font, system-ui, sans-serif); text-align: center; }
+.bk .pg-tile b .ic { width: 10pt; height: 10pt; vertical-align: -1.5pt; }
+.bk .pg-tile.alt b { background: var(--hl); border: 0.3mm solid rgba(244,190,22,.7); }
+.bk .pg-tile span { flex: 1; font: 700 8.6pt/1.3 var(--mi-font, system-ui, sans-serif); }
+.bk .pg-tile i { flex: none; font-style: normal; font: 600 6.6pt var(--mi-font, system-ui, sans-serif); color: var(--muted); }
+.bk .pg-note { font-size: 8.4pt; color: var(--muted); }
+.bk .pg-note .ic { width: 9pt; height: 9pt; vertical-align: -1.6pt; margin-right: 1.4mm; }
+.bk .ix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin: 2mm 0 4mm; }
+.bk .ix-h { font: 700 7pt var(--mi-font, system-ui, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-bottom: 1.4mm; border-bottom: 0.5mm solid var(--navy); }
+.bk a.ix { display: flex; gap: 2.4mm; padding: 1.2mm 0; border-bottom: 0.25mm solid var(--line-2); color: var(--ink); font-size: 8.6pt; line-height: 1.3; }
+.bk a.ix b { flex: none; width: 8mm; color: var(--navy); }
+.bk a.ix span { flex: 1; }
+.bk a.ix::after { content: target-counter(attr(href), page); color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bk a.ix { display: block; position: relative; padding-left: 10.4mm; padding-right: 7mm; }
+.bk a.ix b { position: absolute; left: 0; top: 1.2mm; }
+.bk a.ix::after { position: absolute; right: 0; top: 1.2mm; }
+.bk #bk-toc-rinci .toc-chap { padding: 1mm 0 .7mm; margin-top: .8mm; }
+.bk #bk-toc-rinci .toc-row { padding: .35mm 0; font-size: 7.5pt; line-height: 1.25; }
+.bk #bk-toc-rinci .toc-chap a { font-size: 9.6pt; }
+.bk .legend-wide { border: 0.3mm solid var(--line); border-radius: var(--r-sm); padding: 3mm 3.4mm; margin-top: 3mm; break-inside: avoid; }
+.bk .legend-wide h4 { font: 700 8.6pt var(--mi-font, system-ui, sans-serif); margin-bottom: 1.4mm; }
+.bk .legend-wide p { font-size: 8.3pt; color: var(--muted); margin: 0; line-height: 1.45; }
+.bk .clip-v.jk { background: linear-gradient(135deg, #2B3A7A, var(--navy)); }
+.bk .clip-v.jk .ic { width: 14pt; height: 14pt; }
 .bk { background: transparent; color: var(--ink); font-size: 15px; line-height: 1.58; max-width: 880px; width: 100%; margin: 0 auto; padding: 0; }
 .bk h1, .bk h2, .bk h3, .bk h4 { font-family: inherit; }
 .bk section { scroll-margin-top: 80px; }
