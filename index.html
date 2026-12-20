@@ -1441,25 +1441,6 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
   })();
 
   const WA = '6281779164914';
-  const waLink = (r) => {
-    const rk = dash.data('rekap');
-    const s = rk.status === 'ok' ? rk.data.find((x) => x.kode_satker === r.kode_satker) : null;
-    const pesanWa = [
-      'Penjelasan Telaah Akun MyIntress (data 7 Desember 2026)',
-      `Satker: ${r.kode_satker} ${s ? s.nama_satker : (r.nama_satker || '')}`,
-      `${r.dokumen}${r.uraian ? ' ' + r.uraian : ''}`,
-      r.nilai != null && r.nilai !== '' ? `Nilai: Rp ${fmt(r.nilai)}` : '',
-      `Catatan penelaah: ${r.tindakan}`,
-      'Penjelasan: '
-    ].filter(Boolean).join('\n');
-    const a = document.createElement('a');
-    a.href = `https://wa.me/${WA}?text=${encodeURIComponent(pesanWa)}`;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.className = 'mi-wa';
-    a.textContent = 'Konfirmasi melalui WhatsApp (0817-7916-4914)';
-    return a;
-  };
   dash.draw('tanya-wa', (wadah) => {
     const d = dash.data('satker-pilih');
     const s = d.status === 'ok' && d.data.length ? d.data[0] : null;
@@ -1596,7 +1577,6 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
           sp.textContent = v; td.append(sp);
         } else td.textContent = v == null || v === '' ? '' : num ? fmt(v) : v;
         if (field === 'tindakan' && MI_FORM_URL && r.jenis === 'Telaah Akun') { td.append(document.createElement('br'), isiBtn(r)); }
-        if (field === 'tindakan' && v && /jelaskan/i.test(v)) { td.append(document.createElement('br'), waLink(r)); }
         const kelas = [num ? 'mi-num' : '', cls || ''].filter(Boolean).join(' ');
         if (kelas) td.className = kelas;
         tr.append(td);
