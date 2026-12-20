@@ -17,6 +17,17 @@ html, body { margin: 0; padding: 0; background: #F4F6FB; }
 .mi-buku-loncat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--mi-muted); }
 .mi-chip-buku { font: inherit; font-size: 12.5px; font-weight: 650; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--mi-border); background: var(--mi-surface); color: var(--mi-text); cursor: pointer; }
 .mi-chip-buku:hover { border-color: var(--mi-gold); background: var(--mi-hl); }
+.mi-buku-cari { position: sticky; top: 68px; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 10px; background: var(--mi-surface); border: 1px solid var(--mi-border); border-radius: 12px; box-shadow: 0 2px 10px rgba(15,23,62,.06); }
+.mi-buku-cari-kotak { flex: 1 1 220px; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px; height: 36px; border: 1px solid var(--mi-border); border-radius: 9px; background: var(--mi-surface-2); }
+.mi-buku-cari-kotak:focus-within { border-color: var(--mi-gold); box-shadow: 0 0 0 3px rgba(244,190,22,.22); }
+.mi-buku-cari-kotak svg { flex: none; width: 16px; height: 16px; color: var(--mi-muted); }
+.mi-buku-cari-kotak input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--mi-text); }
+.mi-buku-cari-info { font-size: 12.5px; color: var(--mi-muted); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 92px; }
+.mi-buku-cari-btn { font: inherit; font-size: 13px; font-weight: 650; height: 36px; min-width: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--mi-border); background: var(--mi-surface); color: var(--mi-text); cursor: pointer; }
+.mi-buku-cari-btn:hover:not(:disabled) { border-color: var(--mi-gold); background: var(--mi-hl); }
+.mi-buku-cari-btn:disabled { opacity: .45; cursor: default; }
+.bk mark.bk-cari { background: #FFE27A; color: #161D4B; border-radius: 2px; padding: 0 1px; box-shadow: 0 0 0 1px rgba(184,134,11,.35); }
+.bk mark.bk-cari.bk-cari-on { background: #F4BE16; box-shadow: 0 0 0 2px #DA2D1D; }
 .mi-wadah { container-type: inline-size; container-name: mi; }
 .mi-app {
   --mi-bg: #F4F6FB; --mi-surface: #FFFFFF; --mi-surface-2: #F7F8FC; --mi-border: #E2E5EF; --mi-border-2: #EDEFF5;
@@ -820,6 +831,16 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
           <button type="button" class="mi-chip-buku" data-buku-ke="bk-e">E · Akhir TA 2026</button>
           <button type="button" class="mi-chip-buku" data-buku-ke="bk-lamp">Lampiran</button>
         </nav>
+        <div class="mi-buku-cari" role="search">
+          <label class="mi-buku-cari-kotak">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="buku-cari" placeholder="Cari kata di buku, misalnya TDK, BAST, SP2D…" aria-label="Cari kata di buku Troubleshooting SAKTI" autocomplete="off">
+          </label>
+          <span class="mi-buku-cari-info" id="buku-cari-info" aria-live="polite">Ketik minimal 2 huruf</span>
+          <button type="button" class="mi-buku-cari-btn" id="buku-cari-prev" title="Hasil sebelumnya (Shift+Enter)" aria-label="Hasil sebelumnya" disabled>↑</button>
+          <button type="button" class="mi-buku-cari-btn" id="buku-cari-next" title="Hasil berikutnya (Enter)" aria-label="Hasil berikutnya" disabled>↓</button>
+          <button type="button" class="mi-buku-cari-btn" id="buku-cari-hapus" title="Hapus pencarian (Esc)" disabled>Hapus</button>
+        </div>
         <div class="bk" id="buku-isi">
 
 <section class="cover">
@@ -1777,6 +1798,88 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
     e.preventDefault();
     loncat(a.getAttribute('href').slice(1));
   });
+  /* Pencarian kata di buku: menandai semua kecocokan dengan <mark>, Enter/Shift+Enter untuk berpindah. */
+  window.miBukuCari = function (isi, onInfo) {
+    const st = { q: '', marks: [], i: -1 };
+    const lepas = () => {
+      const induk = new Set();
+      isi.querySelectorAll('mark.bk-cari').forEach((m) => { induk.add(m.parentNode); m.replaceWith(document.createTextNode(m.textContent)); });
+      induk.forEach((p) => p && p.normalize());
+      st.marks = []; st.i = -1;
+    };
+    const lapor = () => onInfo({ q: st.q, n: st.marks.length, i: st.i });
+    const fokus = (i, gulir) => {
+      if (!st.marks.length) { st.i = -1; lapor(); return; }
+      if (st.i >= 0 && st.marks[st.i]) st.marks[st.i].classList.remove('bk-cari-on');
+      st.i = (i + st.marks.length) % st.marks.length;
+      const m = st.marks[st.i];
+      m.classList.add('bk-cari-on');
+      if (gulir) m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      lapor();
+    };
+    const cari = (q) => {
+      q = (q || '').trim();
+      lepas(); st.q = q;
+      if (q.length < 2) { lapor(); return; }
+      const cocok = q.toLocaleLowerCase('id');
+      const jalan = document.createTreeWalker(isi, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (!n.nodeValue.trim() || n.parentNode.closest('svg, script, style')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+      });
+      const simpul = [];
+      while (jalan.nextNode()) simpul.push(jalan.currentNode);
+      simpul.forEach((n) => {
+        const t = n.nodeValue, kecil = t.toLocaleLowerCase('id');
+        let p = kecil.indexOf(cocok);
+        if (p < 0) return;
+        const frag = document.createDocumentFragment();
+        let dari = 0;
+        while (p >= 0) {
+          if (p > dari) frag.appendChild(document.createTextNode(t.slice(dari, p)));
+          const m = document.createElement('mark');
+          m.className = 'bk-cari';
+          m.textContent = t.slice(p, p + cocok.length);
+          frag.appendChild(m); st.marks.push(m);
+          dari = p + cocok.length;
+          p = kecil.indexOf(cocok, dari);
+        }
+        if (dari < t.length) frag.appendChild(document.createTextNode(t.slice(dari)));
+        n.replaceWith(frag);
+      });
+      if (st.marks.length) fokus(0, true); else lapor();
+    };
+    return { kini: () => st.q, cari, maju: () => fokus(st.i + 1, true), mundur: () => fokus(st.i - 1, true), hapus: () => { lepas(); st.q = ''; lapor(); } };
+  };
+  window.miBukuCariTeks = (s) => !s.q ? 'Ketik minimal 2 huruf' : s.q.length < 2 ? 'Ketik minimal 2 huruf' : !s.n ? 'Tidak ditemukan' : (s.i + 1) + ' dari ' + s.n + ' hasil';
+  window.miBukuCariKendali = function (mesin, setInfo) {
+    const inp = document.getElementById('buku-cari');
+    if (!inp) return () => {};
+    const tombol = (id) => document.getElementById(id);
+    let jeda = 0;
+    const onInput = () => { clearTimeout(jeda); jeda = setTimeout(() => mesin.cari(inp.value), 220); };
+    const onKey = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); clearTimeout(jeda); if (mesin.kini() !== inp.value.trim()) mesin.cari(inp.value); else (e.shiftKey ? mesin.mundur : mesin.maju)(); }
+      else if (e.key === 'Escape') { inp.value = ''; mesin.hapus(); }
+    };
+    const onNext = () => mesin.maju(), onPrev = () => mesin.mundur();
+    const onHapus = () => { inp.value = ''; mesin.hapus(); inp.focus(); };
+    inp.addEventListener('input', onInput); inp.addEventListener('keydown', onKey);
+    tombol('buku-cari-next') && tombol('buku-cari-next').addEventListener('click', onNext);
+    tombol('buku-cari-prev') && tombol('buku-cari-prev').addEventListener('click', onPrev);
+    tombol('buku-cari-hapus') && tombol('buku-cari-hapus').addEventListener('click', onHapus);
+    return () => {
+      inp.removeEventListener('input', onInput); inp.removeEventListener('keydown', onKey);
+      tombol('buku-cari-next') && tombol('buku-cari-next').removeEventListener('click', onNext);
+      tombol('buku-cari-prev') && tombol('buku-cari-prev').removeEventListener('click', onPrev);
+      tombol('buku-cari-hapus') && tombol('buku-cari-hapus').removeEventListener('click', onHapus);
+    };
+  };
+  window.miBukuCariTombol = (s) => {
+    const ada = s.n > 0;
+    ['buku-cari-next', 'buku-cari-prev'].forEach((id) => { const b = document.getElementById(id); if (b) b.disabled = !ada; });
+    const h = document.getElementById('buku-cari-hapus'); if (h) h.disabled = !s.q;
+  };
+  const info = document.getElementById('buku-cari-info');
+  if (isi) window.miBukuCariKendali(window.miBukuCari(isi, (st) => { if (info) info.textContent = window.miBukuCariTeks(st); window.miBukuCariTombol(st); }));
 })();
 </script>
 </body>
