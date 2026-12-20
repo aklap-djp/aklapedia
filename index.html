@@ -203,6 +203,29 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
 .mi-pill { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 1px 9px; border-radius: 999px; white-space: nowrap; background: var(--mi-ok-bg); color: var(--mi-ok); }
 .mi-pill.mi-pill-bad { background: var(--mi-bad-bg); color: var(--mi-bad); }
 .mi-wa { display: inline-block; margin-top: 4px; color: var(--mi-link); font-weight: 650; text-decoration: underline; }
+.mi-isi-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--mi-gold); background: var(--mi-hl); color: var(--mi-navy-9); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.mi-isi-btn:hover { background: var(--mi-gold); }
+.mi-isi-btn.mi-terkirim { border-color: var(--mi-ok); background: var(--mi-ok-bg); color: var(--mi-ok); }
+.mi-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 1px solid var(--mi-border); border-radius: 14px; background: var(--mi-surface); color: var(--mi-text); box-shadow: 0 24px 60px rgba(8,12,40,.35); }
+.mi-dialog::backdrop { background: rgba(8,12,40,.55); }
+.mi-dialog form { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 22px; }
+.mi-dialog h2 { margin: 0; font-size: 17px; }
+.mi-dialog-ket { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--mi-surface-2); border: 1px solid var(--mi-border-2); font-size: 12.5px; color: var(--mi-muted); }
+.mi-dialog-ket b { color: var(--mi-text); }
+.mi-dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 650; color: var(--mi-muted); }
+.mi-dialog input, .mi-dialog select, .mi-dialog textarea { font: inherit; font-size: 14px; font-weight: 400; color: var(--mi-text); background: var(--mi-surface); border: 1px solid var(--mi-border); border-radius: 8px; padding: 8px 10px; width: 100%; }
+.mi-dialog textarea { min-height: 120px; resize: vertical; }
+.mi-dialog input:focus, .mi-dialog select:focus, .mi-dialog textarea:focus { outline: 2px solid var(--mi-gold); outline-offset: 0; border-color: var(--mi-gold); }
+.mi-dialog-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@container mi (max-width: 520px) { .mi-dialog-2 { grid-template-columns: 1fr; } }
+.mi-dialog-aksi { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.mi-dialog-aksi button { font: inherit; font-size: 13.5px; font-weight: 700; height: 38px; padding: 0 16px; border-radius: 10px; cursor: pointer; border: 1px solid var(--mi-border); background: var(--mi-surface); color: var(--mi-text); }
+.mi-dialog-aksi button[type=submit] { border: 0; background: var(--mi-gold); color: var(--mi-navy-9); }
+.mi-dialog-aksi button:disabled { opacity: .6; cursor: wait; }
+.mi-dialog-pesan { margin: 0; font-size: 13px; font-weight: 650; }
+.mi-dialog-pesan.mi-gagal { color: var(--mi-bad); }
+.mi-dialog-pesan.mi-berhasil { color: var(--mi-ok); }
+.mi-jebak { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .mi-info { font-size: 12.5px; margin: 0 0 8px; color: var(--mi-muted); font-variant-numeric: tabular-nums; }
 .mi-arti { font-size: 13.5px; line-height: 1.55; margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid var(--mi-gold); background: var(--mi-hl); border-radius: 0 10px 10px 0; }
 .mi-saring-baris { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 0 12px; height: 38px; border: 1px solid var(--mi-border); border-radius: 10px; background: var(--mi-surface-2); }
@@ -285,7 +308,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
 @media print {
   html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #fff; }
   .mi-app, .mi-app.mi-gelap { --mi-bg: #fff; --mi-surface: #fff; --mi-surface-2: #f5f6fa; --mi-text: #161D4B; --mi-muted: #555; --mi-border: #cfd3e0; --mi-border-2: #e3e6ef; --mi-hl: #FFF3C4; display: block; color-scheme: light; }
-  .mi-side, .mi-top, .mi-fab-wrap, .mi-overlay, .mi-filter, .mi-saring-baris, .mi-alat, .mi-msg, .mi-wa, .mi-lihat, .mi-app button { display: none !important; }
+  .mi-side, .mi-top, .mi-fab-wrap, .mi-overlay, .mi-filter, .mi-saring-baris, .mi-alat, .mi-msg, .mi-wa, .mi-lihat, .mi-app button, .mi-dialog { display: none !important; }
   .mi-main { padding: 0; max-width: none; }
   .mi-hero { color: #161D4B; background: #fff; border: 1px solid #cfd3e0; }
   .mi-hero .mi-cari-form, .mi-coba { display: none; }
@@ -773,6 +796,36 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
 
       <p class="mi-kaki">Data telaah My Intress per 7 Desember 2026 pukul 07.30 WIB</p>
     </main>
+
+    <dialog class="mi-dialog" id="mi-dialog-isi" aria-labelledby="mi-dialog-judul">
+      <form method="dialog" id="mi-form-isi" novalidate>
+        <h2 id="mi-dialog-judul">Penjelasan Telaah Akun</h2>
+        <p class="mi-dialog-ket" id="mi-isi-ket"></p>
+        <label>Status tindak lanjut
+          <select name="status" required>
+            <option value="">Pilih status</option>
+            <option>Sudah diperbaiki</option>
+            <option>Akan diperbaiki</option>
+            <option>Tidak perlu koreksi</option>
+            <option>Lainnya</option>
+          </select>
+        </label>
+        <label>Penjelasan satker
+          <textarea name="penjelasan" required maxlength="3000" placeholder="Contoh: Pendapatan berasal dari penjualan kendaraan dinas lelang KPKNL, risalah lelang nomor ..."></textarea>
+        </label>
+        <div class="mi-dialog-2">
+          <label>Nama pengisi<input name="nama" required maxlength="100" autocomplete="name"></label>
+          <label>NIP (18 angka)<input name="nip" required inputmode="numeric" maxlength="18" pattern="[0-9]{18}"></label>
+        </div>
+        <label>No. HP/WhatsApp (opsional)<input name="hp" inputmode="tel" maxlength="20" autocomplete="tel"></label>
+        <label class="mi-jebak" aria-hidden="true">Situs<input name="situs" tabindex="-1" autocomplete="off"></label>
+        <p class="mi-dialog-pesan" id="mi-isi-pesan" role="status"></p>
+        <div class="mi-dialog-aksi">
+          <button type="button" id="mi-isi-batal">Tutup</button>
+          <button type="submit" id="mi-isi-kirim">Kirim penjelasan</button>
+        </div>
+      </form>
+    </dialog>
 
     <div class="mi-fab-wrap">
       <span class="mi-tanya-wadah" data-draw="tanya-wa"></span>
@@ -1289,6 +1342,104 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
   info('s-info', 'satker-rincian');
   info('j-info', 'jenis-rincian');
 
+  /* Isian penjelasan Telaah Akun: dikirim ke Google Sheet Bagian Keuangan lewat Apps Script (apps-script/Code.gs).
+     Kosongkan MI_FORM_URL untuk mematikan tombol isian. */
+  const MI_FORM_URL = '';
+  const POSISI_DATA = '7 Desember 2026';
+  const kunciKirim = (r) => 'mi-isi-' + POSISI_DATA + '-' + r.id;
+  const sudahKirim = (r) => { try { return !!localStorage.getItem(kunciKirim(r)); } catch (e) { return false; } };
+  let isiAktif = null;
+  const isiBtn = (r) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mi-isi-btn' + (sudahKirim(r) ? ' mi-terkirim' : '');
+    b.textContent = sudahKirim(r) ? 'Penjelasan terkirim · kirim ulang' : 'Isi penjelasan';
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); bukaIsian(r, b); });
+    return b;
+  };
+  const bukaIsian = (r, tombol) => {
+    const dlg = document.getElementById('mi-dialog-isi');
+    const form = document.getElementById('mi-form-isi');
+    if (!dlg || !form) return;
+    const rk = dash.data('rekap');
+    const s = rk.status === 'ok' ? rk.data.find((x) => x.kode_satker === r.kode_satker) : null;
+    isiAktif = { r, s, tombol };
+    const ket = document.getElementById('mi-isi-ket');
+    const bagian = [
+      ['Satker', `${r.kode_satker} ${s ? s.nama_satker : (r.nama_satker || '')}`],
+      ['Akun', `${r.dokumen || ''}${r.uraian ? ' · ' + r.uraian : ''}`],
+      r.nilai != null && r.nilai !== '' ? ['Nilai', `Rp ${fmt(r.nilai)}`] : null,
+      r.tindakan ? ['Catatan penelaah', r.tindakan] : null
+    ].filter(Boolean);
+    ket.replaceChildren(...bagian.flatMap(([k, v], i) => {
+      const b = document.createElement('b'); b.textContent = k + ': ';
+      const out = [b, document.createTextNode(v)];
+      if (i < bagian.length - 1) out.push(document.createElement('br'));
+      return out;
+    }));
+    form.elements.status.value = '';
+    form.elements.penjelasan.value = '';
+    form.elements.situs.value = '';
+    try {
+      const simpan = JSON.parse(localStorage.getItem('mi-isi-pengisi') || '{}');
+      if (simpan.nama) form.elements.nama.value = simpan.nama;
+      if (simpan.nip) form.elements.nip.value = simpan.nip;
+      if (simpan.hp) form.elements.hp.value = simpan.hp;
+    } catch (e) { /* penyimpanan tidak tersedia */ }
+    const pesan = document.getElementById('mi-isi-pesan');
+    pesan.textContent = ''; pesan.className = 'mi-dialog-pesan';
+    document.getElementById('mi-isi-kirim').disabled = false;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    form.elements.status.focus();
+  };
+  (() => {
+    const dlg = document.getElementById('mi-dialog-isi');
+    const form = document.getElementById('mi-form-isi');
+    if (!dlg || !form) return;
+    const tutup = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
+    document.getElementById('mi-isi-batal').addEventListener('click', tutup);
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!isiAktif) return;
+      const f = form.elements;
+      const pesan = document.getElementById('mi-isi-pesan');
+      const kirim = document.getElementById('mi-isi-kirim');
+      const salah = (t) => { pesan.textContent = t; pesan.className = 'mi-dialog-pesan mi-gagal'; };
+      const nip = f.nip.value.replace(/\s/g, '');
+      if (!f.status.value) return salah('Pilih status tindak lanjut.');
+      if (f.penjelasan.value.trim().length < 10) return salah('Tuliskan penjelasan minimal 10 karakter.');
+      if (f.nama.value.trim().length < 3) return salah('Isi nama pengisi.');
+      if (!/^\d{18}$/.test(nip)) return salah('NIP harus 18 angka.');
+      const { r, s, tombol } = isiAktif;
+      const isi = {
+        kode_satker: r.kode_satker, nama_satker: s ? s.nama_satker : (r.nama_satker || ''), wilayah: s ? s.wilayah : '',
+        id_baris: r.id, akun: r.dokumen || '', uraian: r.uraian || '', nilai: r.nilai == null ? '' : r.nilai, catatan: r.tindakan || '',
+        status: f.status.value, penjelasan: f.penjelasan.value.trim(), nama: f.nama.value.trim(), nip, hp: f.hp.value.trim(),
+        posisi_data: POSISI_DATA, situs: f.situs.value
+      };
+      kirim.disabled = true;
+      pesan.textContent = 'Mengirim…'; pesan.className = 'mi-dialog-pesan';
+      let hasil = null;
+      try {
+        const res = await fetch(MI_FORM_URL, { method: 'POST', body: JSON.stringify(isi) });
+        hasil = await res.json();
+      } catch (e) {
+        hasil = null;
+      }
+      kirim.disabled = false;
+      if (!hasil) return salah('Gagal mengirim. Periksa koneksi internet, lalu coba lagi, atau gunakan WhatsApp.');
+      if (!hasil.ok) return salah(hasil.pesan || 'Kiriman ditolak. Periksa isian Anda.');
+      try {
+        localStorage.setItem(kunciKirim(r), new Date().toISOString());
+        localStorage.setItem('mi-isi-pengisi', JSON.stringify({ nama: isi.nama, nip: isi.nip, hp: isi.hp }));
+      } catch (e) { /* penyimpanan tidak tersedia */ }
+      if (tombol) { tombol.classList.add('mi-terkirim'); tombol.textContent = 'Penjelasan terkirim · kirim ulang'; }
+      pesan.textContent = 'Terima kasih, penjelasan sudah diterima Bagian Keuangan.';
+      pesan.className = 'mi-dialog-pesan mi-berhasil';
+      setTimeout(tutup, 1800);
+    });
+  })();
+
   const WA = '6281779164914';
   const waLink = (r) => {
     const rk = dash.data('rekap');
@@ -1444,6 +1595,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
           sp.className = 'mi-pill' + (v === 'Rekon belum selesai' ? ' mi-pill-bad' : '');
           sp.textContent = v; td.append(sp);
         } else td.textContent = v == null || v === '' ? '' : num ? fmt(v) : v;
+        if (field === 'tindakan' && MI_FORM_URL && r.jenis === 'Telaah Akun') { td.append(document.createElement('br'), isiBtn(r)); }
         if (field === 'tindakan' && v && /jelaskan/i.test(v)) { td.append(document.createElement('br'), waLink(r)); }
         const kelas = [num ? 'mi-num' : '', cls || ''].filter(Boolean).join(' ');
         if (kelas) td.className = kelas;
