@@ -1344,7 +1344,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #0E1538; }
 
   /* Isian penjelasan Telaah Akun: dikirim ke Google Sheet Bagian Keuangan lewat Apps Script (apps-script/Code.gs).
      Kosongkan MI_FORM_URL untuk mematikan tombol isian. */
-  const MI_FORM_URL = '';
+  const MI_FORM_URL = 'https://script.google.com/macros/s/AKfycbzfQsAa9iRZnM9KqpEwhE7hGcXHE4wvZMGNNdmMLeTAubV8vwmKrS-2CRHGoIXtnCLJ/exec';
   const POSISI_DATA = '7 Desember 2026';
   const kunciKirim = (r) => 'mi-isi-' + POSISI_DATA + '-' + r.id;
   const sudahKirim = (r) => { try { return !!localStorage.getItem(kunciKirim(r)); } catch (e) { return false; } };

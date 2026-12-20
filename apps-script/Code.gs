@@ -65,7 +65,7 @@ function doPost(e) {
     const nilai = Number(d.nilai);
     sh.appendRow([
       new Date(),
-      kode,
+      "'" + kode,
       aman(teks(d.nama_satker, PANJANG_MAKS.teks)),
       aman(teks(d.wilayah, PANJANG_MAKS.teks)),
       aman(teks(d.id_baris, 20)),
@@ -76,8 +76,8 @@ function doPost(e) {
       status,
       aman(penjelasan),
       aman(nama),
-      nip,
-      hp,
+      "'" + nip,
+      hp ? "'" + hp : '',
       aman(teks(d.posisi_data, 60)),
       ''
     ]);
