@@ -193,6 +193,7 @@
               <div><dt>Wilayah</dt><dd data-draw="s-wilayah" data-source="satker-pilih" data-field="wilayah" data-row="0">—</dd></div>
               <div class="mi-fakta-penuh"><dt>Status rekonsiliasi</dt><dd data-draw="s-status" data-source="satker-pilih" data-field="status_rekon" data-row="0">—</dd></div>
             </dl>
+            <p class="mi-note ak-lengkap" data-draw="s-lengkap" data-source="satker-pilih" hidden></p>
           </section>
 
           <section class="mi-card" id="sk-kerja" aria-label="LO dan satker saya"></section>
@@ -200,7 +201,8 @@
           <section class="mi-card" id="jenis-satker" data-embeddable>
             <div class="mi-card-head">
               <div><h2>Outstanding Issue per Jenis Telaah</h2>
-              <p class="mi-note">Hanya jenis yang ada datanya. Klik satu jenis untuk menyaring rincian di bawah.</p></div>
+              <p class="mi-note">Hanya jenis yang ada datanya. Klik satu jenis untuk menyaring rincian di bawah.</p>
+              <p class="mi-note" id="mi-periode-ket">Periode telaah belum tersedia di data. Kolom Rentang tanggal dokumen menunjukkan tanggal pada baris rincian, bukan periode telaah atau waktu penarikan data.</p></div>
             </div>
             <div class="mi-tablewrap">
               <table class="mi-table" data-source="satker-mutu" data-row-key="jenis">
@@ -209,7 +211,7 @@
                   <th data-field="frekuensi">Periodisasi</th>
                   <th data-field="jumlah" class="mi-num">Jumlah</th>
                   <th data-field="baris" class="mi-num">Baris rincian</th>
-                  <th data-field="periode">Rentang tanggal data</th>
+                  <th data-field="periode">Rentang tanggal dokumen</th>
                   <th data-field="status_rincian">Status rincian</th>
                 </tr></thead>
                 <tbody data-draw="tabel-satker-jenis"></tbody>
@@ -386,6 +388,7 @@
           <div class="care-kiri">
             <div class="care-isian care-penuh"><label for="care-satker">Satuan kerja</label><input type="search" id="care-satker" placeholder="Ketik nama atau kode satker" autocomplete="off" required><div id="care-hasil" class="ak-hasil" role="status" hidden></div></div>
             <div class="care-lo care-penuh"><span>LO Anda</span><div id="care-lo" role="status"></div></div>
+            <div class="care-draf care-penuh" id="care-draf" role="status" hidden></div>
             <div class="care-isian "><label for="care-pic">Nama PIC</label><input id="care-pic" placeholder="Nama Anda" autocomplete="name" maxlength="100" required></div><div class="care-isian "><label for="care-topik">Topik konsultasi</label><select id="care-topik" required></select></div>
             <div class="care-isian "><label for="care-jenis">Outstanding Issue</label><select id="care-jenis"></select></div><div class="care-isian "><label for="care-periode">Periode</label><input id="care-periode" placeholder="Opsional" maxlength="60" autocomplete="off"></div><div class="care-isian "><label for="care-akun">Kode akun</label><input id="care-akun" inputmode="numeric" placeholder="Opsional" maxlength="40" autocomplete="off"></div>
             <div class="care-isian care-penuh"><label for="care-uraian">Uraian permasalahan</label><textarea id="care-uraian" rows="8" maxlength="1500" placeholder="Jelaskan kendala, periode, dan kode akun jika relevan." required></textarea></div>
@@ -394,6 +397,7 @@
             <h2 id="care-judul-pesan">Pratinjau pesan</h2>
             <div class="care-pesan" id="care-pesan" aria-labelledby="care-judul-pesan"></div>
             <p class="mi-note">Hindari memasukkan kata sandi atau data sensitif. Pesan akan dibuka di WhatsApp untuk Anda periksa dan kirim sendiri.</p>
+            <p class="care-tujuan" id="care-tujuan" role="status"></p>
             <div class="mi-alat"><button type="submit" class="mi-btn-utama" id="care-kirim">Hubungi LO via WhatsApp</button><button type="button" class="mi-btn2" id="care-salin">Salin pesan</button></div>
             <p class="care-status" id="care-status" role="status"></p>
           </div>
@@ -425,6 +429,7 @@
     <dialog class="mi-dialog" id="mi-dialog-isi" aria-labelledby="mi-dialog-judul">
       <form method="dialog" id="mi-form-isi" novalidate>
         <h2 id="mi-dialog-judul">Penjelasan Telaah Akun</h2>
+        <p class="mi-msg ak-isi-demo" id="mi-isi-demo" hidden></p>
         <p class="mi-dialog-ket" id="mi-isi-ket"></p>
         <label>Status tindak lanjut
           <select name="status" required>

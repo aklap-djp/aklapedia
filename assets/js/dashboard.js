@@ -240,6 +240,7 @@
     const sj = dash.data('satker-jenis');
     const kurang = !!s && sj.status === 'ok' && sj.data.some((x) => ['sebagian', 'belum'].includes(window.AK.mutu.status(x.jenis, x.jumlah, x.baris).kode));
     semua('#mi-kurang').forEach((el) => { el.hidden = !kurang; });
+    semua('#mi-periode-ket').forEach((el) => { el.hidden = Object.values((window.MI_META || {}).periode || {}).some(Boolean); });
     ['satker-rincian', 'jenis-rincian'].forEach((src) => {
       const d = dash.data(src);
       const ada = d.status === 'ok' && d.data.some((x) => x.tindakan);
@@ -326,14 +327,20 @@
   isi('s-jenis', 'jenis_satker');
   isi('s-wilayah', 'wilayah');
   isi('s-total', 'total', fmt);
+  /* MON-02: status di Rekap dan frasa status pada rincian TDK tampil berdampingan dengan sumbernya. */
   dash.draw('s-status', (el) => {
     const d = dash.data('satker-pilih');
-    const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0].status_rekon : null;
-    if (!v) { el.textContent = '—'; return; }
-    const sp = document.createElement('span');
-    sp.className = 'mi-pill' + (/belum/i.test(v) ? ' mi-pill-bad' : '');
-    sp.textContent = v;
-    el.replaceChildren(sp);
+    const r = d.status === 'ok' && d.data && d.data[0] ? d.data[0] : null;
+    const k = r && window.AK.rekon(r.kode_satker);
+    if (!k) { el.textContent = '—'; return; }
+    el.replaceChildren(...window.AK.rekonTampil(k));
+  });
+  dash.draw('s-lengkap', (el) => {
+    const d = dash.data('satker-pilih');
+    const r = d.status === 'ok' && d.data && d.data[0] ? d.data[0] : null;
+    const k = r && window.AK.kelengkapan(r.kode_satker);
+    el.textContent = k ? k.teks : ''; el.hidden = !k || !k.teks;
+    el.classList.toggle('ak-peringatan', !!k && (k.sisa > 0 || k.ragu.length > 0));
   });
   const info = (name, src) => dash.draw(name, (el) => {
     const d = dash.data(src);
@@ -507,22 +514,42 @@
     const p = dash.params(), rk = dash.data('rekap'), rc = dash.data('satker-rincian'), sj = dash.data('satker-mutu');
     const s = rk.status === 'ok' ? rk.data.find((x) => x.kode_satker === k) : null; if (!s) return;
     const rows = rc.status === 'ok' ? rc.data : []; /* sudah mengikuti jenis dan saringan yang sedang dipakai */
+    const kl = window.AK.kelengkapan(k), rkn = window.AK.rekon(k), RAGU = window.AK.mutu.RAGU_URAIAN;
+    const ragu = Object.keys(RAGU).filter((j) => (window.MI_DATA.rincian || []).some((x) => x.kode_satker === k && x.jenis === j));
+    const awas = [kl && kl.sisa ? `Rincian belum lengkap: ${fmt(kl.sisa)} Outstanding Issue belum punya rincian di file ini; jangan dianggap selesai.` : '',
+      kl && kl.ragu.length ? 'Ada baris rincian pada jenis yang jumlahnya nol di Rekap; satuan hitungnya perlu diverifikasi.' : '',
+      rkn && rkn.perlu ? 'Status rekonsiliasi perlu konfirmasi; lihat baris Pencocokan status rekonsiliasi.' : '', ...ragu.map((j) => `${j}: ${RAGU[j]}`)].filter(Boolean);
     const ringkas = [
-      [JUDUL_EKSPOR], [KET_DATA], [],
-      ['Kode satker', s.kode_satker], ['Nama satker', s.nama_satker], ['Wilayah', s.wilayah], ['Status rekonsiliasi', s.status_rekon || ''], ['Total Outstanding Issue', Number(s.total)],
+      [JUDUL_EKSPOR], [KET_DATA], ...(awas.length ? [['Peringatan: ' + awas.join(' ')]] : []), [],
+      ['Kode satker', s.kode_satker], ['Nama satker', s.nama_satker], ['Wilayah', s.wilayah], ['Status rekonsiliasi (Rekap)', s.status_rekon || ''],
+      ...(rkn && rkn.tdk ? [['Status rekonsiliasi pada rincian TDK', rkn.tdk.teks + (rkn.tdk.dokumen ? ` (dokumen ${rkn.tdk.dokumen})` : '')], ['Pencocokan status rekonsiliasi', (rkn.perlu ? 'Perlu konfirmasi. ' : rkn.label + '. ') + rkn.ket]] : []),
+      ['Total Outstanding Issue', Number(s.total)], ...(kl && kl.teks ? [['Kelengkapan rincian', kl.teks]] : []),
       ['Jenis pada lembar Rincian', p.jenis || 'Semua jenis'], ['Saringan pada lembar Rincian', p.saring || 'Tanpa saringan'], ['Baris pada lembar Rincian', rows.length], [],
-      ['Jenis', 'Periodisasi', 'Jumlah', 'Baris rincian', 'Rentang tanggal data', 'Status rincian', 'Keterangan'],
-      ...(sj.status === 'ok' ? sj.data.map((x) => [x.jenis, x.frekuensi, Number(x.jumlah), Number(x.baris), x.periode, x.status_rincian.label, x.status_rincian.ket]) : [])
+      ['Jenis', 'Periodisasi', 'Jumlah', 'Baris rincian', 'Periode telaah', 'Rentang tanggal dokumen', 'Status rincian', 'Keterangan'],
+      ...(sj.status === 'ok' ? sj.data.map((x) => [x.jenis, x.frekuensi, Number(x.jumlah), Number(x.baris), x.periode_telaah, x.periode, x.status_rincian.label, x.status_rincian.ket]) : [])
     ];
     const rincian = [['Jenis', 'Dokumen', 'Tanggal', 'Uraian', 'Tindak Lanjut', 'Nilai (Rp)'],
       ...rows.map((x) => [x.jenis, (x.dokumen == null ? "" : String(x.dokumen)), x.tanggal || '', x.uraian || '', x.tindakan || '', angkaAtauTeks(x.nilai)])];
     const blob = xlsxBuat([
-      { nama: 'Ringkasan', baris: ringkas, lebar: [30, 40, 12, 14, 34, 24, 70] },
+      { nama: 'Ringkasan', baris: ringkas, lebar: [30, 40, 12, 14, 30, 34, 24, 70] },
       { nama: 'Rincian', baris: rincian, lebar: [26, 28, 12, 60, 50, 18] }
     ]);
     unduh(namaFile(`Outstanding Issue ${s.kode_satker} ${s.nama_satker}${p.jenis ? ' ' + p.jenis : ''}.xlsx`), blob, document.getElementById('mi-unduh-pesan-satker'));
   }));
 
+  /* Peringatan untuk halaman dan ekspor per jenis: rincian kurang, uraian diragukan, dan status rekon pada TDK. */
+  const peringatanJenis = (j, m) => {
+    const out = [];
+    if (m && ['sebagian', 'belum'].includes(m.status.kode) && (m.tanpa || m.sebagian)) out.push(`${fmt(m.tanpa)} satker tanpa rincian${m.sebagian ? ` dan ${fmt(m.sebagian)} satker dengan rincian sebagian` : ''}. Aklapedia tidak membuat rincian pengganti.`);
+    if (window.AK.mutu.RAGU_URAIAN[j]) out.push(window.AK.mutu.RAGU_URAIAN[j]);
+    if (j === 'TDK') {
+      const p = dash.params(), kode = new Set((window.MI_DATA.rincian || []).filter((x) => x.jenis === 'TDK').map((x) => x.kode_satker));
+      const n = [...kode].filter((k) => { const r = window.MI_DATA.rekap.find((x) => x.kode_satker === k); return r && (!p.wilayah || r.wilayah === p.wilayah) && (window.AK.rekon(k) || {}).perlu; }).length;
+      out.push(`Uraian TDK memuat frasa status rekonsiliasi dari dokumen rekonnya sendiri. Frasa ini bisa berbeda dengan status di Rekap${n ? `; ${fmt(n)} satker perlu konfirmasi` : ''}. Lihat Cek Telaah untuk kedua status dan sumbernya.`);
+    }
+    return out;
+  };
+  window.AK.peringatanJenis = peringatanJenis;
   document.querySelectorAll('#mi-unduh-jenis').forEach((b) => b.addEventListener('click', () => {
     const p = dash.params(); const j = p.jenis; if (!j) return;
     const d = dash.data('jenis-rincian'); const rk = dash.data('rekap');
@@ -530,7 +557,8 @@
     const rows = d.status === 'ok' ? d.data : [];
     const m = mutuJenis();
     const isi = [[JUDUL_EKSPOR], [KET_DATA], ['Jenis', j], ['Wilayah', p.wilayah || 'Semua wilayah'], ['Saringan', p.saring || 'Tanpa saringan'], ['Baris', rows.length],
-      ...(m ? [['Periodisasi', m.frekuensi], [m.periode.resmi ? 'Periode telaah' : 'Rentang tanggal data', m.periode.teks], ['Status rincian', m.status.label + (m.status.ket ? '. ' + m.status.ket : '')]] : []), [],
+      ...(m ? [['Periodisasi', m.frekuensi], ['Periode telaah', m.periode.telaah], ['Rentang tanggal dokumen', m.periode.rentang], ['Status rincian', m.status.label + (m.status.ket ? '. ' + m.status.ket : '')]] : []),
+      ...peringatanJenis(j, m).map((t) => ['Peringatan', t]), [],
       ['Kode satker', 'Nama satker', 'Wilayah', 'Dokumen', 'Tanggal', 'Uraian', 'Tindak Lanjut', 'Nilai (Rp)'],
       ...rows.map((x) => { const s = peta.get(x.kode_satker) || {}; return [x.kode_satker, x.nama_satker || s.nama_satker || '', s.wilayah || '', (x.dokumen == null ? "" : String(x.dokumen)), x.tanggal || '', x.uraian || '', x.tindakan || '', angkaAtauTeks(x.nilai)]; })];
     const blob = xlsxBuat([{ nama: 'Rincian', baris: isi, lebar: [12, 34, 28, 28, 12, 60, 50, 18] }]);
@@ -610,7 +638,7 @@
     [['nama_satker'], ['dokumen'], ['tanggal'], ['uraian'], ['tindakan', false, 'mi-col-tindakan'], ['nilai', true]], dash.params().saring ? 'Tidak ada baris yang cocok dengan saringan.' : (mutuJenis() || { status: {} }).status.ket || 'Tidak ada baris rincian untuk jenis ini.'));
   dash.draw('j-nama', (el) => { el.textContent = dash.params().jenis || '—'; });
   const arti = (name) => dash.draw(name, (el) => {
-    const t = window.miArti[dash.params().jenis] || '';
+    const j = dash.params().jenis, t = [window.miArti[j] || '', window.AK.mutu.RAGU_URAIAN[j] ? 'Perhatian: ' + window.AK.mutu.RAGU_URAIAN[j] : ''].filter(Boolean).join(' ');
     el.textContent = t;
     el.hidden = !t;
   });
@@ -622,19 +650,32 @@
     const m = mutuJenis();
     el.textContent = 'Satu baris per dokumen, barang atau akun yang perlu ditindaklanjuti.'
       + (dash.params().jenis === 'Telaah Akun' ? ' Kolom Tindak Lanjut berisi catatan penelaah. Akun yang sudah dijelaskan satker tidak ditampilkan.' : '')
-      + (m && m.status.ket && m.status.kode !== 'nihil' ? ' ' + m.status.ket : '');
+      + (m && m.status.ket && m.status.kode !== 'nihil' ? ' ' + m.status.ket : '')
+      + (m ? peringatanJenis(m.jenis, m).filter((x) => !window.AK.mutu.RAGU_URAIAN[m.jenis] || x !== window.AK.mutu.RAGU_URAIAN[m.jenis]).map((x) => ' ' + x).join('') : '');
   });
   dash.draw('j-mutu', (el) => {
     const m = mutuJenis(); el.hidden = !m; if (!m) return;
-    el.replaceChildren(...[['Posisi data', window.AK.teksPosisi.panjang], ['Periodisasi', m.frekuensi], [m.periode.resmi ? 'Periode telaah' : 'Rentang tanggal data', m.periode.teks], ['Status rincian', m.status.label]].map(([a, b], i) => {
+    el.replaceChildren(...[['Posisi data', window.AK.teksPosisi.panjang], ['Periodisasi', m.frekuensi], ['Periode telaah', m.periode.telaah], ['Rentang tanggal dokumen', m.periode.rentang], ['Status rincian', m.status.label],
+      ...(m.tanpa || m.sebagian ? [['Satker tanpa rincian', `${fmt(m.tanpa)} satker${m.sebagian ? `, ${fmt(m.sebagian)} lagi sebagian` : ''}`]] : [])].map(([a, b], i) => {
       const w = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a;
-      if (i === 3) { const sp = document.createElement('span'); sp.className = 'mi-pill ak-mutu-' + m.status.kode; sp.textContent = b; dd.append(sp); } else dd.textContent = b;
+      if (i === 4) { const sp = document.createElement('span'); sp.className = 'mi-pill ak-mutu-' + m.status.kode; sp.textContent = b; dd.append(sp); } else dd.textContent = b;
       w.append(dt, dd); return w;
     }));
   });
-  dash.draw('tabel-rincian', (tb) => baris(tb, dash.data('satker-rincian'), 'id',
+  const kosongAksi = (tb, m) => {
+    const d = dash.data('satker-rincian');
+    if (!m || dash.params().saring || m.status_rincian.kode !== 'belum' || d.status !== 'ok' || d.data.length) return;
+    const td = tb.querySelector('td'); if (!td) return;
+    const k = dash.params().satker, w = document.createElement('div'), tombol = (teks, klik, kelas) => { const b = document.createElement('button'); b.type = 'button'; b.className = kelas; b.textContent = teks; b.addEventListener('click', klik); return b; };
+    td.textContent = `Rekap mencatat ${fmt(m.jumlah)} Outstanding Issue ${m.jenis} untuk satker ini, tetapi rinciannya belum tersedia di data aplikasi. Aklapedia tidak membuat rincian pengganti.`;
+    w.className = 'mi-aksi-baris';
+    if (window.AK.panduanUntuk(m.jenis).length) w.append(tombol('Lihat Panduan Penyelesaian', () => window.AK.bukaPanduan({ kode: k, jenis: m.jenis }), 'mi-konsul mi-panduan'));
+    w.append(tombol('Laporkan ke LO', () => window.AK.konsultasi({ kode: k, jenis: m.jenis, kosong: m }), 'mi-konsul'));
+    td.append(w);
+  };
+  dash.draw('tabel-rincian', (tb) => { baris(tb, dash.data('satker-rincian'), 'id',
     [['jenis'], ['dokumen'], ['tanggal'], ['uraian'], ['tindakan', false, 'mi-col-tindakan'], ['nilai', true]], dash.params().saring ? 'Tidak ada baris yang cocok dengan saringan.'
-      : (mutuSatker() || { status_rincian: {} }).status_rincian.ket || (dash.params().jenis ? 'Tidak ada Outstanding Issue jenis ini di satker ini.' : 'Tidak ada baris rincian untuk satker ini.')));
+      : (mutuSatker() || { status_rincian: {} }).status_rincian.ket || (dash.params().jenis ? 'Tidak ada Outstanding Issue jenis ini di satker ini.' : 'Tidak ada baris rincian untuk satker ini.')); kosongAksi(tb, mutuSatker()); });
   semua('.mi-reset').forEach((b) => b.addEventListener('click', () => dash.setParams({ wilayah: null })));
 
   const IKON_FREK = { Bulanan: 'BLN', Triwulanan: 'TW', Tahunan: 'THN', Lainnya: 'LNY' };
