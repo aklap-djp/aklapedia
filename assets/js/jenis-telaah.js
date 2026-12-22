@@ -119,7 +119,7 @@
     inputs: ['satker-jenis', 'rincian'],
     fn: (sj, rincian) => {
       const k = dash.params().satker, milik = rincian.filter((x) => x.kode_satker === k);
-      return sj.map((x) => ({ ...x, periode: window.AK.mutu.periode(x.jenis, milik.filter((r) => r.jenis === x.jenis)).teks, status_rincian: window.AK.mutu.status(x.jenis, x.jumlah, x.baris) }));
+      return sj.map((x) => ({ ...x, ...(() => { const p = window.AK.mutu.periode(x.jenis, milik.filter((r) => r.jenis === x.jenis)); return { periode: p.rentang, periode_telaah: p.telaah }; })(), status_rincian: window.AK.mutu.status(x.jenis, x.jumlah, x.baris) }));
     }
   });
 
@@ -130,7 +130,10 @@
       if (!j[0]) return [];
       const rk = rekap.filter((r) => !p.wilayah || r.wilayah === p.wilayah), kode = new Set(rk.map((r) => r.kode_satker));
       const milik = rincian.filter((x) => x.jenis === j[0] && kode.has(x.kode_satker)), jumlah = d3.sum(rk, (r) => Number(r[j[0]]));
-      return [{ jenis: j[0], frekuensi: j[1], jumlah, baris: milik.length, periode: window.AK.mutu.periode(j[0], milik), status: window.AK.mutu.status(j[0], jumlah, milik.length) }];
+      const per = d3.rollup(milik, (v) => v.length, (x) => x.kode_satker), banding = !window.AK.mutu.BEDA[j[0]];
+      const tanpa = banding ? rk.filter((r) => Number(r[j[0]]) > 0 && !per.get(r.kode_satker)).length : 0;
+      const sebagian = banding ? rk.filter((r) => { const b = per.get(r.kode_satker) || 0; return b > 0 && b < Number(r[j[0]]); }).length : 0;
+      return [{ jenis: j[0], frekuensi: j[1], jumlah, baris: milik.length, tanpa, sebagian, periode: window.AK.mutu.periode(j[0], milik), status: window.AK.mutu.status(j[0], jumlah, milik.length) }];
     }
   });
 

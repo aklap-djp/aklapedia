@@ -27,18 +27,20 @@
     const baris = new Map(); ((window.MI_DATA || {}).rincian || []).forEach((x) => { if (x.kode_satker === r.kode_satker) baris.set(x.jenis, (baris.get(x.jenis) || 0) + 1); });
     /* Hanya yang tertulis di status rekonsiliasi. Bagian yang tidak disebut tidak ditampilkan. */
     const st = String(r.status_rekon || ''), dari = (nama, ok, belum, ya, tidak) => (ok.test(st) ? [[nama, true, ya]] : belum.test(st) ? [[nama, false, tidak]] : []);
+    /* MON-02: bila status di Rekap dan pada rincian TDK belum bisa dicocokkan, butir ditandai Perlu konfirmasi dan tidak dihitung selesai. */
+    const rk = window.AK.rekon(r.kode_satker) || {}, konf = (nama) => [[nama, false, 'Perlu konfirmasi']];
     const butir = [
-      ...dari('Rekonsiliasi SAKTI dan SPAN', /Rekon selesai/i, /Rekon belum selesai/i, 'Selesai', 'Belum selesai'),
-      ...dari('TDL MyIntress menurut status rekonsiliasi', /Todolist selesai/i, /Todolist belum selesai/i, 'Selesai', 'Belum selesai'),
+      ...(rk.perlu ? konf('Rekonsiliasi SAKTI dan SPAN') : dari('Rekonsiliasi SAKTI dan SPAN', /Rekon selesai/i, /Rekon belum selesai/i, 'Selesai', 'Belum selesai')),
+      ...(rk.todoBeda ? konf('TDL MyIntress menurut status rekonsiliasi') : dari('TDL MyIntress menurut status rekonsiliasi', /Todolist selesai/i, /Todolist belum selesai/i, 'Selesai', 'Belum selesai')),
       ...dari('Tutup periode', /(?!)/, /Belum Tutup Periode/i, '', 'Belum tutup'),
-      ...dari('Hasil rekonsiliasi', /Hasil Rekonsiliasi Terbentuk/i, /(?!)/, /dalam proses penerbitan BAR/i.test(st) ? 'Terbentuk, BAR dalam proses' : 'Terbentuk', ''),
+      ...dari('Hasil rekonsiliasi', /Hasil Rekonsiliasi Terbentuk/i, /(?!)/, /dalam proses penerbitan BAR/i.test(st) ? 'Terbentuk, BAR dalam proses' : 'Terbentuk', '').map((x) => (rk.perlu ? [x[0], false, x[2] + ' menurut Rekap, perlu konfirmasi'] : x)),
       ...(window.miJenis || []).filter(([, f]) => LINGKUP[lingkup].includes(f)).map(([j, f]) => {
         const n = Number(r[j]), b = baris.get(j) || 0, ragu = !n && b > 0;
         return [`${j} (${f})`, !n && !ragu, n ? `${fmt(n)} belum selesai` : ragu ? 'Perlu dicek' : 'Selesai', n || b ? j : ''];
       })
     ];
     const selesai = butir.filter((x) => x[1]).length, kepala = el('div', 'mi-card-head'), t = el('div'), pils = el('div', 'ak-pils');
-    t.append(el('h2', '', 'Checklist kesiapan LK'), el('p', 'mi-note', `${selesai} dari ${butir.length} butir selesai menurut data per ${window.AK.teksPosisi.panjang}. Daftar ini membantu pengecekan dan bukan penetapan kesiapan LK.`));
+    t.append(el('h2', '', 'Checklist kesiapan LK'), el('p', 'mi-note', `${selesai} dari ${butir.length} butir selesai menurut data per ${window.AK.teksPosisi.panjang}. Daftar ini membantu pengecekan dan bukan penetapan kesiapan LK.${rk.perlu ? ' Status rekonsiliasi di Rekap dan pada rincian TDK perlu dikonfirmasi; lihat Status rekonsiliasi di atas.' : ''}`));
     pils.setAttribute('role', 'group'); pils.setAttribute('aria-label', 'Periode laporan');
     pils.append(...Object.keys(LINGKUP).map((k) => { const b = tombol(k, () => { lingkup = k; gambarCek(r); cek.querySelector('[aria-pressed=true]').focus(); }, 'ak-pil'); b.setAttribute('aria-pressed', k === lingkup ? 'true' : 'false'); return b; }));
     kepala.append(t, pils);
