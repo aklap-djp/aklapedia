@@ -46,7 +46,7 @@
 
   /* ---------- Halaman ---------- */
   const SEKSI = window.AK.semuaHal;
-  let hal = 'hal-home', jangkar = null;
+  let hal = 'beranda', jangkar = null; /* Halaman awal setelah masuk: Aklap Monitor > Ringkasan. */
   const tentukan = () => {
     const p = dash.params();
     let h = '';
@@ -60,7 +60,7 @@
     else if (p.satker) hal = 'hal-satker';
     else if (p.jenis) hal = 'hal-jenis';
     else if (p.wilayah || p.tab || p.frek) hal = 'beranda';
-    else hal = 'hal-home';
+    else hal = 'beranda';
   };
   tentukan();
   const satkerIni = (p) => (p.satker && window.MI_DATA && window.MI_DATA.rekap || []).find((r) => r.kode_satker === p.satker);
@@ -347,16 +347,22 @@
   info('s-info', 'satker-rincian');
   info('j-info', 'jenis-rincian');
 
-  /* Isian penjelasan Telaah Akun: dikirim ke Google Sheet Bagian Keuangan lewat Apps Script (apps-script/Code.gs).
-     Kosongkan MI_FORM_URL untuk mematikan tombol isian. */
-  const MI_FORM_URL = 'data:application/json,PRATINJAU';
-  const POSISI_DATA = window.AK.posisi.panjang; /* bagian dari kunci localStorage dan kolom posisi_data di Sheet */
-  const kunciKirim = (r) => 'mi-isi-' + POSISI_DATA + '-' + r.id;
-  const sudahKirim = (r) => { try { return !!localStorage.getItem(kunciKirim(r)); } catch (e) { return false; } };
+  /* Isian penjelasan Telaah Akun: dikirim ke API Aklapedia (POST api/followups) dengan sesi dan token CSRF.
+     Server memeriksa bahwa baris ada di data dan berada dalam cakupan akses pengguna; identitas pengisi diambil dari sesi.
+     Tidak ada nama, NIP, atau HP yang disimpan di peramban. Endpoint Apps Script lama tidak dipakai lagi. */
+  const MI_FORM_URL = 'api/followups';
+  const terkirim = new Set();
+  const sudahKirim = (r) => terkirim.has(r.id);
+  window.akFetch && window.akFetch('api/followups/saya').then((x) => (x.ok ? x.json() : null)).then((d) => {
+    if (!d) return;
+    d.id_baris.forEach((id) => terkirim.add(id));
+    document.querySelectorAll('.mi-isi-btn[data-id-baris]').forEach((b) => { if (terkirim.has(b.dataset.idBaris)) { b.classList.add('mi-terkirim'); b.textContent = 'Penjelasan terkirim · kirim ulang'; } });
+  }).catch(() => { /* daftar terkirim tidak tersedia; tombol tetap bisa dipakai */ });
   let isiAktif = null;
   const isiBtn = (r) => {
     const b = document.createElement('button');
     b.type = 'button';
+    b.dataset.idBaris = r.id;
     b.className = 'mi-isi-btn' + (sudahKirim(r) ? ' mi-terkirim' : '');
     b.textContent = sudahKirim(r) ? 'Penjelasan terkirim · kirim ulang' : 'Isi penjelasan';
     b.addEventListener('click', (ev) => { ev.stopPropagation(); bukaIsian(r, b); });
@@ -378,19 +384,13 @@
     ].filter(Boolean);
     ket.replaceChildren(...bagian.flatMap(([k, v], i) => {
       const b = document.createElement('b'); b.textContent = k + ': ';
-      const out = [b, document.createTextNode(v)];
-      if (i < bagian.length - 1) out.push(document.createElement('br'));
-      return out;
+      return [...(i ? [document.createElement('br')] : []), b, document.createTextNode(v)];
     }));
     form.elements.status.value = '';
     form.elements.penjelasan.value = '';
     form.elements.situs.value = '';
-    try {
-      const simpan = JSON.parse(localStorage.getItem('mi-isi-pengisi') || '{}');
-      if (simpan.nama) form.elements.nama.value = simpan.nama;
-      if (simpan.nip) form.elements.nip.value = simpan.nip;
-      if (simpan.hp) form.elements.hp.value = simpan.hp;
-    } catch (e) { /* penyimpanan tidak tersedia */ }
+    const pengisi = document.getElementById('mi-isi-pengisi');
+    if (pengisi && window.akSesi) window.akSesi().then((x) => { pengisi.textContent = x ? x.email : ''; });
     const pesan = document.getElementById('mi-isi-pesan');
     pesan.textContent = ''; pesan.className = 'mi-dialog-pesan';
     document.getElementById('mi-isi-kirim').disabled = false;
@@ -410,35 +410,26 @@
       const pesan = document.getElementById('mi-isi-pesan');
       const kirim = document.getElementById('mi-isi-kirim');
       const salah = (t) => { pesan.textContent = t; pesan.className = 'mi-dialog-pesan mi-gagal'; };
-      const nip = f.nip.value.replace(/\s/g, '');
       if (!f.status.value) return salah('Pilih status tindak lanjut.');
       if (f.penjelasan.value.trim().length < 10) return salah('Tuliskan penjelasan minimal 10 karakter.');
-      if (f.nama.value.trim().length < 3) return salah('Isi nama pengisi.');
-      if (!/^\d{18}$/.test(nip)) return salah('NIP harus 18 angka.');
-      const { r, s, tombol } = isiAktif;
-      const isi = {
-        kode_satker: r.kode_satker, nama_satker: s ? s.nama_satker : (r.nama_satker || ''), wilayah: s ? s.wilayah : '',
-        id_baris: r.id, akun: r.dokumen || '', uraian: r.uraian || '', nilai: r.nilai == null ? '' : r.nilai, catatan: r.tindakan || '',
-        status: f.status.value, penjelasan: f.penjelasan.value.trim(), nama: f.nama.value.trim(), nip, hp: f.hp.value.trim(),
-        posisi_data: POSISI_DATA, situs: f.situs.value
-      };
+      const { r, tombol } = isiAktif;
+      const isi = { id_baris: r.id, status: f.status.value, penjelasan: f.penjelasan.value.trim(), situs: f.situs.value };
       kirim.disabled = true;
       pesan.textContent = 'Mengirim…'; pesan.className = 'mi-dialog-pesan';
       let hasil = null;
       try {
-        hasil = { ok: false, pesan: 'Ini pratinjau: penjelasan tidak dikirim ke mana pun.' };
+        const res = await window.akFetch(MI_FORM_URL, { method: 'POST', body: JSON.stringify(isi) });
+        hasil = await res.json().catch(() => ({ ok: false }));
+        if (!res.ok) hasil.ok = false;
       } catch (e) {
         hasil = null;
       }
       kirim.disabled = false;
-      if (!hasil) return salah('Gagal mengirim. Periksa koneksi internet, lalu coba lagi, atau hubungi narahubung di Aklap Care.');
+      if (!hasil) return salah('Gagal mengirim. Periksa koneksi, lalu coba lagi, atau hubungi narahubung di Aklap Care.');
       if (!hasil.ok) return salah(hasil.pesan || 'Kiriman ditolak. Periksa isian Anda.');
-      try {
-        localStorage.setItem(kunciKirim(r), new Date().toISOString());
-        localStorage.setItem('mi-isi-pengisi', JSON.stringify({ nama: isi.nama, nip: isi.nip, hp: isi.hp }));
-      } catch (e) { /* penyimpanan tidak tersedia */ }
+      terkirim.add(r.id);
       if (tombol) { tombol.classList.add('mi-terkirim'); tombol.textContent = 'Penjelasan terkirim · kirim ulang'; }
-      pesan.textContent = 'Terima kasih, penjelasan sudah diterima Bagian Keuangan.';
+      pesan.textContent = hasil.pesan || 'Terima kasih, penjelasan sudah diterima Bagian Keuangan.';
       pesan.className = 'mi-dialog-pesan mi-berhasil';
       setTimeout(tutup, 1800);
     });

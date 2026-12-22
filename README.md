@@ -1,74 +1,71 @@
 # Aklapedia
 
-Portal pengetahuan dan monitoring Akuntansi dan Pelaporan Keuangan DJP. Situs statis (HTML, CSS, JavaScript tanpa framework) di GitHub Pages: https://aklap-djp.github.io/telaah-myintress/
+Portal pengetahuan dan monitoring Akuntansi dan Pelaporan Keuangan DJP, dengan delapan menu: Aklap Monitor, Aklap Library, Aklap Insight, Aklap Journal, Aklap Calendar, Aklap Care, Aklap Academy, dan Aklap Update.
+
+Mulai versi 2 (branch `feat/aklapedia-auth`), Aklapedia adalah portal internal: hanya pegawai dengan email `@pajak.go.id` yang sudah memverifikasi emailnya dan membuat password yang bisa masuk. Halaman, data, dan API dilayani oleh server (`server/`) setelah sesi diperiksa. **GitHub Pages tidak bisa menjalankan versi ini**: situs statis tidak dapat memeriksa login. Lihat [docs/BACKEND.md](docs/BACKEND.md).
+
+> Status: pengembangan dengan data sintetis. Belum ada hosting, relay email, atau penugasan akses yang disetujui. Data lama masih terbuka di `main` dan GitHub Pages: [docs/MIGRASI-DATA.md](docs/MIGRASI-DATA.md).
 
 ## Menjalankan di komputer sendiri
 
 ```
-python -m http.server 8000
+npm install
+npm start
 ```
 
-Jalankan di folder repositori, lalu buka http://localhost:8000. Tombol **Kirim penjelasan** di salinan lokal tetap mengirim ke Google Sheet asli, jadi jangan dipakai untuk coba-coba. Gunakan uji otomatis di bawah, yang memakai tiruan.
+Buka http://localhost:8080/telaah-myintress/, daftar dengan alamat `@pajak.go.id` apa saja, lalu ambil kode verifikasi dari berkas terbaru di `server/var/outbox/` (tidak ada email sungguhan yang dikirim). Beri akses data: `npm run admin -- akses-beri <email> nasional --oleh "<penyetuju>"`. Rincian di [docs/BACKEND.md](docs/BACKEND.md); email di [docs/EMAIL.md](docs/EMAIL.md).
 
 ## Struktur
 
 | Berkas | Isi |
 |---|---|
-| `index.html` | Halaman, buku, dataset (`MI_DATA`), posisi data (`MI_META`), mesin hitung `dash`, isian, ekspor Excel |
-| `assets/js/menu.js` | Lima menu dan halaman di dalamnya (satu-satunya sumber menu) |
-| `assets/js/konten.js` | Materi Library dan Update |
-| `assets/js/narahubung.js` | Daftar LO per Kanwil dan unit, beserta pencariannya |
-| `assets/js/jurnal-data.js` | Materi Aklap Journal: 21 kasus, latihan, templat, singkatan, rujukan |
-| `assets/js/jurnal.js` | Pencarian, rincian kasus, dan latihan hitung |
-| `assets/js/regulasi-data.js` | Database regulasi. Cara menambah entri ada di bagian atas berkas |
-| `assets/js/regulasi.js` | Pencarian, saringan, arsip, favorit, dan rincian regulasi |
-| `assets/js/portal.js` | Sidebar, subnavigasi, topbar, halaman modul |
-| `assets/css/tokens.css` | Warna dan ukuran, terang dan gelap |
-| `assets/css/portal.css` | Tampilan kerangka dan komponen, termasuk aturan cetak |
-| `assets/brand/` | Logo asli (`logo-aklapedia.webp`) dan ikon tab. Berakhiran `-putih`: versi transparan untuk latar navy, bagian navy menjadi putih |
-| `buku.css` | Tampilan Buku Troubleshooting (`.bk`) |
-| `apps-script/Code.gs` | Penerima isian Telaah Akun |
-| `tests/uji_aklapedia.py` | Uji regresi terhadap versi sebelum rebranding |
-
-## Memperbarui data telaah
-
-1. Di `index.html`, ganti baris `window.MI_DATA = {...}`. Struktur `rekap` dan `rincian`, nama kolom 16 jenis, dan format `id` harus tetap.
-2. Ganti `window.MI_META` tepat di atasnya: `posisi` (YYYY-MM-DD), `jam`, dan `contoh` (`true` hanya untuk data contoh). Semua tanggal di halaman, Excel, dan isian mengikuti baris ini.
-3. Periksa bahwa uraian tidak memuat data pribadi sebelum mengunggah.
-
-Jumlah di `rekap` dan banyaknya baris `rincian` memang bisa berbeda. Jangan disamakan paksa.
+| `index.html` | Kerangka halaman portal. Tidak memuat data. |
+| `masuk/` | Halaman masuk, daftar, verifikasi OTP, buat password, lupa password (publik) |
+| `server/app.js`, `server/lib/` | Server: autentikasi, sesi, otorisasi, data, email, header keamanan |
+| `server/admin.js` | Penugasan akses dan status akun lewat baris perintah |
+| `server/tools/` | Pembuat data sintetis dan pengimpor data asli ke folder privat |
+| `server/test/` | Uji otomatis (`npm test`) |
+| `data/sintetis/` | Data rekaan untuk pengembangan. Data asli tidak pernah di repositori. |
+| `assets/js/menu.js` | Delapan menu dan halaman di dalamnya (satu-satunya sumber menu) |
+| `assets/js/konten.js` | Isi Aklap Update, Insight, Calendar, Academy |
+| `assets/js/akun.js` | Menu akun (email dan Keluar), pemeriksaan sesi, fetch ber-CSRF |
+| `assets/js/dash.js`, `jenis-telaah.js`, `dashboard.js`, `periode.js` | Mesin hitung `dash`, periodisasi jenis, tampilan Monitor, isian, ekspor Excel |
+| `assets/js/cek-telaah.js`, `monitoring-lo.js`, `beranda.js` | Cek Telaah, Monitoring LO, Beranda |
+| `assets/js/kamus-data.js`, `kamus.js`, `alamat-lama.js` | Kamus Troubleshooting; tautan buku lama dialihkan |
+| `assets/js/regulasi-data.js`, `regulasi.js` | Database dan tampilan Regulasi |
+| `assets/js/jurnal-data.js`, `jurnal.js` | Aklap Journal |
+| `assets/js/narahubung.js`, `care.js` | Narahubung dan formulir konsultasi (datanya dari server) |
+| `assets/css/` | `tokens.css` (warna navy-pink-gold, terang dan gelap), `portal.css`, `dashboard.css`, `dasar.css` |
+| `assets/brand/` | Logo asli dan ikon |
+| `apps-script/Code.gs` | Penerima isian lama (tidak dipakai portal v2; lihat migrasi) |
 
 ## Mengisi modul
 
-Tambahkan ke `item` di `assets/js/konten.js`, misalnya:
+Tambahkan ke `item` di `assets/js/konten.js`, misalnya untuk Aklap Update:
 
 ```js
-{ id: 'reg-001', judul: 'Judul peraturan', deskripsi: 'Ringkasan', url: 'https://…', terbit: '2026-01-31', sumber: 'Nama instansi', status: 'published' }
+{ id: 'reg-001', judul: 'Judul', kategori: 'Pengumuman', deskripsi: 'Ringkasan', terbit: '2026-01-31', sumber: 'Nama instansi', status: 'published' }
 ```
 
-Hanya `status: 'published'` yang tampil, tetapi seluruh isi berkas bisa dibaca siapa pun. Menyembunyikan item bukan pengamanan.
+Aklap Insight, Calendar, dan Academy sengaja kosong sampai ada materi resmi. Jangan mengisinya dengan contoh rekaan. Berkas di `assets/` hanya dilayani setelah login, tetapi repositori ini publik, jadi jangan menaruh materi rahasia di sana.
 
-## Memperbarui Aklap Journal
+Regulasi: ubah `assets/js/regulasi-data.js` (aturan di bagian atas berkas). Jurnal: `assets/js/jurnal-data.js`. Kamus: `assets/js/kamus-data.js`.
 
-Ubah `assets/js/jurnal-data.js`. Satu entri `jurnal` berarti satu pasangan debit dan kredit dengan nilai yang sama. Kasus tanpa jurnal memakai `jurnal: []`. Aturan khusus AJ-03, AJ-08, AJ-09, AJ-13, AJ-16, dan rumus latihan ada di `assets/js/jurnal.js`. Semua kasus berstatus draf edukasi.
+## Memperbarui data telaah
 
-## Menambah regulasi
-
-Cukup ubah `assets/js/regulasi-data.js`: salin satu blok di `entri`, isi, lalu perbarui `tanggal_kurasi`. Jumlah, kategori, badge, relasi, dan halaman dihitung sendiri. Aturan pengisian ada di komentar bagian atas berkas.
+Data ada di folder data server, bukan di repositori. Lihat [docs/MIGRASI-DATA.md](docs/MIGRASI-DATA.md#memperbarui-data-telaah). Jumlah di `rekap` dan banyaknya baris `rincian` memang bisa berbeda; jangan disamakan paksa.
 
 ## Alamat halaman
 
-Format: `#hal=<id>&satker=<kode>&jenis=<nama>&wilayah=<nama>`. Kasus jurnal: `#hal=hal-journal&kasus=AJ-06`. Regulasi: `#hal=hal-regulasi&reg=pmk-100-tahun-2025`. Tautan lama (`#hal=hal-satker&satker=…`, `#jenis=…`, `#hal-buku`, `#bk-a10`) tetap berfungsi. Jangan mengganti id `beranda`, `hal-satker`, `hal-jenis`, `hal-wilayah`, `hal-istilah`, `hal-buku`, dan `bk-*`.
+Format: `#hal=<id>&satker=<kode>&jenis=<nama>&wilayah=<nama>`. Kasus jurnal: `#hal=hal-journal&kasus=AJ-06`. Regulasi: `#hal=hal-regulasi&reg=pmk-100-tahun-2025`. Tautan lama (`#hal=hal-satker&satker=…`, `#jenis=…`, `#hal-buku`, `#bk-a10`, `#hal=hal-wilayah`) tetap berfungsi, termasuk bila dibuka sebelum login: setelah masuk, pengguna dibawa ke alamat itu. Modul baru: `#hal=hal-insight`, `#hal=hal-calendar`, `#hal=hal-academy`.
 
 ## Menguji
 
 ```
-pip install playwright openpyxl
-playwright install chromium
-python tests/uji_aklapedia.py --foto folder-screenshot
+npm test
 ```
 
-Uji ini membandingkan data, angka, Excel, isian, dan buku dengan commit `f597b40`. Setelah data diperbarui, beri `--dasar <commit>` yang datanya sama.
+23 uji: alur autentikasi dan keamanan (L01–L21), regresi portal setelah login di jsdom, dan pemindaian berkas publik. Laporan: [docs/LAPORAN-QA-AUTH.md](docs/LAPORAN-QA-AUTH.md). Uji di peramban sungguhan belum dijalankan.
 
 ## Membatalkan rilis
 

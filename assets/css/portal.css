@@ -580,3 +580,17 @@
   #satker-detail .mi-card { padding: 0; border: 0; }
   .mi-table tr { break-inside: avoid; }
 }
+
+/* Akun (autentikasi v2) */
+.ak-akun { position: relative; }
+.ak-akun-btn { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 0 10px; max-width: 260px; }
+.ak-akun-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+@media (max-width: 900px) { .ak-akun-email { display: none; } }
+.ak-akun-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 240px; background: var(--ak-surface); color: var(--ak-ink); border: 1px solid var(--ak-border); border-radius: var(--ak-r); box-shadow: 0 12px 32px rgba(10, 16, 53, .16); padding: 12px; }
+.ak-akun-info { margin: 0 0 10px; font-size: 13px; color: var(--ak-muted); overflow-wrap: anywhere; }
+.ak-akun-info b { color: var(--ak-ink); }
+.ak-akun-keluar { width: 100%; min-height: 40px; border: 1px solid var(--ak-border); border-radius: var(--ak-r-sm); background: var(--ak-surface-alt); color: var(--ak-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.ak-akun-keluar:hover { border-color: var(--ak-pink); }
+.ak-akun-keluar:focus-visible, .ak-akun-btn:focus-visible { outline: 3px solid var(--ak-pink); outline-offset: 2px; }
+.ak-akses-belum { border-left: 4px solid var(--ak-gold); }
+@media print { .ak-akun { display: none !important; } }

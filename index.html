@@ -438,11 +438,7 @@
         <label>Penjelasan satker
           <textarea name="penjelasan" required maxlength="3000" placeholder="Contoh: Pendapatan berasal dari penjualan kendaraan dinas lelang KPKNL, risalah lelang nomor ..."></textarea>
         </label>
-        <div class="mi-dialog-2">
-          <label>Nama pengisi<input name="nama" required maxlength="100" autocomplete="name"></label>
-          <label>NIP (18 angka)<input name="nip" required inputmode="numeric" maxlength="18" pattern="[0-9]{18}"></label>
-        </div>
-        <label>No. HP/WhatsApp (opsional)<input name="hp" inputmode="tel" maxlength="20" autocomplete="tel"></label>
+        <p class="mi-dialog-ket ak-isi-pengisi">Pengisi dicatat dari akun Anda: <b id="mi-isi-pengisi"></b>. NIP dan nomor HP tidak diminta.</p>
         <label class="mi-jebak" aria-hidden="true">Situs<input name="situs" tabindex="-1" autocomplete="off"></label>
         <p class="mi-dialog-pesan" id="mi-isi-pesan" role="status"></p>
         <div class="mi-dialog-aksi">
@@ -464,6 +460,7 @@
 <!-- Posisi data = waktu pengambilan data. Ubah bersamaan dengan MI_DATA di bawah; semua tanggal di halaman, Excel, dan isian diambil dari sini.
      Periode telaah resmi tiap jenis (opsional): tambahkan periode: { 'Aset Belum Detil': 'November 2026', ... }. Bila kosong, yang tampil adalah rentang tanggal pada baris rincian. -->
 <script src="app/data.js"></script>
+<script src="assets/js/akun.js"></script>
 <!-- Data telaah (MI_META, MI_DATA) dilayani server setelah login lewat app/data.js; tidak ada di repositori. -->
 <script src="assets/js/menu.js"></script>
 <script src="assets/js/konten.js"></script>

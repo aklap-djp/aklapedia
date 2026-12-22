@@ -101,7 +101,7 @@
 
   /* ---------- Isi otomatis: satker yang sedang dibuka, lalu yang terakhir dipilih di sesi ini ---------- */
   let terakhir = '';
-  try { q('pic').value = (JSON.parse(localStorage.getItem('mi-isi-pengisi') || '{}').nama) || ''; } catch (e) { /* penyimpanan tidak tersedia */ }
+  /* Nama PIC tidak lagi diambil dari penyimpanan peramban (versi lama menyimpan nama, NIP, dan HP di sana). */
   let sesi = ''; try { sesi = sessionStorage.getItem(SESI) || window.AK.satkerSaya.baca(); } catch (e) { /* penyimpanan tidak tersedia */ }
   const s0 = SATKER.find((x) => x.kode === sesi); if (s0) pakaiSatker(s0, true); else segarkan();
   window.dash.onData(() => {
