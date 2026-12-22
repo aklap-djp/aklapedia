@@ -1,0 +1,18 @@
+{
+  "name": "aklapedia",
+  "version": "2.0.0-dev",
+  "private": true,
+  "description": "Aklapedia: portal Akuntansi dan Pelaporan Keuangan DJP. Frontend statis (GitHub Pages) dengan Supabase Auth, PostgreSQL + RLS.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --no-warnings --test --test-concurrency=1 --test-timeout=180000 supabase/test/*.test.mjs tests/*.test.mjs",
+    "data:sintetis": "node supabase/tools/buat-data-sintetis.js",
+    "seed:sintetis": "node supabase/tools/buat-seed.js data/sintetis supabase/seed/sintetis.sql"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "jsdom": "^24.1.3"
+  }
+}

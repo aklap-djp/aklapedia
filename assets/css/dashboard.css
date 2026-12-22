@@ -1,0 +1,146 @@
+#dash-root { --dash-gutter: 0; }
+/* Kontainer ada di kolom isi, bukan di seluruh aplikasi, supaya sidebar bisa menempel ke layar. */
+.mi-kanan { container-type: inline-size; container-name: mi; }
+.mi-app {
+  --mi-r: 12px; --mi-r-sm: 8px;
+  --mi-ease: cubic-bezier(.22, 1, .36, 1);
+  color: var(--mi-text); font-family: var(--mi-font); font-size: 14px; line-height: 1.5; position: relative;
+}
+html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
+.mi-app *, .mi-app *::before, .mi-app *::after { box-sizing: border-box; }
+.mi-ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mi-ic-sm { width: 15px; height: 15px; }
+.mi-app button { font: inherit; color: inherit; }
+.mi-app :focus-visible { outline: 2px solid var(--mi-gold); outline-offset: 2px; }
+
+/* ---------- Konten ---------- */
+.mi-seksi { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.mi-seksi[hidden], .mi-app [hidden] { display: none !important; }
+.mi-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
+.mi-head-teks { min-width: 0; flex: 1 1 320px; }
+.mi-h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 750; letter-spacing: -.01em; }
+.mi-lead { margin: 6px 0 0; color: var(--mi-muted); font-size: 14px; max-width: 72ch; }
+.mi-kode { display: inline-block; font-size: 12px; font-weight: 650; padding: 2px 9px; border-radius: 999px; background: var(--mi-hl); color: var(--mi-text); border: 1px solid rgba(244,190,22,.5); vertical-align: middle; font-variant-numeric: tabular-nums; }
+.mi-btn2 { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--mi-border); background: var(--mi-surface); color: var(--mi-text); cursor: pointer; white-space: nowrap; }
+.mi-btn2:hover { background: var(--mi-surface-2); border-color: var(--mi-faint); }
+.mi-btn2 .mi-ic { width: 15px; height: 15px; }
+.mi-btn-utama { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; padding: 0 16px; height: 40px; border-radius: 10px; border: 0; background: var(--mi-gold); color: var(--mi-navy-9); cursor: pointer; white-space: nowrap; }
+.mi-btn-utama:hover { background: var(--mi-gold-2); }
+
+/* Kartu & tabel */
+.mi-sec-judul { display: flex; align-items: center; gap: 10px; margin: 4px 0 -6px; }
+.mi-sec-judul h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.mi-sec-judul .mi-ic { color: var(--mi-faint); }
+.mi-sec-judul .mi-lihat { margin-left: auto; }
+.mi-card { background: var(--mi-surface); border: 1px solid var(--mi-border); border-radius: var(--mi-r); padding: 18px 20px; min-width: 0; }
+.mi-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; margin-bottom: 12px; }
+.mi-card-head > div:first-child { flex: 1 1 260px; min-width: 0; }
+.mi-card h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.mi-note { color: var(--mi-muted); font-size: 12.5px; margin: 3px 0 0; }
+.mi-alat { display: flex; flex-wrap: wrap; gap: 8px; }
+.mi-lihat { border: 0; background: none; padding: 0; color: var(--mi-link); font-size: 13px; font-weight: 650; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mi-lihat:hover { text-decoration: underline; }
+.mi-duo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
+.mi-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; min-height: 120px; }
+.mi-tile { display: flex; align-items: center; gap: 12px; text-align: left; padding: 13px 14px; border-radius: var(--mi-r); border: 1px solid var(--mi-border); background: var(--mi-surface); cursor: pointer; min-width: 0; transition: border-color .15s, background .15s, transform .15s var(--mi-ease); }
+.mi-tile:hover { border-color: rgba(244,190,22,.8); background: var(--mi-surface-2); }
+.mi-tile.mi-on { border-color: var(--mi-gold); background: var(--mi-hl); box-shadow: inset 0 0 0 1px var(--mi-gold); }
+.mi-tile.mi-nol { opacity: .55; }
+.mi-tile-ikon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--mi-surface-2); border: 1px solid var(--mi-border); color: var(--mi-navy); font-size: 11px; font-weight: 800; letter-spacing: .02em; }
+.mi-gelap .mi-tile-ikon { color: var(--mi-gold); }
+.mi-tile-teks { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mi-tile-nama { font-weight: 650; font-size: 13.5px; line-height: 1.3; }
+.mi-tile-frek { font-size: 12px; color: var(--mi-muted); }
+.mi-tile-n { flex: none; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mi-tablewrap { overflow-x: auto; border: 1px solid var(--mi-border-2); border-radius: 10px; }
+.mi-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mi-table th { text-align: left; font-weight: 650; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); background: var(--mi-surface-2); border-bottom: 1px solid var(--mi-border); padding: 9px 12px; white-space: nowrap; }
+.mi-table td { border-bottom: 1px solid var(--mi-border-2); padding: 9px 12px; vertical-align: top; }
+.mi-table tbody tr:last-child td { border-bottom: 0; }
+.mi-table tbody tr:hover td { background: var(--mi-surface-2); }
+.mi-table .mi-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mi-table td.mi-num { font-weight: 650; }
+.mi-table tbody tr.mi-pick { cursor: pointer; }
+.mi-table tbody tr.mi-pick:hover td:first-child { color: var(--mi-link); text-decoration: underline; }
+.mi-table tbody tr.mi-on td { background: var(--mi-hl); font-weight: 650; }
+.mi-tall { max-height: 520px; overflow: auto; }
+.mi-tall .mi-table thead th { position: sticky; top: 0; z-index: 1; }
+.mi-col-tindakan { min-width: 220px; }
+.mi-tanpa-tindakan .mi-col-tindakan { display: none; }
+.mi-pill { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 1px 9px; border-radius: 999px; white-space: nowrap; background: var(--mi-ok-bg); color: var(--mi-ok); }
+.mi-pill.mi-pill-bad { background: var(--mi-bad-bg); color: var(--mi-bad); }
+.mi-wa { display: inline-block; margin-top: 4px; color: var(--mi-link); font-weight: 650; text-decoration: underline; }
+.mi-isi-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--mi-gold); background: var(--mi-hl); color: var(--mi-text); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.mi-isi-btn:hover { background: var(--mi-gold); color: var(--mi-navy-9); }
+.mi-isi-btn.mi-terkirim { border-color: var(--mi-ok); background: var(--mi-ok-bg); color: var(--mi-ok); }
+.mi-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 1px solid var(--mi-border); border-radius: 14px; background: var(--mi-surface); color: var(--mi-text); box-shadow: 0 24px 60px rgba(8,12,40,.35); }
+.mi-dialog::backdrop { background: rgba(8,12,40,.55); }
+.mi-dialog form { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 22px; }
+.mi-dialog h2 { margin: 0; font-size: 17px; }
+.mi-dialog-ket { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--mi-surface-2); border: 1px solid var(--mi-border-2); font-size: 12.5px; color: var(--mi-muted); }
+.mi-dialog-ket b { color: var(--mi-text); }
+.mi-dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 650; color: var(--mi-muted); }
+.mi-dialog input, .mi-dialog select, .mi-dialog textarea { font: inherit; font-size: 14px; font-weight: 400; color: var(--mi-text); background: var(--mi-surface); border: 1px solid var(--mi-border); border-radius: 8px; padding: 8px 10px; width: 100%; }
+.mi-dialog textarea { min-height: 120px; resize: vertical; }
+.mi-dialog input:focus, .mi-dialog select:focus, .mi-dialog textarea:focus { outline: 2px solid var(--mi-gold); outline-offset: 0; border-color: var(--mi-gold); }
+.mi-dialog-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@container mi (max-width: 520px) { .mi-dialog-2 { grid-template-columns: 1fr; } }
+.mi-dialog-aksi { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.mi-dialog-aksi button { font: inherit; font-size: 13.5px; font-weight: 700; height: 38px; padding: 0 16px; border-radius: 10px; cursor: pointer; border: 1px solid var(--mi-border); background: var(--mi-surface); color: var(--mi-text); }
+.mi-dialog-aksi button[type=submit] { border: 0; background: var(--mi-gold); color: var(--mi-navy-9); }
+.mi-dialog-aksi button:disabled { opacity: .6; cursor: wait; }
+.mi-dialog-pesan { margin: 0; font-size: 13px; font-weight: 650; }
+.mi-dialog-pesan.mi-gagal { color: var(--mi-bad); }
+.mi-dialog-pesan.mi-berhasil { color: var(--mi-ok); }
+.mi-jebak { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.mi-info { font-size: 12.5px; margin: 0 0 8px; color: var(--mi-muted); font-variant-numeric: tabular-nums; }
+.mi-arti { font-size: 13.5px; line-height: 1.55; margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid var(--mi-gold); background: var(--mi-hl); border-radius: 0 10px 10px 0; }
+.mi-saring-baris { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 0 12px; height: 38px; border: 1px solid var(--mi-border); border-radius: 10px; background: var(--mi-surface-2); }
+.mi-saring-baris .mi-ic { color: var(--mi-faint); width: 16px; height: 16px; }
+.mi-saring-baris input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--mi-text); font: inherit; font-size: 13.5px; }
+.mi-msg { color: var(--mi-bad); font-size: 12.5px; margin: 8px 0 0; }
+.mi-pesan-ok { color: var(--mi-ok); }
+.mi-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; margin: 0; background: var(--mi-border-2); border: 1px solid var(--mi-border-2); border-radius: 10px; overflow: hidden; }
+.mi-facts > div { background: var(--mi-surface); padding: 12px 14px; min-width: 0; }
+.mi-facts dt { color: var(--mi-muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; font-weight: 650; }
+.mi-facts dd { margin: 4px 0 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.mi-facts .mi-big { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.mi-profil { display: grid; grid-template-columns: minmax(190px, 240px) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.mi-profil-total { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 18px 20px; border-radius: 10px; color: #fff; background: linear-gradient(135deg, #1A2357 0%, #222D63 60%, #2E2C68 100%); }
+.mi-profil-total::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--mi-gold) 0 64%, var(--mi-red) 64% 100%); }
+.mi-profil-label { font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.72); }
+.mi-profil-n { font-size: 40px; font-weight: 800; line-height: 1.05; color: var(--mi-gold-2); font-variant-numeric: tabular-nums; }
+.mi-profil-ket { font-size: 12px; color: rgba(255,255,255,.72); line-height: 1.4; }
+.mi-profil .mi-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: stretch; }
+.mi-profil .mi-fakta-penuh { grid-column: 1 / -1; }
+.mi-profil .mi-pill { white-space: normal; line-height: 1.45; padding: 4px 11px; border-radius: 8px; font-size: 12.5px; }
+@container mi (max-width: 760px) { .mi-profil { grid-template-columns: minmax(0, 1fr); } }
+@container mi (max-width: 520px) { .mi-profil .mi-facts { grid-template-columns: minmax(0, 1fr); } }
+.mi-sub2 { margin-top: 22px !important; }
+.mi-kosong { text-align: center; padding: 36px 20px; }
+.mi-kosong-ikon { width: 52px; height: 52px; margin: 0 auto 12px; display: grid; place-items: center; border-radius: 14px; background: var(--mi-hl); color: var(--mi-navy); }
+.mi-gelap .mi-kosong-ikon { color: var(--mi-gold); }
+.mi-kosong h2 { font-size: 17px !important; }
+.mi-kosong .mi-cari-form { margin: 16px auto 0; max-width: 560px; display: flex; gap: 8px; align-items: center; height: 46px; padding: 0 6px 0 14px; border: 1px solid var(--mi-border); border-radius: 11px; background: var(--mi-surface-2); }
+.mi-kosong .mi-cari-form input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--mi-text); font: inherit; font-size: 14.5px; }
+.mi-kosong .mi-cari-form .mi-btn-utama { height: 34px; }
+
+/* Panduan istilah */
+.mi-istilah { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin: 0; }
+.mi-istilah > div { background: var(--mi-surface); border: 1px solid var(--mi-border); border-radius: var(--mi-r); padding: 14px 16px; min-width: 0; }
+.mi-istilah dt { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mi-istilah dd { margin: 6px 0 0; color: var(--mi-muted); font-size: 13.5px; line-height: 1.55; }
+.mi-frek { font-size: 11px; font-weight: 650; padding: 1px 8px; border-radius: 999px; background: var(--mi-surface-2); border: 1px solid var(--mi-border); color: var(--mi-muted); }
+
+/* Tombol ke Narahubung di bawah halaman */
+.mi-fab-wrap { display: flex; justify-content: center; padding: 4px 24px 28px; }
+.mi-tanya { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; background: var(--mi-navy); color: #fff; font-weight: 650; font-size: 13px; text-decoration: none; padding: 9px 16px 9px 9px; border-radius: 999px; border: 1px solid rgba(244,190,22,.6); white-space: nowrap; }
+.mi-tanya:hover { background: #2B3878; }
+.mi-tanya-ikon { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--mi-gold); color: var(--mi-navy-9); }
+.mi-tanya-ikon .mi-ic { width: 15px; height: 15px; }
+.mi-kaki { color: var(--mi-faint); font-size: 12px; text-align: center; margin: 6px 0 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mi-seksi:not([hidden]) { animation: mi-masuk .28s var(--mi-ease); }
+  @keyframes mi-masuk { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}

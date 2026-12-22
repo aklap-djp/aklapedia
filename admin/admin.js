@@ -1,0 +1,144 @@
+/* Halaman Kelola akses untuk Super Admin dan Admin AKLAP.
+   Tampilan ini tidak memutuskan hak akses: RLS dan fungsi basis data menolak setiap perubahan yang bukan dari Super Admin
+   aktif. Admin AKLAP hanya bisa melihat. Tidak ada data dari halaman lain yang diteruskan ke sini. */
+(() => {
+  const sb = window.akSupabase;
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.pathname.replace(/admin\/?(index\.html)?$/, '');
+  const arahkan = (u) => { if (typeof window.akArahkan === 'function') window.akArahkan(u); else location.replace(u); };
+  const PERAN = { super_admin: 'Super Admin', admin_aklap: 'Admin AKLAP', editor: 'Editor', lo: 'LO', user: 'Pengguna' };
+  const STATUS = { active: 'Aktif', pending: 'Belum membuat password', disabled: 'Nonaktif' };
+  const PERISTIWA = { 'akun.dibuat': 'Akun dibuat', 'password.diset': 'Password dibuat', 'akun.status': 'Status diubah', 'peran.insert': 'Akses diberikan', 'peran.delete': 'Akses dicabut', 'tindak_lanjut.kirim': 'Isian dikirim' };
+  const fmtWaktu = (t) => { try { return new Date(t).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }); } catch (e) { return t; } };
+  const el = (tag, teks, kelas) => { const n = document.createElement(tag); if (teks != null) n.textContent = teks; if (kelas) n.className = kelas; return n; };
+  const tulis = (t, jenis) => { const p = $('ad-pesan'); p.textContent = t || ''; p.className = 'ad-pesan' + (jenis ? ' ad-' + jenis : ''); };
+  const galat = (t) => { $('ad-isi').hidden = true; const g = $('ad-galat'); g.textContent = t; g.hidden = false; };
+  const cakupan = (r) => (r.scope_type === 'nasional' ? 'Nasional' : r.scope_type ? (r.scope_type === 'kanwil' ? 'Kanwil ' : 'Satker ') + r.scope_kode : 'tanpa data telaah');
+  const terjemah = (e) => {
+    const m = String((e && e.message) || '');
+    if (/terakhir/.test(m)) return 'Super Admin terakhir tidak dapat dicabut.';
+    if (/belum membuat password/.test(m)) return 'Akun ini belum membuat password, jadi belum bisa diaktifkan.';
+    if (/sendiri/.test(m)) return 'Status akun sendiri tidak dapat diubah.';
+    if (/duplicate|unik|unique/i.test(m)) return 'Akses yang sama sudah ada.';
+    if (/cakupan_ok|check/i.test(m)) return 'Cakupan tidak sesuai. Satker dan Kanwil memerlukan kode; Nasional dan tanpa data tidak memakai kode.';
+    if (/row-level|permission|Hanya Super Admin|insufficient/i.test(m)) return 'Hanya Super Admin yang dapat mengubah akses.';
+    return 'Perubahan gagal disimpan. Muat ulang halaman, lalu coba lagi.';
+  };
+
+  let saya = null, superAdmin = false, akun = [], peran = [];
+
+  const muat = async () => {
+    const [p, r, a] = await Promise.all([
+      sb.from('profiles').select('id,email,nama,status,created_at').order('email', { ascending: true }).range(0, 4999),
+      sb.from('user_roles').select('id,user_id,role,scope_type,scope_kode,catatan,created_at').order('created_at', { ascending: true }).range(0, 9999),
+      sb.from('audit_logs').select('ts,actor,event,target,detail').order('ts', { ascending: false }).limit(30)
+    ]);
+    for (const x of [p, r, a]) if (x.error) throw x.error;
+    akun = p.data; peran = r.data;
+    gambar(a.data);
+  };
+
+  const gambar = (audit) => {
+    const byId = new Map(akun.map((x) => [x.id, x]));
+    const perUser = new Map(); peran.forEach((r) => { if (!perUser.has(r.user_id)) perUser.set(r.user_id, []); perUser.get(r.user_id).push(r); });
+    const n = (f) => akun.filter(f).length;
+    $('n-total').textContent = akun.length;
+    $('n-aktif').textContent = n((x) => x.status === 'active');
+    $('n-pending').textContent = n((x) => x.status === 'pending');
+    $('n-nonaktif').textContent = n((x) => x.status === 'disabled');
+    $('n-tanpa').textContent = n((x) => x.status === 'active' && !(perUser.get(x.id) || []).some((r) => r.scope_type));
+    $('daftar-email').replaceChildren(...akun.filter((x) => x.status !== 'pending').map((x) => { const o = document.createElement('option'); o.value = x.email; return o; }));
+
+    const q = $('ad-cari').value.trim().toLowerCase();
+    $('ad-akun').replaceChildren(...akun.filter((x) => !q || x.email.includes(q)).map((x) => {
+      const tr = document.createElement('tr'); tr.dataset.email = x.email;
+      tr.append(el('td', x.email), el('td', STATUS[x.status] || x.status, 'ad-status-' + x.status));
+      const td = el('td');
+      const rs = perUser.get(x.id) || [];
+      rs.forEach((r) => {
+        const chip = el('span', null, 'ad-peran'); chip.title = r.catatan || '';
+        chip.append(`${PERAN[r.role] || r.role} · ${cakupan(r)}`);
+        if (superAdmin) chip.append(tombolYakin('Cabut', `Cabut ${PERAN[r.role] || r.role} ${cakupan(r)} dari ${x.email}`, async () => {
+          const { error } = await sb.from('user_roles').delete().eq('id', r.id);
+          return error ? terjemah(error) : null;
+        }, 'Akses dicabut dari ' + x.email + '.'));
+        td.append(chip);
+      });
+      if (!rs.length) td.textContent = '-';
+      tr.append(td, el('td', fmtWaktu(x.created_at)));
+      const aksi = el('td');
+      if (superAdmin && saya && x.id !== saya.id && x.status !== 'pending') {
+        const ke = x.status === 'active' ? 'disabled' : 'active';
+        aksi.append(tombolYakin(ke === 'disabled' ? 'Nonaktifkan' : 'Aktifkan', `${ke === 'disabled' ? 'Nonaktifkan' : 'Aktifkan'} ${x.email}`, async () => {
+          const { error } = await sb.rpc('atur_status_akun', { p_user: x.id, p_status: ke });
+          return error ? terjemah(error) : null;
+        }, (ke === 'disabled' ? 'Akun dinonaktifkan: ' : 'Akun diaktifkan kembali: ') + x.email + '.'));
+      }
+      tr.append(aksi);
+      return tr;
+    }));
+
+    if (audit) $('ad-audit').replaceChildren(...audit.map((a) => {
+      const tr = document.createElement('tr');
+      const target = byId.get(a.target);
+      const d = a.detail || {};
+      const rinci = d.role ? `${PERAN[d.role] || d.role} · ${cakupan(d)}` : d.ke ? `${STATUS[d.dari] || d.dari} ke ${STATUS[d.ke] || d.ke}` : '';
+      tr.append(el('td', fmtWaktu(a.ts)), el('td', PERISTIWA[a.event] || a.event), el('td', (byId.get(a.actor) || {}).email || (a.actor ? '-' : 'sistem')), el('td', target ? target.email : '-'), el('td', rinci));
+      return tr;
+    }));
+  };
+
+  /* Tombol dua langkah (tanpa dialog peramban): klik pertama meminta kepastian, klik kedua menjalankan. */
+  const tombolYakin = (label, aria, jalan, pesanOk) => {
+    const b = el('button', label, 'ad-kecil'); b.type = 'button'; b.setAttribute('aria-label', aria);
+    let siap = false, waktu = null;
+    b.addEventListener('click', async () => {
+      if (!siap) { siap = true; b.textContent = 'Yakin?'; b.classList.add('ad-yakin'); waktu = setTimeout(() => { siap = false; b.textContent = label; b.classList.remove('ad-yakin'); }, 5000); return; }
+      clearTimeout(waktu); b.disabled = true;
+      const gagal = await jalan();
+      if (gagal) { tulis(gagal, 'gagal'); b.disabled = false; siap = false; b.textContent = label; b.classList.remove('ad-yakin'); return; }
+      await muat().catch(() => null); tulis(pesanOk, 'ok');
+    });
+    return b;
+  };
+
+  $('f-beri').addEventListener('submit', async (e) => {
+    e.preventDefault(); const form = e.currentTarget, f = form.elements;
+    const email = f.email.value.trim().toLowerCase();
+    const target = akun.find((x) => x.email === email);
+    if (!target) return tulis('Email belum terdaftar di Aklapedia. Minta yang bersangkutan mendaftar dan membuat password lebih dulu.', 'gagal');
+    if (target.status !== 'active') return tulis('Akun ini belum aktif atau sedang nonaktif.', 'gagal');
+    const scope_type = f.scope_type.value || null;
+    const scope_kode = scope_type === 'satker' || scope_type === 'kanwil' ? f.scope_kode.value.trim() : null;
+    if ((scope_type === 'satker' && !/^\d{6}$/.test(scope_kode || '')) || (scope_type === 'kanwil' && !/^[0-9A-Za-z-]{1,10}$/.test(scope_kode || ''))) return tulis(scope_type === 'satker' ? 'Kode satker terdiri dari 6 angka.' : 'Isi kode Kanwil.', 'gagal');
+    const catatan = f.catatan.value.trim();
+    if (catatan.length < 5) return tulis('Tuliskan dasar penetapan akses, misalnya nomor nota dinas.', 'gagal');
+    const { error } = await sb.from('user_roles').insert({ user_id: target.id, role: f.role.value, scope_type, scope_kode, catatan, approved_by: saya.id });
+    if (error) return tulis(terjemah(error), 'gagal');
+    const nama = PERAN[f.role.value] || f.role.value;
+    form.reset();
+    await muat().catch(() => null);
+    tulis(`Akses ${nama} disimpan untuk ${email}.`, 'ok');
+  });
+  $('f-beri').elements.scope_type.addEventListener('change', (e) => { const k = $('f-beri').elements.scope_kode; k.disabled = !['satker', 'kanwil'].includes(e.target.value); if (k.disabled) k.value = ''; });
+  $('ad-cari').addEventListener('input', () => gambar());
+  try { if (localStorage.getItem('mi-tema') === 'gelap') $('ad-app').classList.add('mi-gelap'); } catch (e) { /* tidak tersedia */ }
+
+  (async () => {
+    if (!sb) return galat('Aklapedia belum terhubung ke Supabase.');
+    const { data: u, error } = await sb.auth.getUser();
+    if (error || !u || !u.user) return arahkan(BASE + 'masuk/?habis=1');
+    const st = await sb.rpc('status_akun');
+    if (st.error || st.data !== 'active') { await sb.auth.signOut({ scope: 'local' }); return arahkan(BASE + 'masuk/?habis=1'); }
+    const ak = await sb.rpc('akses_saya');
+    const r = (ak.data || []).map((x) => x.role);
+    superAdmin = r.includes('super_admin');
+    if (!superAdmin && !r.includes('admin_aklap')) return galat('Halaman ini hanya untuk Super Admin dan Admin AKLAP.');
+    saya = { id: u.user.id, email: u.user.email };
+    $('ad-saya').textContent = u.user.email;
+    $('ad-peran-ket').textContent = superAdmin ? 'Anda Super Admin: Anda dapat memberi dan mencabut akses serta menonaktifkan akun. Setiap perubahan tercatat.' : 'Anda Admin AKLAP: Anda dapat melihat akun dan aksesnya. Perubahan akses dilakukan Super Admin.';
+    $('f-beri').hidden = !superAdmin;
+    try { await muat(); } catch (e) { return galat('Data akun gagal dimuat. Muat ulang halaman ini.'); }
+    $('ad-isi').hidden = false;
+  })();
+})();

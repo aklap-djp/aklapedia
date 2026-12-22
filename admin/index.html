@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kelola akses · Aklapedia</title>
+<link rel="icon" type="image/png" href="../assets/brand/ikon-aklapedia.png">
+<link rel="stylesheet" href="../assets/css/tokens.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="mi-app ad-app" id="ad-app">
+  <header class="ad-atas">
+    <img class="ad-logo" src="../assets/brand/logo-aklapedia.webp" width="1600" height="533" alt="Aklapedia">
+    <div class="ad-atas-kanan">
+      <span id="ad-saya" class="ad-saya"></span>
+      <a class="ad-tautan" href="../">Kembali ke portal</a>
+    </div>
+  </header>
+  <main class="ad-isi" id="ad-isi" hidden>
+    <h1>Kelola akses</h1>
+    <p class="ad-ket" id="ad-peran-ket"></p>
+    <p class="ad-pesan" id="ad-pesan" role="status" aria-live="polite"></p>
+
+    <section class="ad-angka" aria-label="Ringkasan akun">
+      <div><b id="n-total">0</b><span>akun</span></div>
+      <div><b id="n-aktif">0</b><span>aktif</span></div>
+      <div><b id="n-pending">0</b><span>belum membuat password</span></div>
+      <div><b id="n-nonaktif">0</b><span>nonaktif</span></div>
+      <div><b id="n-tanpa">0</b><span>aktif tanpa cakupan data</span></div>
+    </section>
+
+    <form class="ad-kartu" id="f-beri" hidden novalidate>
+      <h2>Beri akses</h2>
+      <div class="ad-baris">
+        <label>Email<input name="email" type="email" list="daftar-email" autocomplete="off" required placeholder="nama@pajak.go.id" spellcheck="false"></label>
+        <label>Peran<select name="role">
+          <option value="user">Pengguna</option><option value="lo">LO</option><option value="editor">Editor</option>
+          <option value="admin_aklap">Admin AKLAP</option><option value="super_admin">Super Admin</option>
+        </select></label>
+        <label>Cakupan data<select name="scope_type">
+          <option value="satker">Satker</option><option value="kanwil">Kanwil</option><option value="nasional">Nasional</option><option value="">Tanpa data telaah</option>
+        </select></label>
+        <label>Kode satker atau Kanwil<input name="scope_kode" inputmode="numeric" maxlength="10" placeholder="misalnya 990001"></label>
+      </div>
+      <label>Dasar penetapan<input name="catatan" maxlength="300" required placeholder="misalnya nota dinas nomor ... tanggal ..."></label>
+      <button type="submit" class="ad-utama">Simpan akses</button>
+    </form>
+    <datalist id="daftar-email"></datalist>
+
+    <section class="ad-kartu">
+      <h2>Akun</h2>
+      <label class="ad-cari">Cari email<input id="ad-cari" type="search" autocomplete="off" spellcheck="false"></label>
+      <div class="ad-tabel-wadah">
+        <table class="ad-tabel">
+          <thead><tr><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Peran dan cakupan</th><th scope="col">Terdaftar</th><th scope="col"><span class="ad-sr">Tindakan</span></th></tr></thead>
+          <tbody id="ad-akun"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ad-kartu">
+      <h2>Catatan perubahan terakhir</h2>
+      <div class="ad-tabel-wadah">
+        <table class="ad-tabel">
+          <thead><tr><th scope="col">Waktu</th><th scope="col">Peristiwa</th><th scope="col">Oleh</th><th scope="col">Akun</th><th scope="col">Rincian</th></tr></thead>
+          <tbody id="ad-audit"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <p class="ad-pesan ad-gagal" id="ad-galat" role="alert" hidden></p>
+</div>
+<script src="../assets/vendor/supabase-js-2.119.2.js"></script>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/supabase-client.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

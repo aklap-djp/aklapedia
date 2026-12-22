@@ -1,0 +1,669 @@
+{
+  const fmt = (n) => Number(n).toLocaleString('id-ID');
+  const semua = (sel) => document.querySelectorAll(sel);
+  const simpan = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* penyimpanan tidak tersedia */ } };
+  const baca = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+  /* ---------- Tema ---------- */
+  const tema = (gelap) => {
+    semua('.mi-app').forEach((el) => el.classList.toggle('mi-gelap', gelap));
+    document.documentElement.classList.toggle('mi-gelap-halaman', gelap);
+    semua('.mi-tema-btn').forEach((b) => b.setAttribute('aria-pressed', gelap ? 'true' : 'false'));
+    simpan('mi-tema', gelap ? 'gelap' : 'terang');
+  };
+  tema(baca('mi-tema') === 'gelap');
+  semua('.mi-tema-btn').forEach((b) => b.addEventListener('click', () => tema(b.getAttribute('aria-pressed') !== 'true')));
+
+  /* ---------- Sidebar: rail di desktop, laci di layar sempit ---------- */
+  const app = document.getElementById('mi-akar');
+  const sisi = document.getElementById('sidebar-nav');
+  const kanan = document.querySelector('.mi-kanan');
+  const burger = document.querySelector('.mi-burger');
+  const sempit = window.matchMedia('(max-width: 1023px)');
+  const halus = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+  const lapor = () => burger.setAttribute('aria-expanded', (sempit.matches ? app.classList.contains('mi-buka') : !app.classList.contains('mi-ciut')) ? 'true' : 'false');
+  app.classList.toggle('mi-ciut', baca('mi-ciut') === '1');
+  const menu = (buka) => {
+    const tadi = app.classList.contains('mi-buka');
+    if (buka === tadi) return;
+    app.classList.toggle('mi-buka', buka);
+    document.documentElement.classList.toggle('ak-kunci', buka);
+    kanan.inert = buka;
+    lapor();
+    if (buka) (sisi.querySelector('[aria-current]') || sisi.querySelector('a')).focus();
+    else burger.focus({ preventScroll: true });
+  };
+  burger.addEventListener('click', () => {
+    if (sempit.matches) { menu(true); return; }
+    const on = app.classList.toggle('mi-ciut');
+    simpan('mi-ciut', on ? '1' : '0');
+    lapor();
+  });
+  semua('.mi-overlay').forEach((b) => b.addEventListener('click', () => menu(false)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
+  sempit.addEventListener('change', () => { menu(false); lapor(); });
+  lapor();
+
+  /* ---------- Halaman ---------- */
+  const SEKSI = window.AK.semuaHal;
+  let hal = 'beranda', jangkar = null; /* Halaman awal setelah masuk: Aklap Monitor > Ringkasan. */
+  const tentukan = () => {
+    const p = dash.params();
+    let h = '';
+    try { h = decodeURIComponent((location.hash || '').slice(1)); } catch (e) { /* hash rusak: pakai halaman awal */ }
+    const t = h && document.getElementById(h);
+    const s = t && t.closest('[data-seksi]');
+    jangkar = null;
+    if (SEKSI.includes(p.hal)) hal = p.hal;
+    else if (SEKSI.includes(h)) hal = h;
+    else if (s) { hal = s.id; jangkar = t; }
+    else if (p.satker) hal = 'hal-satker';
+    else if (p.jenis) hal = 'hal-jenis';
+    else if (p.wilayah || p.tab || p.frek) hal = 'beranda';
+    else hal = 'beranda';
+  };
+  tentukan();
+  const satkerIni = (p) => (p.satker && window.MI_DATA && window.MI_DATA.rekap || []).find((r) => r.kode_satker === p.satker);
+  const adaSatker = (p) => !!satkerIni(p);
+  const adaJenis = (p) => window.miJenis.some(([j]) => j === p.jenis);
+
+  const terapkan = () => {
+    const p = dash.params();
+    semua('[data-seksi]').forEach((el) => { el.hidden = el.id !== hal; });
+    const satker = adaSatker(p), jenis = adaJenis(p);
+    semua('#satker-detail').forEach((el) => { el.hidden = !satker; });
+    semua('#satker-kosong').forEach((el) => { el.hidden = satker; });
+    semua('#satker-kepala').forEach((el) => { el.parentElement.hidden = satker; });
+    semua('#satker-takada').forEach((el) => { el.hidden = !p.satker || satker; });
+    semua('#jenis-pilih').forEach((el) => { el.hidden = jenis; });
+    semua('#rincian-jenis').forEach((el) => { el.hidden = !jenis; });
+    const rinci = hal === 'hal-jenis' && jenis ? p.jenis : hal === 'hal-satker' && satker ? satkerIni(p).nama_satker : hal === 'hal-regulasi' && window.AK_REGULASI ? (window.AK_REGULASI.entri.find((r) => r.id === p.reg) || {}).nomor || '' : hal === 'hal-buku' && window.AK_KAMUS ? (window.AK_KAMUS.entri.find((r) => r.id === p.ts) || {}).judul || '' : '';
+    window.AK.kini(hal, rinci);
+    const tab = p.tab === 'wilayah' ? 'wilayah' : 'jenis';
+    semua('#ak-analisis .ak-tab').forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+      document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+    });
+  };
+
+  const ke = (h, opsi = {}) => {
+    if (!SEKSI.includes(h)) return;
+    hal = h;
+    try { dash.setLink(h); } catch (e) { /* tautan tidak tersedia */ }
+    terapkan();
+    dash.refresh();
+    menu(false);
+    if (!opsi.tetap) window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+  window.miKe = ke;
+  dash.onNav(() => { tentukan(); terapkan(); menu(false); if (jangkar) jangkar.scrollIntoView({ block: 'start' }); });
+  terapkan();
+  if (jangkar) { const t = jangkar; const gulir = () => t.scrollIntoView({ block: 'start' }); if (document.readyState === 'complete') gulir(); else window.addEventListener('load', gulir, { once: true }); }
+  semua('#ak-galat').forEach((el) => { el.hidden = !!(window.MI_DATA && window.MI_DATA.rekap && window.MI_DATA.rincian); });
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ke]');
+    if (!b || (b.tagName === 'A' && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey))) return;
+    e.preventDefault();
+    const h = b.getAttribute('data-ke');
+    /* Menu Cek Telaah / Jenis Telaah yang ditekan lagi kembali ke daftar pilihannya. */
+    if (h === 'hal-jenis') dash.setParams({ jenis: null, saring: null });
+    if (h === 'hal-satker') dash.setParams({ satker: hal === 'hal-satker' ? null : dash.params().satker, jenis: null, saring: null });
+    if (dash.params().reg || dash.params().ts) dash.setParams({ reg: null, ts: null });
+    ke(h);
+  });
+  semua('.ak-lompat').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const m = document.getElementById('ak-isi'); m.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }));
+  semua('#ak-semua-jenis').forEach((b) => b.addEventListener('click', () => { dash.setParams({ jenis: null, frek: null, saring: null }); ke('hal-jenis'); }));
+
+  /* Tab analisis di Beranda */
+  const tabs = Array.from(semua('#ak-analisis .ak-tab'));
+  tabs.forEach((b, i) => {
+    b.addEventListener('click', () => dash.setParams({ tab: b.dataset.tab === 'jenis' ? null : b.dataset.tab }));
+    b.addEventListener('keydown', (e) => {
+      const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (n === undefined) return;
+      e.preventDefault();
+      const t = tabs[(n + tabs.length) % tabs.length]; t.click(); t.focus();
+    });
+  });
+
+  /* Ctrl K / Cmd K ke kotak cari */
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      const atas = document.getElementById('mi-cari-atas');
+      if (atas && atas.offsetParent !== null) { atas.focus(); atas.select(); return; }
+      menu(false);
+      ke('hal-satker', { tetap: true });
+      const kotak = document.getElementById(adaSatker(dash.params()) ? 'mi-cari-lain' : 'mi-cari-satker');
+      if (kotak) { kotak.focus(); kotak.select(); kotak.scrollIntoView({ block: 'center' }); }
+    }
+  });
+
+  /* Saring panduan istilah */
+  semua('#mi-saring-istilah').forEach((inp) => inp.addEventListener('input', () => {
+    const q = inp.value.trim().toLowerCase();
+    let ada = 0;
+    semua('#daftar-istilah > div').forEach((el) => {
+      const cocok = !q || el.textContent.toLowerCase().includes(q);
+      el.hidden = !cocok; if (cocok) ada += 1;
+    });
+    semua('#mi-istilah-kosong').forEach((el) => { el.hidden = ada > 0; });
+  }));
+
+  const ready = (el, d) => { if (d.status !== 'loading') el.classList.remove('dash-skeleton'); return d.status === 'ok'; };
+
+  const angka = (name, src, field, isNum = true) => dash.draw(name, (el) => {
+    const d = dash.data(src);
+    if (!ready(el, d) || !d.data || !d.data[0]) { el.textContent = d.status === 'error' ? 'gagal dimuat' : '—'; return; }
+    const v = d.data[0][field];
+    el.textContent = isNum ? fmt(v) : v;
+  });
+  angka('k-total', 'ringkas', 'total');
+  angka('k-satker', 'ringkas', 'satker_ada');
+  angka('k-satker-jml', 'ringkas', 'satker_jml');
+  angka('k-rekon', 'ringkas', 'belum_rekon');
+
+  dash.draw('k-jenis-jml', (el) => { el.textContent = fmt(window.miJenis.length); });
+
+  /* Saringan frekuensi, dipakai bersama di Beranda dan Jenis Telaah */
+  const FREK = ['Bulanan', 'Triwulanan', 'Tahunan', 'Lainnya'];
+  const frek = () => (FREK.includes(dash.params().frek) ? dash.params().frek : null);
+  dash.draw('pil-frek', (el) => {
+    el.replaceChildren(...[null, ...FREK].map((f) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ak-pil';
+      b.textContent = `${f || 'Semua'} (${window.miJenis.filter(([, x]) => !f || x === f).length})`;
+      b.setAttribute('aria-pressed', frek() === f ? 'true' : 'false');
+      b.setAttribute('data-fokus', 'frek-' + (f || 'semua'));
+      b.onclick = () => dash.setParams({ frek: f });
+      return b;
+    }));
+  });
+  dash.draw('rank-jenis', (el) => {
+    const d = dash.data('jenis');
+    if (d.status !== 'ok') { const li = document.createElement('li'); li.className = 'mi-note'; li.textContent = 'Data per jenis gagal dimuat.'; el.replaceChildren(li); return; }
+    const f = frek();
+    const rows = f ? d.data.filter((r) => r.frekuensi === f) : d.data.slice(0, 6);
+    const maks = d3.max(rows, (r) => r.jumlah) || 0;
+    el.replaceChildren(...rows.map((r) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ak-rank'; b.title = window.miArti[r.jenis] || '';
+      const nm = document.createElement('span'); nm.className = 'ak-rank-nama'; nm.textContent = r.jenis;
+      const tr = document.createElement('span'); tr.className = 'ak-track'; tr.setAttribute('aria-hidden', 'true');
+      const fl = document.createElement('span'); fl.className = 'ak-fill'; fl.style.width = (maks ? r.jumlah / maks * 100 : 0) + '%'; tr.append(fl);
+      const n = document.createElement('span'); n.className = 'ak-rank-n'; n.textContent = fmt(r.jumlah);
+      const pr = document.createElement('span'); pr.className = 'ak-sr'; pr.textContent = ' Outstanding Issue'; n.append(pr);
+      b.append(nm, tr, n, window.AK.svg('kanan', 'mi-ic ak-rank-panah'));
+      b.onclick = () => { dash.setParams({ jenis: r.jenis, saring: null }); ke('hal-jenis'); };
+      li.append(b); return li;
+    }));
+  });
+  dash.draw('pilih-jenis', (sel) => {
+    const d = dash.data('jenis');
+    const n = new Map(d.data.map((r) => [r.jenis, r.jumlah]));
+    sel.replaceChildren(...FREK.map((f) => {
+      const og = document.createElement('optgroup'); og.label = f;
+      window.miJenis.filter(([, x]) => x === f).forEach(([j]) => og.append(new Option(`${j} (${n.has(j) ? fmt(n.get(j)) : '—'})`, j)));
+      return og;
+    }));
+    sel.value = dash.params().jenis || '';
+    sel.onchange = () => dash.setParams({ jenis: sel.value, saring: null });
+  });
+
+  dash.draw('pilih-wilayah', (sel) => {
+    const d = dash.data('wilayah');
+    const list = d.status === 'ok' ? d.data.slice().sort((a, b) => a.wilayah.localeCompare(b.wilayah, 'id')) : [];
+    const grup = [['Kantor Pusat', 'Kantor Pusat'], ['UPT', 'Unit Pelaksana Teknis'], ['Kanwil', 'Kanwil']].map(([t, label]) => {
+      const og = document.createElement('optgroup');
+      og.label = label;
+      list.filter((r) => r.tingkat === t).forEach((r) => og.append(new Option(r.wilayah, r.wilayah)));
+      return og;
+    }).filter((og) => og.children.length);
+    sel.replaceChildren(new Option('Semua Kanwil', ''), ...grup);
+    sel.value = dash.params().wilayah ?? '';
+    sel.onchange = () => dash.setParams({ wilayah: sel.value || null });
+  });
+
+  dash.onData(() => {
+    const p = dash.params();
+    const kunci = (p.satker || '') + '|' + (p.jenis || '');
+    const ganti = window.miKunci !== undefined && window.miKunci !== kunci;
+    window.miKunci = kunci;
+    if (ganti && p.saring) dash.setParams({ saring: null });
+    semua('.mi-saring').forEach((inp) => { if (document.activeElement !== inp) inp.value = (ganti ? '' : p.saring) || ''; });
+    semua('.mi-reset').forEach((b) => { b.hidden = !p.wilayah; });
+    const s = p.satker || null;
+    const j = p.jenis || null;
+    semua('#mi-semua-jenis, #mi-panduan-satker').forEach((el) => { el.hidden = !j || !s; });
+    const sj = dash.data('satker-jenis');
+    const kurang = !!s && sj.status === 'ok' && sj.data.some((x) => ['sebagian', 'belum'].includes(window.AK.mutu.status(x.jenis, x.jumlah, x.baris).kode));
+    semua('#mi-kurang').forEach((el) => { el.hidden = !kurang; });
+    ['satker-rincian', 'jenis-rincian'].forEach((src) => {
+      const d = dash.data(src);
+      const ada = d.status === 'ok' && d.data.some((x) => x.tindakan);
+      semua(`table[data-source="${src}"]`).forEach((t) => t.classList.toggle('mi-tanpa-tindakan', !ada));
+    });
+    const rk = dash.data('rekap');
+    if (s && rk.status === 'ok') {
+      const r = rk.data.find((x) => x.kode_satker === s);
+      semua('#mi-cari-satker').forEach((inp) => { if (r && document.activeElement !== inp) inp.value = r.kode_satker + ' · ' + r.nama_satker; });
+    }
+    terapkan();
+  });
+
+  /* ---------- Pencarian satker ---------- */
+  const pesan = (wadah, jenis) => {
+    semua('.mi-pesan-tidak, .mi-pesan-banyak').forEach((el) => {
+      const di = wadah && wadah.contains(el);
+      el.hidden = !(di && ((jenis === 'tidak' && el.classList.contains('mi-pesan-tidak')) || (jenis === 'banyak' && el.classList.contains('mi-pesan-banyak'))));
+    });
+  };
+  const cari = (teks, wadah) => {
+    const rk = dash.data('rekap');
+    if (rk.status !== 'ok') return;
+    const t = teks.trim().toLowerCase();
+    if (!t) return;
+    const kode = (t.match(/^\d{5,6}/) || [])[0];
+    let hasil = kode ? rk.data.filter((r) => r.kode_satker === kode) : [];
+    if (!hasil.length) hasil = rk.data.filter((r) => r.nama_satker.toLowerCase() === t);
+    if (!hasil.length) hasil = rk.data.filter((r) => r.nama_satker.toLowerCase().includes(t) || r.kode_satker.includes(t));
+    if (hasil.length === 1) {
+      pesan(null);
+      semua('.mi-cari-input').forEach((inp) => { if (inp.id !== 'mi-cari-satker') { inp.value = ''; inp.blur(); } });
+      dash.setParams({ satker: hasil[0].kode_satker, jenis: null, saring: null });
+      ke('hal-satker');
+    } else {
+      const w = wadah.querySelector('.ak-hasil');
+      if (w && hasil.length) {
+        const k = document.createElement('p'); k.className = 'mi-note'; k.setAttribute('role', 'status');
+        k.textContent = `${fmt(hasil.length)} satker cocok.` + (hasil.length > 8 ? ' Delapan pertama ditampilkan; ketik lebih lengkap untuk mempersempit.' : ' Pilih satu:');
+        w.replaceChildren(k, ...hasil.slice(0, 8).map((r) => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'ak-hasil-item';
+          const nm = document.createElement('b'); nm.textContent = r.nama_satker;
+          const kd = document.createElement('span'); kd.textContent = r.kode_satker + ' · ' + r.wilayah;
+          b.append(nm, kd); b.onclick = () => cari(r.kode_satker, wadah);
+          return b;
+        }));
+      }
+      pesan(wadah, hasil.length ? 'banyak' : 'tidak');
+    }
+  };
+  semua('.mi-cari-form').forEach((f) => {
+    const wadah = f.parentElement;
+    f.addEventListener('submit', (e) => { e.preventDefault(); f.querySelectorAll('.mi-cari-input').forEach((inp) => cari(inp.value, wadah)); });
+    f.querySelectorAll('.mi-cari-input').forEach((inp) => {
+      inp.addEventListener('change', () => { if (/^\d{5,6} · /.test(inp.value)) cari(inp.value, wadah); });
+      inp.addEventListener('input', () => pesan(null));
+    });
+  });
+  semua('#mi-tutup').forEach((b) => b.addEventListener('click', () => {
+    pesan(null);
+    semua('.mi-cari-input').forEach((inp) => { inp.value = ''; });
+    dash.setParams({ satker: null, jenis: null });
+    ke('beranda');
+  }));
+  semua('#mi-semua-jenis').forEach((b) => b.addEventListener('click', () => dash.setParams({ jenis: null })));
+  semua('#mi-jenis-tutup').forEach((b) => b.addEventListener('click', () => { dash.setParams({ jenis: null }); window.scrollTo({ top: 0, behavior: halus() }); }));
+  let tunda;
+  semua('.mi-saring').forEach((inp) => inp.addEventListener('input', () => {
+    clearTimeout(tunda);
+    tunda = setTimeout(() => dash.setParams({ saring: inp.value.trim() || null }), 250);
+  }));
+
+  dash.draw('daftar-satker', (dl) => {
+    const d = dash.data('rekap');
+    dl.replaceChildren(...(d.status === 'ok' ? d.data : []).map((r) => new Option(r.kode_satker + ' · ' + r.nama_satker)));
+  });
+
+  const isi = (name, field, f = (v) => v) => dash.draw(name, (el) => {
+    const d = dash.data('satker-pilih');
+    el.textContent = d.status === 'ok' && d.data && d.data[0] ? f(d.data[0][field]) : '—';
+  });
+  isi('s-nama', 'nama_satker');
+  isi('s-kode', 'kode_satker');
+  isi('s-jenis', 'jenis_satker');
+  isi('s-wilayah', 'wilayah');
+  isi('s-total', 'total', fmt);
+  dash.draw('s-status', (el) => {
+    const d = dash.data('satker-pilih');
+    const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0].status_rekon : null;
+    if (!v) { el.textContent = '—'; return; }
+    const sp = document.createElement('span');
+    sp.className = 'mi-pill' + (/belum/i.test(v) ? ' mi-pill-bad' : '');
+    sp.textContent = v;
+    el.replaceChildren(sp);
+  });
+  const info = (name, src) => dash.draw(name, (el) => {
+    const d = dash.data(src);
+    if (d.status !== 'ok') { el.textContent = ''; return; }
+    const p = dash.params();
+    const tot = d3.sum(d.data, (x) => Number(x.nilai) || 0);
+    const satuJenis = name === 'j-info' || !!p.jenis;
+    el.textContent = `${fmt(d.data.length)} baris` + (satuJenis && tot ? `, total nilai Rp ${fmt(tot)}` : '')
+      + (p.saring ? ` yang cocok dengan "${p.saring}"` : '') + '.';
+  });
+  info('s-info', 'satker-rincian');
+  info('j-info', 'jenis-rincian');
+
+  /* Isian penjelasan Telaah Akun: disimpan ke tabel tindak_lanjut di Supabase dengan sesi pengguna.
+     RLS dan trigger di basis data memeriksa bahwa baris ada dan dalam cakupan pengguna, lalu mengisi satker,
+     posisi data, dan pengisi dari sesi. Nama, NIP, atau HP tidak diminta dan tidak disimpan di peramban.
+     Penerusan ke Google Sheet dilakukan Edge Function sinkron-sheet (lihat docs/APPS-SCRIPT.md). */
+  const SB = window.akSupabase;
+  const MI_FORM_URL = SB ? 'supabase' : '';
+  const terkirim = new Set();
+  const sudahKirim = (r) => terkirim.has(r.id);
+  if (SB && window.MI_META && window.MI_META.posisi) SB.from('tindak_lanjut').select('id_baris').eq('posisi_data', window.MI_META.posisi).then(({ data }) => {
+    (data || []).forEach((x) => terkirim.add(x.id_baris));
+    document.querySelectorAll('.mi-isi-btn[data-id-baris]').forEach((b) => { if (terkirim.has(b.dataset.idBaris)) { b.classList.add('mi-terkirim'); b.textContent = 'Penjelasan terkirim · kirim ulang'; } });
+  }, () => { /* daftar terkirim tidak tersedia; tombol tetap bisa dipakai */ });
+  let isiAktif = null;
+  const isiBtn = (r) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.idBaris = r.id;
+    b.className = 'mi-isi-btn' + (sudahKirim(r) ? ' mi-terkirim' : '');
+    b.textContent = sudahKirim(r) ? 'Penjelasan terkirim · kirim ulang' : 'Isi penjelasan';
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); bukaIsian(r, b); });
+    return b;
+  };
+  const bukaIsian = (r, tombol) => {
+    const dlg = document.getElementById('mi-dialog-isi');
+    const form = document.getElementById('mi-form-isi');
+    if (!dlg || !form) return;
+    const rk = dash.data('rekap');
+    const s = rk.status === 'ok' ? rk.data.find((x) => x.kode_satker === r.kode_satker) : null;
+    isiAktif = { r, s, tombol };
+    const ket = document.getElementById('mi-isi-ket');
+    const bagian = [
+      ['Satker', `${r.kode_satker} ${s ? s.nama_satker : (r.nama_satker || '')}`],
+      ['Akun', `${r.dokumen || ''}${r.uraian ? ' · ' + r.uraian : ''}`],
+      r.nilai != null && r.nilai !== '' ? ['Nilai', `Rp ${fmt(r.nilai)}`] : null,
+      r.tindakan ? ['Catatan penelaah', r.tindakan] : null
+    ].filter(Boolean);
+    ket.replaceChildren(...bagian.flatMap(([k, v], i) => {
+      const b = document.createElement('b'); b.textContent = k + ': ';
+      return [...(i ? [document.createElement('br')] : []), b, document.createTextNode(v)];
+    }));
+    form.elements.status.value = '';
+    form.elements.penjelasan.value = '';
+    form.elements.situs.value = '';
+    const pengisi = document.getElementById('mi-isi-pengisi');
+    if (pengisi) pengisi.textContent = (window.AK_PENGGUNA || {}).email || '';
+    const pesan = document.getElementById('mi-isi-pesan');
+    pesan.textContent = ''; pesan.className = 'mi-dialog-pesan';
+    document.getElementById('mi-isi-kirim').disabled = false;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    form.elements.status.focus();
+  };
+  (() => {
+    const dlg = document.getElementById('mi-dialog-isi');
+    const form = document.getElementById('mi-form-isi');
+    if (!dlg || !form) return;
+    const tutup = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
+    document.getElementById('mi-isi-batal').addEventListener('click', tutup);
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!isiAktif) return;
+      const f = form.elements;
+      const pesan = document.getElementById('mi-isi-pesan');
+      const kirim = document.getElementById('mi-isi-kirim');
+      const salah = (t) => { pesan.textContent = t; pesan.className = 'mi-dialog-pesan mi-gagal'; };
+      if (!f.status.value) return salah('Pilih status tindak lanjut.');
+      if (f.penjelasan.value.trim().length < 10) return salah('Tuliskan penjelasan minimal 10 karakter.');
+      const { r, tombol } = isiAktif;
+      if (f.situs.value) return; // jebakan bot
+      const isi = { id_baris: r.id, status: f.status.value, penjelasan: f.penjelasan.value.trim() };
+      kirim.disabled = true;
+      pesan.textContent = 'Mengirim…'; pesan.className = 'mi-dialog-pesan';
+      let hasil = null;
+      try {
+        const { error } = await SB.from('tindak_lanjut').insert(isi);
+        hasil = error ? { ok: false, pesan: /row-level|permission|tidak ditemukan/i.test(error.message) ? 'Baris ini di luar cakupan akses Anda.' : /Terlalu banyak/.test(error.message) ? 'Terlalu banyak kiriman. Coba lagi dalam satu jam.' : /JWT|session/i.test(error.message) ? 'Sesi berakhir. Silakan masuk kembali.' : 'Kiriman ditolak. Periksa isian Anda.' } : { ok: true };
+      } catch (e) {
+        hasil = null;
+      }
+      kirim.disabled = false;
+      if (!hasil) return salah('Gagal mengirim. Periksa koneksi, lalu coba lagi, atau hubungi narahubung di Aklap Care.');
+      if (!hasil.ok) return salah(hasil.pesan || 'Kiriman ditolak. Periksa isian Anda.');
+      terkirim.add(r.id);
+      if (tombol) { tombol.classList.add('mi-terkirim'); tombol.textContent = 'Penjelasan terkirim · kirim ulang'; }
+      pesan.textContent = hasil.pesan || 'Terima kasih, penjelasan sudah diterima Bagian Keuangan.';
+      pesan.className = 'mi-dialog-pesan mi-berhasil';
+      setTimeout(tutup, 1800);
+    });
+  })();
+
+  // Unduh Excel: buku kerja .xlsx sederhana dibuat di browser, tanpa pustaka luar.
+  const xlsxBuat = (sheets) => {
+    const enc = new TextEncoder();
+    const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+    const kol = (i) => { let s = ''; i += 1; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+    const sheetXml = (rows, lebar) => {
+      const cols = lebar && lebar.length ? '<cols>' + lebar.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>' : '';
+      const body = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => {
+        if (v == null || v === '') return '';
+        const ref = kol(ci) + (ri + 1);
+        if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"><v>${v}</v></c>`;
+        return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+      }).join('') + '</row>').join('');
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${body}</sheetData></worksheet>`;
+    };
+    const files = [
+      ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+      ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${esc(s.nama.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+      ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`],
+      ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.baris, s.lebar)])
+    ].map(([n, t]) => [enc.encode(n), enc.encode(t)]);
+    const crcT = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+    const crc = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const parts = []; const pusat = []; let off = 0;
+    files.forEach(([nama, data]) => {
+      const c = crc(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, c, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+      h.setUint16(26, nama.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), nama, data);
+      const p = new DataView(new ArrayBuffer(46));
+      p.setUint32(0, 0x02014b50, true); p.setUint16(4, 20, true); p.setUint16(6, 20, true); p.setUint16(8, 0x0800, true); p.setUint16(10, 0, true);
+      p.setUint16(12, 0, true); p.setUint16(14, 0x21, true); p.setUint32(16, c, true); p.setUint32(20, data.length, true); p.setUint32(24, data.length, true);
+      p.setUint16(28, nama.length, true); p.setUint32(42, off, true);
+      pusat.push(new Uint8Array(p.buffer), nama);
+      off += 30 + nama.length + data.length;
+    });
+    const besarPusat = pusat.reduce((a, b) => a + b.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, besarPusat, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...pusat, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  };
+  window.miXlsx = xlsxBuat;
+
+  const angkaAtauTeks = (v) => { if (v == null || v === '') return ''; const n = Number(v); return typeof v === 'number' || (/^-?\d+(\.\d+)?$/.test(String(v).trim()) && isFinite(n)) ? n : String(v); };
+  const namaFile = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const unduh = async (nama, blob, pesanEl) => {
+    const tulis = (t) => { if (pesanEl) { pesanEl.textContent = t; pesanEl.hidden = !t; } };
+    tulis('');
+    let dl = null;
+    try { dl = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
+    if (dl) {
+      try { await dl.save({ filename: nama, data: blob }); tulis('File Excel sudah diunduh.'); }
+      catch (e) { tulis(e && e.code === 'declined' ? '' : 'File Excel belum bisa diunduh dari tampilan ini. Coba lagi sebentar lagi, atau buka file HTML dashboard.'); }
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = nama; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+  const JUDUL_EKSPOR = 'Aklapedia: Monitoring dan Telaah Akuntansi';
+  window.miUnduh = (nama, blob, el) => unduh(namaFile(nama), blob, el);
+  const KET_DATA = 'Data telaah MyIntress per ' + window.AK.teksPosisi.panjang;
+
+  document.querySelectorAll('#mi-unduh-satker').forEach((b) => b.addEventListener('click', () => {
+    const k = dash.params().satker; if (!k) return;
+    const p = dash.params(), rk = dash.data('rekap'), rc = dash.data('satker-rincian'), sj = dash.data('satker-mutu');
+    const s = rk.status === 'ok' ? rk.data.find((x) => x.kode_satker === k) : null; if (!s) return;
+    const rows = rc.status === 'ok' ? rc.data : []; /* sudah mengikuti jenis dan saringan yang sedang dipakai */
+    const ringkas = [
+      [JUDUL_EKSPOR], [KET_DATA], [],
+      ['Kode satker', s.kode_satker], ['Nama satker', s.nama_satker], ['Wilayah', s.wilayah], ['Status rekonsiliasi', s.status_rekon || ''], ['Total Outstanding Issue', Number(s.total)],
+      ['Jenis pada lembar Rincian', p.jenis || 'Semua jenis'], ['Saringan pada lembar Rincian', p.saring || 'Tanpa saringan'], ['Baris pada lembar Rincian', rows.length], [],
+      ['Jenis', 'Periodisasi', 'Jumlah', 'Baris rincian', 'Rentang tanggal data', 'Status rincian', 'Keterangan'],
+      ...(sj.status === 'ok' ? sj.data.map((x) => [x.jenis, x.frekuensi, Number(x.jumlah), Number(x.baris), x.periode, x.status_rincian.label, x.status_rincian.ket]) : [])
+    ];
+    const rincian = [['Jenis', 'Dokumen', 'Tanggal', 'Uraian', 'Tindak Lanjut', 'Nilai (Rp)'],
+      ...rows.map((x) => [x.jenis, (x.dokumen == null ? "" : String(x.dokumen)), x.tanggal || '', x.uraian || '', x.tindakan || '', angkaAtauTeks(x.nilai)])];
+    const blob = xlsxBuat([
+      { nama: 'Ringkasan', baris: ringkas, lebar: [30, 40, 12, 14, 34, 24, 70] },
+      { nama: 'Rincian', baris: rincian, lebar: [26, 28, 12, 60, 50, 18] }
+    ]);
+    unduh(namaFile(`Outstanding Issue ${s.kode_satker} ${s.nama_satker}${p.jenis ? ' ' + p.jenis : ''}.xlsx`), blob, document.getElementById('mi-unduh-pesan-satker'));
+  }));
+
+  document.querySelectorAll('#mi-unduh-jenis').forEach((b) => b.addEventListener('click', () => {
+    const p = dash.params(); const j = p.jenis; if (!j) return;
+    const d = dash.data('jenis-rincian'); const rk = dash.data('rekap');
+    const peta = new Map(rk.status === 'ok' ? rk.data.map((x) => [x.kode_satker, x]) : []);
+    const rows = d.status === 'ok' ? d.data : [];
+    const m = mutuJenis();
+    const isi = [[JUDUL_EKSPOR], [KET_DATA], ['Jenis', j], ['Wilayah', p.wilayah || 'Semua wilayah'], ['Saringan', p.saring || 'Tanpa saringan'], ['Baris', rows.length],
+      ...(m ? [['Periodisasi', m.frekuensi], [m.periode.resmi ? 'Periode telaah' : 'Rentang tanggal data', m.periode.teks], ['Status rincian', m.status.label + (m.status.ket ? '. ' + m.status.ket : '')]] : []), [],
+      ['Kode satker', 'Nama satker', 'Wilayah', 'Dokumen', 'Tanggal', 'Uraian', 'Tindak Lanjut', 'Nilai (Rp)'],
+      ...rows.map((x) => { const s = peta.get(x.kode_satker) || {}; return [x.kode_satker, x.nama_satker || s.nama_satker || '', s.wilayah || '', (x.dokumen == null ? "" : String(x.dokumen)), x.tanggal || '', x.uraian || '', x.tindakan || '', angkaAtauTeks(x.nilai)]; })];
+    const blob = xlsxBuat([{ nama: 'Rincian', baris: isi, lebar: [12, 34, 28, 28, 12, 60, 50, 18] }]);
+    unduh(namaFile(`Outstanding Issue ${j}${p.wilayah ? ' ' + p.wilayah : ''}.xlsx`), blob, document.getElementById('mi-unduh-pesan-jenis'));
+  }));
+
+  document.querySelectorAll('#mi-cetak').forEach((b) => b.addEventListener('click', () => { try { window.print(); } catch (e) { /* cetak tidak tersedia */ } }));
+
+  /* Tombol konsultasi: membawa satker, jenis telaah, periode, dan kode akun ke formulir Aklap Care. */
+  const panduanBtn = (r) => {
+    const jenis = r.jenis || dash.params().jenis || ''; if (!window.AK.panduanUntuk(jenis, r).length) return '';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mi-konsul mi-panduan'; b.textContent = 'Lihat Panduan Penyelesaian';
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); window.AK.bukaPanduan({ kode: r.kode_satker, jenis, baris: r }); });
+    return b;
+  };
+  semua('#mi-panduan-satker, #mi-panduan-jenis').forEach((b) => b.addEventListener('click', () => window.AK.bukaPanduan({ kode: b.id === 'mi-panduan-satker' ? dash.params().satker : null, jenis: dash.params().jenis })));
+  const konsulBtn = (r) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mi-konsul'; b.textContent = 'Konsultasikan dengan LO';
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); window.AK.konsultasi({ kode: r.kode_satker, jenis: r.jenis || dash.params().jenis || '', baris: r }); });
+    return b;
+  };
+  semua('#mi-konsul-satker').forEach((b) => b.addEventListener('click', () => window.AK.konsultasi({ kode: dash.params().satker, jenis: dash.params().jenis || '' })));
+
+  const baris = (tb, d, key, cols, kosong, klik, aktif) => {
+    if (d.status !== 'ok' || !d.data.length) {
+      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = cols.length;
+      td.textContent = d.status === 'error' ? 'Data gagal dimuat.' : d.status === 'ok' ? kosong : '—';
+      tr.append(td); tb.replaceChildren(tr); return;
+    }
+    tb.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r[key]);
+      if (klik) { tr.className = 'mi-pick' + (aktif && aktif(r) ? ' mi-on' : ''); tr.onclick = () => klik(r); }
+      cols.forEach(([field, num, cls]) => {
+        const td = document.createElement('td');
+        const v = r[field];
+        if (field === 'kelompok_status' && v) {
+          const sp = document.createElement('span');
+          sp.className = 'mi-pill' + (v === 'Rekon belum selesai' ? ' mi-pill-bad' : '');
+          sp.textContent = v; td.append(sp);
+        } else if (field === 'status_rincian') {
+          const sp = document.createElement('span'); sp.className = 'mi-pill ak-mutu-' + v.kode; sp.textContent = v.label; if (v.ket) sp.title = v.ket; td.append(sp);
+        } else if (klik && field === cols[0][0]) {
+          /* Tombol di kolom pertama supaya baris bisa dipilih dengan keyboard; kliknya diteruskan ke baris. */
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'ak-baris-btn'; b.textContent = v;
+          b.setAttribute('data-fokus', (tb.dataset.draw || '') + '-' + r[key]);
+          if (aktif) b.setAttribute('aria-pressed', aktif(r) ? 'true' : 'false');
+          td.append(b);
+        } else td.textContent = v == null || v === '' ? '' : num ? fmt(v) : v;
+        if (field === 'tindakan' && MI_FORM_URL && r.jenis === 'Telaah Akun') { td.append(document.createElement('br'), isiBtn(r)); }
+        if (field === 'uraian') { const w = document.createElement('div'); w.className = 'mi-aksi-baris'; w.append(panduanBtn(r), konsulBtn(r)); td.append(w); }
+        const kelas = [num ? 'mi-num' : '', cls || ''].filter(Boolean).join(' ');
+        if (kelas) td.className = kelas;
+        tr.append(td);
+      });
+      return tr;
+    }));
+  };
+  const keSatker = (r) => { dash.setParams({ satker: r.kode_satker, jenis: null, saring: null }); ke('hal-satker'); };
+  const pilihWilayah = (r) => dash.setParams({ wilayah: r.wilayah === dash.params().wilayah ? null : r.wilayah });
+  let semuaWilayah = false;
+  semua('#ak-semua-wilayah').forEach((b) => b.addEventListener('click', () => { semuaWilayah = !semuaWilayah; b.setAttribute('aria-expanded', semuaWilayah ? 'true' : 'false'); b.textContent = semuaWilayah ? 'Ringkas' : 'Tampilkan semua'; dash.refresh(); }));
+  const lima = (src) => { const d = dash.data(src); if (d.status !== 'ok') return d;
+    if (semuaWilayah) return d;
+    const atas = d.data.slice(0, 5), w = dash.params().wilayah;
+    /* Wilayah yang sedang disaring selalu ikut terlihat walau tidak masuk lima teratas. */
+    if (src === 'wilayah' && w && !atas.some((r) => r.wilayah === w)) atas.push(...d.data.filter((r) => r.wilayah === w));
+    return { status: 'ok', data: atas };
+  };
+
+  dash.draw('tabel-satker-jenis', (tb) => baris(tb, dash.data('satker-mutu'), 'jenis',
+    [['jenis'], ['frekuensi'], ['jumlah', true], ['baris', true], ['periode', false, 'mi-mutu'], ['status_rincian', false, 'mi-mutu']], 'Satker ini tidak punya Outstanding Issue.',
+    (r) => dash.setParams({ jenis: r.jenis === dash.params().jenis ? null : r.jenis }), (r) => r.jenis === dash.params().jenis));
+  dash.draw('tabel-jenis-satker', (tb) => baris(tb, dash.data('jenis-satker'), 'kode_satker',
+    [['nama_satker'], ['wilayah'], ['jumlah', true]], 'Tidak ada satker dengan Outstanding Issue jenis ini.', keSatker));
+  dash.draw('tabel-jenis-rincian', (tb) => baris(tb, dash.data('jenis-rincian'), 'id',
+    [['nama_satker'], ['dokumen'], ['tanggal'], ['uraian'], ['tindakan', false, 'mi-col-tindakan'], ['nilai', true]], dash.params().saring ? 'Tidak ada baris yang cocok dengan saringan.' : (mutuJenis() || { status: {} }).status.ket || 'Tidak ada baris rincian untuk jenis ini.'));
+  dash.draw('j-nama', (el) => { el.textContent = dash.params().jenis || '—'; });
+  const arti = (name) => dash.draw(name, (el) => {
+    const t = window.miArti[dash.params().jenis] || '';
+    el.textContent = t;
+    el.hidden = !t;
+  });
+  arti('j-arti');
+  arti('s-arti');
+  const mutuJenis = () => { const d = dash.data('jenis-mutu'); return d.status === 'ok' ? d.data[0] : null; };
+  const mutuSatker = () => { const d = dash.data('satker-mutu'), j = dash.params().jenis; return d.status === 'ok' && j ? d.data.find((x) => x.jenis === j) : null; };
+  dash.draw('j-catatan', (el) => {
+    const m = mutuJenis();
+    el.textContent = 'Satu baris per dokumen, barang atau akun yang perlu ditindaklanjuti.'
+      + (dash.params().jenis === 'Telaah Akun' ? ' Kolom Tindak Lanjut berisi catatan penelaah. Akun yang sudah dijelaskan satker tidak ditampilkan.' : '')
+      + (m && m.status.ket && m.status.kode !== 'nihil' ? ' ' + m.status.ket : '');
+  });
+  dash.draw('j-mutu', (el) => {
+    const m = mutuJenis(); el.hidden = !m; if (!m) return;
+    el.replaceChildren(...[['Posisi data', window.AK.teksPosisi.panjang], ['Periodisasi', m.frekuensi], [m.periode.resmi ? 'Periode telaah' : 'Rentang tanggal data', m.periode.teks], ['Status rincian', m.status.label]].map(([a, b], i) => {
+      const w = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a;
+      if (i === 3) { const sp = document.createElement('span'); sp.className = 'mi-pill ak-mutu-' + m.status.kode; sp.textContent = b; dd.append(sp); } else dd.textContent = b;
+      w.append(dt, dd); return w;
+    }));
+  });
+  dash.draw('tabel-rincian', (tb) => baris(tb, dash.data('satker-rincian'), 'id',
+    [['jenis'], ['dokumen'], ['tanggal'], ['uraian'], ['tindakan', false, 'mi-col-tindakan'], ['nilai', true]], dash.params().saring ? 'Tidak ada baris yang cocok dengan saringan.'
+      : (mutuSatker() || { status_rincian: {} }).status_rincian.ket || (dash.params().jenis ? 'Tidak ada Outstanding Issue jenis ini di satker ini.' : 'Tidak ada baris rincian untuk satker ini.')));
+  semua('.mi-reset').forEach((b) => b.addEventListener('click', () => dash.setParams({ wilayah: null })));
+
+  const IKON_FREK = { Bulanan: 'BLN', Triwulanan: 'TW', Tahunan: 'THN', Lainnya: 'LNY' };
+  dash.draw('kartu-jenis', (el) => {
+    const d = dash.data('jenis');
+    if (!ready(el, d)) { el.textContent = d.status === 'error' ? 'Data per jenis gagal dimuat.' : ''; return; }
+    const j = dash.params().jenis;
+    el.replaceChildren(...d.data.filter((r) => !frek() || r.frekuensi === frek()).map((r) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mi-tile' + (r.jenis === j ? ' mi-on' : '') + (r.jumlah ? '' : ' mi-nol');
+      b.setAttribute('aria-pressed', r.jenis === j ? 'true' : 'false');
+      const ik = document.createElement('span'); ik.className = 'mi-tile-ikon'; ik.textContent = IKON_FREK[r.frekuensi] || '·'; ik.setAttribute('aria-hidden', 'true');
+      const tx = document.createElement('span'); tx.className = 'mi-tile-teks';
+      const nm = document.createElement('span'); nm.className = 'mi-tile-nama'; nm.textContent = r.jenis;
+      const fr = document.createElement('span'); fr.className = 'mi-tile-frek'; fr.textContent = r.frekuensi;
+      tx.append(nm, fr);
+      const n = document.createElement('span'); n.className = 'mi-tile-n'; n.textContent = fmt(r.jumlah);
+      b.append(ik, tx, n);
+      if (window.miArti[r.jenis]) b.title = window.miArti[r.jenis];
+      b.onclick = () => { dash.setParams({ jenis: r.jenis, saring: null }); ke('hal-jenis'); };
+      return b;
+    }));
+  });
+
+  dash.draw('tabel-wilayah-5', (tb) => baris(tb, lima('wilayah'), 'wilayah',
+    [['wilayah'], ['satker', true], ['jumlah', true]], 'Tidak ada data wilayah.',
+    pilihWilayah, (r) => r.wilayah === dash.params().wilayah));
+  dash.draw('tabel-satker-5', (tb) => baris(tb, lima('satker'), 'kode_satker',
+    [['nama_satker'], ['kelompok_status'], ['total', true]], 'Tidak ada satker dengan Outstanding Issue.', keSatker));
+
+}

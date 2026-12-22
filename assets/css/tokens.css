@@ -1,0 +1,92 @@
+/* Token desain Aklapedia. Sumber: paket brief (BRAND-GUIDELINES.md, design-tokens.json).
+   Variabel --mi-* (dipakai komponen lama) dipetakan ke --ak-* di sini, jadi warna cukup diubah di satu tempat. */
+.mi-app {
+  --ak-navy: #062A56;
+  --ak-pink: #E83D73;
+  --ak-pink-text: #AD1E53;
+  --ak-pink-soft: #FCE7EF;
+  --ak-gold: #FABC22;
+  --ak-blue: #022C8A;
+  --ak-bar: #022C8A;
+  --ak-bg: #F6F5FB;
+  --ak-surface: #FFFFFF;
+  --ak-surface-alt: #F7F8FC;
+  --ak-ink: #0A1035;
+  --ak-muted: #51566F;
+  --ak-border: #DADDE9;
+  --ak-border-2: #E9EBF3;
+  --ak-kontrol: #858BA6;
+  --ak-track: #E4E7F3;
+  --ak-side-start: #152653;
+  --ak-side-end: #35346D;
+  --ak-side-active: #294676;
+  --ak-side-muted: #D3DAEC;
+  --ak-ok: #1F7A4D;
+  --ak-ok-bg: #E6F4EC;
+  --ak-danger: #B3261A;
+  --ak-danger-bg: #FDECEA;
+  --ak-warning: #7A4F00;
+  --ak-warning-bg: #FFF3C4;
+  --ak-pil-on: #062A56;
+  --ak-pil-on-teks: #FFFFFF;
+  --ak-bg-gradient: linear-gradient(120deg, #DFE6FA 0%, #F6F5FB 48%, #FBE3F0 100%);
+  --ak-side-gradient: radial-gradient(ellipse 120% 34% at 0% 100%, rgba(232, 61, 115, .5), transparent 100%), linear-gradient(165deg, var(--ak-side-start), var(--ak-side-end));
+  --ak-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --ak-r-sm: 8px;
+  --ak-r: 12px;
+  --ak-r-lg: 16px;
+  --ak-side-w: 264px;
+  --ak-rail-w: 76px;
+  --ak-top-h: 64px;
+  --ak-main-max: 1400px;
+  --ak-shadow: 0 3px 12px rgba(10, 16, 53, .05);
+}
+.mi-app.mi-gelap {
+  --ak-bg: #10182F;
+  --ak-surface: #192541;
+  --ak-surface-alt: #23304D;
+  --ak-ink: #F2F4FC;
+  --ak-muted: #B7C1DB;
+  --ak-border: #364460;
+  --ak-border-2: #2C3A57;
+  --ak-kontrol: #7C8AAE;
+  --ak-track: #33425F;
+  --ak-blue: #A9C3FF;
+  --ak-bar: #83A9FF;
+  --ak-pink-text: #FF8AB0;
+  --ak-pink-soft: #49253E;
+  --ak-ok: #7BD8A6;
+  --ak-ok-bg: #1C3B3A;
+  --ak-danger: #FF9A8D;
+  --ak-danger-bg: #46272F;
+  --ak-warning: #FFD780;
+  --ak-warning-bg: #41371F;
+  --ak-pil-on: #DCE6FF;
+  --ak-pil-on-teks: #0A1035;
+  --ak-bg-gradient: linear-gradient(120deg, #10182F, #1A2140 65%, #302039);
+  --ak-shadow: 0 3px 12px rgba(0, 0, 0, .14);
+  color-scheme: dark;
+}
+/* Jembatan ke komponen lama. */
+.mi-app, .mi-app.mi-gelap {
+  --mi-bg: var(--ak-bg);
+  --mi-surface: var(--ak-surface);
+  --mi-surface-2: var(--ak-surface-alt);
+  --mi-border: var(--ak-border);
+  --mi-border-2: var(--ak-border-2);
+  --mi-text: var(--ak-ink);
+  --mi-muted: var(--ak-muted);
+  --mi-faint: var(--ak-muted);
+  --mi-link: var(--ak-blue);
+  --mi-navy: var(--ak-navy);
+  --mi-navy-9: #0A1035;
+  --mi-gold: var(--ak-gold);
+  --mi-gold-2: #FFD35C;
+  --mi-red: var(--ak-pink);
+  --mi-hl: var(--ak-pink-soft);
+  --mi-bad: var(--ak-danger);
+  --mi-bad-bg: var(--ak-danger-bg);
+  --mi-ok: var(--ak-ok);
+  --mi-ok-bg: var(--ak-ok-bg);
+  --mi-font: var(--ak-font);
+}

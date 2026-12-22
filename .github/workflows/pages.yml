@@ -1,0 +1,65 @@
+# Deploy frontend Aklapedia ke GitHub Pages. HANYA dijalankan manual (Actions > Deploy Pages > Run workflow) dari branch main,
+# setelah pemilik menyetujui deployment produksi. Belum aktif sampai sumber Pages diubah ke "GitHub Actions"
+# (Settings > Pages > Build and deployment > Source); lihat docs/DEPLOYMENT.md sebelum mengubahnya.
+#
+# Nilai yang dipakai adalah Repository variables (bukan secrets), karena keduanya memang publik:
+#   AKLAP_SUPABASE_URL              https://<ref>.supabase.co
+#   AKLAP_SUPABASE_PUBLISHABLE_KEY  sb_publishable_... (atau anon key)
+# Service role key, secret key, password database, dan kunci SMTP/Resend tidak boleh ada di sini.
+name: Deploy Pages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  bangun:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm test
+      - name: Susun situs (hanya berkas frontend)
+        env:
+          SB_URL: ${{ vars.AKLAP_SUPABASE_URL }}
+          SB_KEY: ${{ vars.AKLAP_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$SB_URL" =~ ^https://[a-z0-9-]+\.supabase\.co$ ]] || { echo "AKLAP_SUPABASE_URL belum diisi atau salah format"; exit 1; }
+          [[ "$SB_KEY" =~ ^(sb_publishable_|eyJ) ]] || { echo "AKLAP_SUPABASE_PUBLISHABLE_KEY harus publishable/anon key"; exit 1; }
+          if [[ "$SB_KEY" == eyJ* ]]; then
+            peran=$(echo "$SB_KEY" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | grep -o '"role":"[a-z_]*"' || true)
+            [[ "$peran" == '"role":"anon"' ]] || { echo "Kunci JWT bukan anon key. Jangan pakai service_role."; exit 1; }
+          fi
+          mkdir -p _site
+          cp -r index.html masuk admin assets _site/
+          node -e '
+            const fs = require("fs"), f = "_site/assets/js/config.js";
+            let s = fs.readFileSync(f, "utf8");
+            s = s.replace(/supabaseUrl: \x27\x27/, "supabaseUrl: " + JSON.stringify(process.env.SB_URL))
+                 .replace(/supabaseKey: \x27\x27/, "supabaseKey: " + JSON.stringify(process.env.SB_KEY));
+            fs.writeFileSync(f, s);'
+          touch _site/.nojekyll
+          # Penjaga terakhir: tidak ada rahasia di hasil build.
+          if grep -rEl 'sb_secret_[A-Za-z0-9_-]{16,}|re_[A-Za-z0-9_]{20,}|SUPABASE_SERVICE_ROLE_KEY|SMTP_PASS' _site; then echo "Ditemukan pola rahasia di hasil build"; exit 1; fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: bangun
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
