@@ -65,7 +65,7 @@ Format: `#hal=<id>&satker=<kode>&jenis=<nama>&wilayah=<nama>`. Kasus jurnal: `#h
 npm test
 ```
 
-23 uji: alur autentikasi dan keamanan (L01–L21), regresi portal setelah login di jsdom, dan pemindaian berkas publik. Laporan: [docs/LAPORAN-QA-AUTH.md](docs/LAPORAN-QA-AUTH.md). Uji di peramban sungguhan belum dijalankan.
+24 uji: alur autentikasi dan keamanan (L01–L21), regresi portal setelah login di jsdom, dan pemindaian berkas publik. Laporan: [docs/LAPORAN-QA-AUTH.md](docs/LAPORAN-QA-AUTH.md). Uji di peramban sungguhan belum dijalankan.
 
 ## Membatalkan rilis
 

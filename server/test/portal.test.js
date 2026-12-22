@@ -164,3 +164,34 @@ test('Kesetaraan data asli (opsional): server melayani MI_DATA identik dengan su
     } finally { T = T0; }
   } finally { await T2.tutup(); }
 });
+
+test('L22 halaman masuk di jsdom: daftar, verifikasi, buat password, login gagal dan berhasil', async () => {
+  const galat = []; const vc = new VirtualConsole();
+  vc.on('jsdomError', (e) => { if (!/navigation/.test(e.message)) galat.push(e.message.slice(0, 200)); });
+  const jar = new CookieJar(); const pindah = [];
+  const dom = await JSDOM.fromURL(T.B + 'masuk/', { resources: 'usable', runScripts: 'dangerously', pretendToBeVisual: true, cookieJar: jar, virtualConsole: vc,
+    beforeParse(w) {
+      w.fetch = async (u, o = {}) => { const url = new URL(u, w.location.href); const r = await fetch(url, { ...o, headers: { ...(o.headers || {}), Origin: T.cfg.origin, Cookie: jar.getCookieStringSync(url.href) }, redirect: 'manual' }); for (const c of r.headers.getSetCookie()) jar.setCookieSync(c, url.href); return r; };
+    } });
+  jendela.push(dom.window);
+  const { window: w } = dom, d = w.document, jeda = (ms = 400) => new Promise((r) => setTimeout(r, ms));
+  await new Promise((ok) => (d.readyState === 'complete' ? ok() : w.addEventListener('load', ok)));
+  const kirim = (id) => d.getElementById(id).dispatchEvent(new w.Event('submit', { cancelable: true }));
+  w.location.hash = '#daftar'; await jeda(100);
+  assert.equal(d.getElementById('l-email').hidden, false);
+  d.getElementById('email-email').value = 'ui.satu@pajak.go.id'; kirim('l-email'); await jeda();
+  assert.equal(d.getElementById('l-kode').hidden, false); assert.match(d.getElementById('kode-email').textContent, /^ui\*+@pajak\.go\.id$/);
+  d.getElementById('kode-otp').value = await T.kodeTerakhir('ui.satu@pajak.go.id'); kirim('l-kode'); await jeda();
+  assert.equal(d.getElementById('l-password').hidden, false);
+  d.getElementById('pw-baru').value = d.getElementById('pw-konfirmasi').value = T.PW; kirim('l-password'); await jeda(1500);
+  assert.equal(d.getElementById('l-selesai').hidden, false, d.getElementById('ms-pesan').textContent);
+  w.location.hash = '#masuk'; await jeda(100);
+  d.getElementById('masuk-email').value = 'ui.satu@pajak.go.id'; d.getElementById('masuk-password').value = 'salah salah salah salah'; kirim('l-masuk'); await jeda(1500);
+  assert.match(d.getElementById('ms-pesan').textContent, /salah/);
+  assert.equal(d.getElementById('masuk-password').value, '', 'password dikosongkan setelah gagal');
+  d.getElementById('masuk-password').value = T.PW; kirim('l-masuk'); await jeda(1500);
+  assert.match(d.getElementById('ms-pesan').textContent, /Berhasil masuk/);
+  assert.ok([...jar.getCookiesSync(T.B)].some((c) => c.key === T.cfg.cookie.session), 'cookie sesi diterima');
+  void pindah;
+  assert.deepEqual(galat, []);
+});

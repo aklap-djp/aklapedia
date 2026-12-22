@@ -72,18 +72,18 @@
 
   $('l-masuk').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.currentTarget;
-    const email = f.email.value, password = f.password.value;
+    const email = f.elements.email.value, password = f.elements.password.value;
     if (!email.trim() || !password) return tulis('Isi email dan password.', 'gagal');
     sibuk(f, true); tulis('Memeriksa…');
     const r = await minta('login', { email, password, next });
     sibuk(f, false);
-    if (r.status === 200) { f.password.value = ''; tulis('Berhasil masuk. Membuka Aklapedia…', 'ok'); location.replace(r.data.tujuan || next); return; }
-    f.password.value = ''; tulis(r.data.pesan || 'Gagal masuk.', 'gagal'); f.password.focus();
+    if (r.status === 200) { f.elements.password.value = ''; tulis('Berhasil masuk. Membuka Aklapedia…', 'ok'); location.replace(r.data.tujuan || next); return; }
+    f.elements.password.value = ''; tulis(r.data.pesan || 'Gagal masuk.', 'gagal'); f.elements.password.focus();
   });
 
   $('l-email').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.currentTarget;
-    const email = f.email.value.trim();
+    const email = f.elements.email.value.trim();
     if (!/^[^@\s]+@pajak\.go\.id$/i.test(email)) return tulis('Gunakan alamat email kedinasan @pajak.go.id yang valid.', 'gagal');
     sibuk(f, true); tulis('Mengirim…');
     const r = await minta(alur === 'register' ? 'register/start' : 'reset/start', { email });
@@ -98,12 +98,12 @@
   $('kode-otp').addEventListener('input', (e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); if (v !== e.target.value) e.target.value = v; });
   $('l-kode').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.currentTarget;
-    const code = f.code.value.replace(/\D/g, '');
+    const code = f.elements.code.value.replace(/\D/g, '');
     if (code.length !== 6) return tulis('Kode terdiri dari 6 angka.', 'gagal');
     sibuk(f, true);
     const r = await minta(alur === 'register' ? 'register/verify' : 'reset/verify', { challengeId: challenge, code });
     sibuk(f, false);
-    if (r.status !== 200) { f.code.value = ''; f.code.focus(); return tulis(r.data.pesan, 'gagal'); }
+    if (r.status !== 200) { f.elements.code.value = ''; f.elements.code.focus(); return tulis(r.data.pesan, 'gagal'); }
     clearInterval(hitung); tulis(r.data.pesan, 'ok');
     $('pw-baru').value = ''; $('pw-konfirmasi').value = '';
     tampil('l-password', TEKS[alur].password);
@@ -120,17 +120,17 @@
 
   $('l-password').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.currentTarget;
-    const password = f.password.value, konfirmasi = f.konfirmasi.value;
+    const password = f.elements.password.value, konfirmasi = f.elements.konfirmasi.value;
     if ([...password].length < 15) return tulis('Password minimal 15 karakter.', 'gagal');
     if (password !== konfirmasi) return tulis('Konfirmasi password tidak sama.', 'gagal');
     sibuk(f, true); tulis('Menyimpan…');
     const r = await minta(alur === 'register' ? 'register/complete' : 'reset/complete', { password, konfirmasi });
     sibuk(f, false);
     if (r.status === 201 || r.status === 204) {
-      f.password.value = ''; f.konfirmasi.value = '';
+      f.elements.password.value = ''; f.elements.konfirmasi.value = '';
       tulis(''); tampil('l-selesai', TEKS[alur].selesai); history.replaceState(null, '', '#selesai'); return;
     }
     tulis(r.data.pesan || 'Gagal menyimpan password.', 'gagal');
-    if (/berakhir|ulangi/i.test(r.data.pesan || '')) { f.password.value = ''; f.konfirmasi.value = ''; }
+    if (/berakhir|ulangi/i.test(r.data.pesan || '')) { f.elements.password.value = ''; f.elements.konfirmasi.value = ''; }
   });
 })();

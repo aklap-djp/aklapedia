@@ -2,7 +2,7 @@
 
 Lingkungan: Node.js 22.24, server sungguhan di port acak, SQLite sementara, mail sandbox `file`, data sintetis. Uji tampilan memakai jsdom (DOM tanpa mesin tata letak). Peramban penuh (Chromium/Firefox) tidak dapat diunduh di lingkungan kerja, sehingga tangkapan layar, kontras, dan tata letak responsif **tidak dijalankan**.
 
-Jalankan ulang: `npm test`.
+Jalankan ulang: `npm test` (24 uji).
 
 | ID | Skenario | Hasil | Bukti |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Jalankan ulang: `npm test`.
 | L19 | CSRF, XSS, fiksasi sesi | PASS | tanpa/salah token, Origin lain, tanpa Origin → 403; cookie buatan penyerang tidak berlaku; token berganti saat login; `</script>` di data di-escape. CSP tanpa skrip inline. |
 | L20 | Storage, cache, log | PASS | OTP dan password tidak ada di log maupun audit; skrip klien tidak menyimpan password, kode, token, NIP, atau HP; sisa `mi-isi-pengisi` lama dihapus. |
 | L21 | SMTP gagal | PASS | transport uji yang selalu gagal: respons tetap 202 generik tanpa klaim terkirim, kegagalan tercatat, server tetap jalan. |
-| L22 | UI semua tahap | SEBAGIAN | Struktur dan atribut diuji (autocomplete, `one-time-code`, `inputmode`, `aria-live`, logo asli, tombol tampilkan password). Tata letak desktop/ponsel, mode gelap, kontras, dan keyboard di peramban sungguhan: NOT RUN. |
+| L22 | UI semua tahap | SEBAGIAN | Alur halaman masuk dijalankan di jsdom terhadap server: daftar → kode → buat password → selesai → login gagal (password dikosongkan) → login berhasil. Atribut diuji (autocomplete, `one-time-code`, `inputmode`, `aria-live`, logo asli). Tata letak desktop/ponsel, mode gelap, kontras, dan keyboard di peramban sungguhan: NOT RUN. |
 | L23 | Regresi dashboard setelah login | PASS | lima modul sesuai keputusan pemilik (Insight, Calendar, Academy tidak ada); halaman awal Aklap Monitor; semua halaman tampil tanpa galat konsol; KPI sama dengan perhitungan dari data; data di klien identik dengan sumber server; deep link satker dan `#bk-…` lama bekerja; isian Telaah Akun lewat dialog tersimpan di server. Diulang dengan data asli per 7 Des 2026: PASS. |
 | L24 | Deployment dan paparan lama | NOT RUN | menunggu persetujuan hosting, relay email, matriks akses, dan keputusan paparan. |
 | L25 | Rilis | NOT RUN | sengaja: tidak ada merge atau deploy. |
