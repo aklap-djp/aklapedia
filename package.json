@@ -1,0 +1,19 @@
+{
+  "name": "aklapedia",
+  "version": "2.0.0-dev",
+  "private": true,
+  "description": "Aklapedia: portal Akuntansi dan Pelaporan Keuangan DJP, dengan autentikasi server-side",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning server/server.js",
+    "data:sintetis": "node server/tools/buat-data-sintetis.js",
+    "admin": "node --no-warnings=ExperimentalWarning server/admin.js",
+    "test": "node --no-warnings=ExperimentalWarning --test --test-concurrency=1 --test-timeout=120000 server/test/*.test.js"
+  },
+  "dependencies": {
+    "nodemailer": "^6.10.1"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

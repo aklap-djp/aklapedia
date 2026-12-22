@@ -1,0 +1,74 @@
+{
+ "per": "2026-10-07",
+ "daftar": [
+  {
+   "nama": "LO Contoh 1",
+   "hp": "",
+   "unit": [
+    {
+     "nama": "Kanwil Contoh Alfa",
+     "kode": "901",
+     "satker": 7,
+     "kp2kp": 0
+    }
+   ]
+  },
+  {
+   "nama": "LO Contoh 2",
+   "hp": "",
+   "unit": [
+    {
+     "nama": "Kanwil Contoh Bravo",
+     "kode": "902",
+     "satker": 7,
+     "kp2kp": 0
+    }
+   ]
+  },
+  {
+   "nama": "LO Contoh 3",
+   "hp": "",
+   "unit": [
+    {
+     "nama": "Kanwil Contoh Charlie",
+     "kode": "903",
+     "satker": 7,
+     "kp2kp": 0
+    }
+   ]
+  },
+  {
+   "nama": "LO Contoh 4",
+   "hp": "",
+   "unit": [
+    {
+     "nama": "Kanwil Contoh Delta",
+     "kode": "904",
+     "satker": 7,
+     "kp2kp": 0
+    }
+   ]
+  },
+  {
+   "nama": "LO Contoh 5",
+   "hp": "",
+   "unit": [
+    {
+     "nama": "Kanwil Contoh Echo",
+     "kode": "905",
+     "satker": 7,
+     "kp2kp": 0
+    }
+   ]
+  },
+  {
+   "nama": "LO Contoh Pusat",
+   "hp": "",
+   "unit": [
+    {
+     "nama": "Kantor Pusat Contoh"
+    }
+   ]
+  }
+ ]
+}
