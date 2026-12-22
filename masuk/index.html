@@ -21,6 +21,7 @@
       </div>
       <p class="ms-sub">Portal Akuntansi dan Pelaporan Keuangan DJP</p>
       <noscript><p class="ms-pesan ms-gagal">Halaman ini memerlukan JavaScript.</p></noscript>
+      <p class="ms-pesan ms-gagal" id="ms-konfig" role="alert" hidden>Aklapedia belum terhubung ke layanan login. Admin perlu mengisi konfigurasi Supabase (docs/SUPABASE.md).</p>
       <p class="ms-pesan" id="ms-pesan" role="status" aria-live="polite"></p>
 
       <!-- Masuk -->
@@ -80,6 +81,9 @@
     <p class="ms-kaki">Direktorat Jenderal Pajak · Akses hanya untuk pegawai dengan email kedinasan. Bila tidak dapat mengakses email kedinasan, hubungi helpdesk resmi; Aklapedia tidak menyediakan jalan pintas.</p>
   </main>
 </div>
+<script src="../assets/vendor/supabase-js-2.119.2.js"></script>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/supabase-client.js"></script>
 <script src="masuk.js"></script>
 </body>
 </html>

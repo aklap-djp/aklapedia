@@ -347,17 +347,18 @@
   info('s-info', 'satker-rincian');
   info('j-info', 'jenis-rincian');
 
-  /* Isian penjelasan Telaah Akun: dikirim ke API Aklapedia (POST api/followups) dengan sesi dan token CSRF.
-     Server memeriksa bahwa baris ada di data dan berada dalam cakupan akses pengguna; identitas pengisi diambil dari sesi.
-     Tidak ada nama, NIP, atau HP yang disimpan di peramban. Endpoint Apps Script lama tidak dipakai lagi. */
-  const MI_FORM_URL = 'api/followups';
+  /* Isian penjelasan Telaah Akun: disimpan ke tabel tindak_lanjut di Supabase dengan sesi pengguna.
+     RLS dan trigger di basis data memeriksa bahwa baris ada dan dalam cakupan pengguna, lalu mengisi satker,
+     posisi data, dan pengisi dari sesi. Nama, NIP, atau HP tidak diminta dan tidak disimpan di peramban.
+     Penerusan ke Google Sheet dilakukan Edge Function sinkron-sheet (lihat docs/APPS-SCRIPT.md). */
+  const SB = window.akSupabase;
+  const MI_FORM_URL = SB ? 'supabase' : '';
   const terkirim = new Set();
   const sudahKirim = (r) => terkirim.has(r.id);
-  window.akFetch && window.akFetch('api/followups/saya').then((x) => (x.ok ? x.json() : null)).then((d) => {
-    if (!d) return;
-    d.id_baris.forEach((id) => terkirim.add(id));
+  if (SB && window.MI_META && window.MI_META.posisi) SB.from('tindak_lanjut').select('id_baris').eq('posisi_data', window.MI_META.posisi).then(({ data }) => {
+    (data || []).forEach((x) => terkirim.add(x.id_baris));
     document.querySelectorAll('.mi-isi-btn[data-id-baris]').forEach((b) => { if (terkirim.has(b.dataset.idBaris)) { b.classList.add('mi-terkirim'); b.textContent = 'Penjelasan terkirim · kirim ulang'; } });
-  }).catch(() => { /* daftar terkirim tidak tersedia; tombol tetap bisa dipakai */ });
+  }, () => { /* daftar terkirim tidak tersedia; tombol tetap bisa dipakai */ });
   let isiAktif = null;
   const isiBtn = (r) => {
     const b = document.createElement('button');
@@ -390,7 +391,7 @@
     form.elements.penjelasan.value = '';
     form.elements.situs.value = '';
     const pengisi = document.getElementById('mi-isi-pengisi');
-    if (pengisi && window.akSesi) window.akSesi().then((x) => { pengisi.textContent = x ? x.email : ''; });
+    if (pengisi) pengisi.textContent = (window.AK_PENGGUNA || {}).email || '';
     const pesan = document.getElementById('mi-isi-pesan');
     pesan.textContent = ''; pesan.className = 'mi-dialog-pesan';
     document.getElementById('mi-isi-kirim').disabled = false;
@@ -413,14 +414,14 @@
       if (!f.status.value) return salah('Pilih status tindak lanjut.');
       if (f.penjelasan.value.trim().length < 10) return salah('Tuliskan penjelasan minimal 10 karakter.');
       const { r, tombol } = isiAktif;
-      const isi = { id_baris: r.id, status: f.status.value, penjelasan: f.penjelasan.value.trim(), situs: f.situs.value };
+      if (f.situs.value) return; // jebakan bot
+      const isi = { id_baris: r.id, status: f.status.value, penjelasan: f.penjelasan.value.trim() };
       kirim.disabled = true;
       pesan.textContent = 'Mengirim…'; pesan.className = 'mi-dialog-pesan';
       let hasil = null;
       try {
-        const res = await window.akFetch(MI_FORM_URL, { method: 'POST', body: JSON.stringify(isi) });
-        hasil = await res.json().catch(() => ({ ok: false }));
-        if (!res.ok) hasil.ok = false;
+        const { error } = await SB.from('tindak_lanjut').insert(isi);
+        hasil = error ? { ok: false, pesan: /row-level|permission|tidak ditemukan/i.test(error.message) ? 'Baris ini di luar cakupan akses Anda.' : /Terlalu banyak/.test(error.message) ? 'Terlalu banyak kiriman. Coba lagi dalam satu jam.' : /JWT|session/i.test(error.message) ? 'Sesi berakhir. Silakan masuk kembali.' : 'Kiriman ditolak. Periksa isian Anda.' } : { ok: true };
       } catch (e) {
         hasil = null;
       }

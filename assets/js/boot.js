@@ -1,0 +1,83 @@
+/* Penjaga halaman portal dan pemuat data.
+   1. Tanpa sesi Supabase yang sah, langsung ke halaman masuk (alamat #hal= ikut dibawa).
+   2. Akun yang belum aktif (password belum dibuat) atau dinonaktifkan dikeluarkan.
+   3. Data telaah, posisi data, direktori LO, dan pengumuman diambil lewat Supabase API. RLS di basis data
+      menentukan baris mana yang boleh dibaca; skrip ini tidak memutuskan hak akses.
+   4. Setelah data ada, skrip portal dimuat berurutan (daftar di data-skrip), lalu DOMContentLoaded dan load dipicu ulang. */
+(() => {
+  const BASE = location.pathname.replace(/[^/]*$/, '');
+  const skrip = (document.currentScript && document.currentScript.dataset.skrip || '').split(/\s+/).filter(Boolean);
+  const sb = window.akSupabase;
+  const galat = (t) => { const g = document.getElementById('ak-galat'); if (g) { g.textContent = t; g.hidden = false; } document.documentElement.classList.remove('ak-memuat'); };
+  const keMasuk = (alasan) => {
+    const ke = BASE + 'masuk/?' + alasan + '=1' + (alasan === 'habis' ? location.hash : '');
+    if (typeof window.akArahkan === 'function') window.akArahkan(ke); else location.replace(ke);
+  };
+  window.akKeMasuk = keMasuk;
+  const JENIS = ['Aset Belum Detil', 'Aset Belum Valprove', 'TKI-TMI Ast', 'Persediaan Belum Detil', 'Persediaan Belum Approve', 'TDK', 'Belum Catat SP2D Koreksi', 'TK-TM Ast',
+    'Kode Akun vs BMN', 'Kode Akun vs Persediaan', 'Saldo Tidak Normal', 'Pagu Minus', 'TGR Belum Settlement', 'UYBDT', 'Telaah Akun', 'Jurnal Manual'];
+
+  /* Mengambil seluruh baris sebuah tabel per halaman 1.000 baris (batas bawaan Data API). */
+  const semua = async (tabel, kolom, urut) => {
+    const out = [];
+    for (let i = 0; ; i += 1000) {
+      const { data, error } = await sb.from(tabel).select(kolom).order(urut, { ascending: true }).range(i, i + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+    }
+  };
+
+  const muatData = async () => {
+    const [posisi, satker, rekap, rincian, lo, kabar, akses] = await Promise.all([
+      sb.from('data_posisi').select('posisi,jam,contoh').limit(1),
+      semua('satker', 'kode_satker,nama_satker,kode_kanwil,wilayah', 'kode_satker'),
+      semua('telaah_rekap', 'kode_satker,no,status_rekon,kelompok_status,jumlah,total', 'no'),
+      semua('telaah_rincian', 'id,urut,kode_satker,jenis,dokumen,tanggal,uraian,nilai,tindakan', 'urut'),
+      semua('care_contacts', 'nama,hp,unit,urutan,per', 'urutan'),
+      sb.from('announcements').select('id,judul,kategori,deskripsi,terbit,periode,sumber,url,tautan,penting,berakhir,status').eq('status', 'published').order('terbit', { ascending: false }).limit(200),
+      sb.rpc('akses_saya')
+    ]);
+    for (const r of [posisi, kabar, akses]) if (r.error) throw r.error;
+    const p = (posisi.data || [])[0];
+    window.MI_META = p ? { posisi: p.posisi, jam: p.jam || '', contoh: p.contoh === true } : { posisi: '', jam: '', contoh: false };
+    const S = new Map(satker.map((s) => [s.kode_satker, s]));
+    window.MI_DATA = {
+      rekap: rekap.map((r) => {
+        const s = S.get(r.kode_satker) || {};
+        const o = { no: r.no, kode_kanwil: s.kode_kanwil, wilayah: s.wilayah, kode_satker: r.kode_satker, nama_satker: s.nama_satker, status_rekon: r.status_rekon, kelompok_status: r.kelompok_status };
+        for (const j of JENIS) o[j] = Number((r.jumlah || {})[j]) || 0;
+        for (const [k, v] of Object.entries(r.jumlah || {})) if (!(k in o)) o[k] = v;
+        o.total = r.total; return o;
+      }),
+      rincian: rincian.map((r) => ({ id: r.id, kode_satker: r.kode_satker, jenis: r.jenis, dokumen: r.dokumen, tanggal: r.tanggal, uraian: r.uraian, nilai: r.nilai == null ? null : Number(r.nilai), tindakan: r.tindakan == null ? '' : r.tindakan }))
+    };
+    window.AK_LO = { per: (lo[0] && lo[0].per) || '', daftar: lo.map((o) => ({ nama: o.nama, hp: o.hp || '', unit: o.unit || [] })) };
+    window.AK_KABAR_DB = (kabar.data || []).map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)));
+    const a = akses.data || [];
+    const cakupan = a.filter((x) => x.scope_type);
+    window.AK_AKSES = { status: !cakupan.length ? 'belum' : cakupan.some((x) => x.scope_type === 'nasional') ? 'nasional' : 'terbatas', peran: [...new Set(a.map((x) => x.role))], cakupan };
+  };
+
+  const muatSkrip = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat ' + src)); document.body.append(s); });
+  const gabungKabar = () => {
+    const K = window.AK_KONTEN && window.AK_KONTEN['hal-update'];
+    if (!K || !window.AK_KABAR_DB || !window.AK_KABAR_DB.length) return;
+    const ada = new Set((K.item || []).map((x) => x.id));
+    K.item = [...(K.item || []), ...window.AK_KABAR_DB.filter((x) => !ada.has(x.id))];
+  };
+
+  (async () => {
+    if (!sb) { galat('Aklapedia belum terhubung ke Supabase. Isi assets/js/config.js sesuai docs/SUPABASE.md.'); return; }
+    const { data: u, error: eu } = await sb.auth.getUser();
+    if (eu || !u || !u.user) { keMasuk('habis'); return; }
+    const st = await sb.rpc('status_akun');
+    if (st.error || st.data !== 'active') { await sb.auth.signOut({ scope: 'local' }); keMasuk(st.data === 'pending' ? 'belumaktif' : 'habis'); return; }
+    try { await muatData(); } catch (e) { galat('Data telaah gagal dimuat. Muat ulang halaman ini. Jika masih gagal, hubungi admin Aklapedia.'); return; }
+    window.AK_PENGGUNA = { email: u.user.email };
+    try { for (const s of skrip) { await muatSkrip(s); if (/konten\.js$/.test(s)) gabungKabar(); } } catch (e) { galat('Sebagian tampilan gagal dimuat. Muat ulang halaman ini.'); return; }
+    document.documentElement.classList.remove('ak-memuat');
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    window.dispatchEvent(new Event('load'));
+  })();
+})();

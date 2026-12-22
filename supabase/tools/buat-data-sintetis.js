@@ -1,7 +1,7 @@
 'use strict';
 /* Membuat data sintetis (rekaan, tidak mewakili satker mana pun) untuk pengembangan dan uji.
    Strukturnya sama dengan MI_DATA asli: rekap per satker dengan 16 kolom jenis, dan rincian per baris.
-   Pakai: node server/tools/buat-data-sintetis.js [folder-tujuan]  (bawaan: data/sintetis) */
+   Pakai: node supabase/tools/buat-data-sintetis.js [folder-tujuan]  (bawaan: data/sintetis) */
 const fs = require('node:fs');
 const path = require('node:path');
 const tujuan = path.resolve(__dirname, '..', '..', process.argv[2] || 'data/sintetis');

@@ -1,0 +1,131 @@
+// Uji halaman masuk dengan jsdom dan klien Supabase tiruan (akun dan trigger di PGlite, kode OTP ke kotak keluar uji).
+// Menguji alur di tampilan dan apa yang dikirim ke Supabase. Pengiriman email, CAPTCHA, dan batas laju Supabase Auth yang
+// sebenarnya tidak bisa diuji di sini (lihat docs/LAPORAN-QA.md dan docs/CHECKLIST-MANUAL.md).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mulai, PW } from './bantu.mjs';
+
+let T;
+test.before(async () => { T = await mulai(); });
+test.after(async () => { await T.tutup(); });
+
+const alat = (h) => {
+  const { w, d } = h;
+  const kirim = async (id) => { d.getElementById(id).dispatchEvent(new w.Event('submit', { cancelable: true })); await T.jeda(250); };
+  const isi = (id, v) => { d.getElementById(id).value = v; };
+  const tampil = () => ['l-masuk', 'l-email', 'l-kode', 'l-password', 'l-selesai'].find((x) => !d.getElementById(x).hidden);
+  const pesan = () => d.getElementById('ms-pesan').textContent;
+  return { kirim, isi, tampil, pesan, hash: async (x) => { w.location.hash = x; await T.jeda(80); } };
+};
+const status = async (email) => (await T.S.db.query('select p.status from public.profiles p join auth.users u on u.id = p.id where u.email = $1', [email])).rows[0]?.status;
+
+test('M01 kolom halaman masuk: atribut autocomplete, tanpa data portal', async () => {
+  const { d, w, galat } = await T.buka('masuk/');
+  const q = (s) => d.querySelector(s);
+  assert.equal(q('#masuk-email').getAttribute('autocomplete'), 'username');
+  assert.equal(q('#masuk-password').getAttribute('autocomplete'), 'current-password');
+  assert.equal(q('#kode-otp').getAttribute('autocomplete'), 'one-time-code');
+  assert.equal(q('#kode-otp').getAttribute('inputmode'), 'numeric');
+  assert.equal(q('#pw-baru').getAttribute('autocomplete'), 'new-password');
+  assert.ok(q('#ms-pesan[aria-live]'));
+  assert.equal(w.MI_DATA, undefined);
+  assert.equal(q('#ms-konfig').hidden, true, 'konfigurasi uji terbaca');
+  assert.deepEqual(galat, []);
+});
+
+test('M02 daftar: domain lain ditolak; OTP, akun pending, buat password, akun aktif, sesi dicabut, lalu masuk', async () => {
+  const h = await T.buka('masuk/#daftar'); const a = alat(h);
+  assert.equal(a.tampil(), 'l-email');
+  a.isi('email-email', 'orang@gmail.com'); await a.kirim('l-email');
+  assert.match(a.pesan(), /@pajak\.go\.id/); assert.equal(a.tampil(), 'l-email');
+  a.isi('email-email', 'orang@pajak.go.id.evil.com'); await a.kirim('l-email');
+  assert.equal(a.tampil(), 'l-email');
+  const e = 'daftar.satu@pajak.go.id';
+  a.isi('email-email', 'Daftar.Satu@Pajak.go.id'); await a.kirim('l-email');
+  assert.equal(a.tampil(), 'l-kode');
+  assert.match(h.d.getElementById('kode-email').textContent, /^da\*+@pajak\.go\.id$/);
+  assert.equal(h.d.getElementById('kode-ulang').disabled, true, 'kirim ulang menunggu 60 detik');
+  assert.equal(await status(e), 'pending');
+  const kode = h.palsu.st.kotak.at(-1); assert.equal(kode.ke, e); assert.match(kode.kode, /^\d{6}$/);
+  a.isi('kode-otp', kode.kode === '000000' ? '111111' : '000000'); await a.kirim('l-kode');
+  assert.match(a.pesan(), /tidak valid/); assert.equal(a.tampil(), 'l-kode');
+  a.isi('kode-otp', kode.kode); await a.kirim('l-kode');
+  assert.equal(a.tampil(), 'l-password');
+  // Sesi OTP sebelum password dibuat: RLS tidak mengembalikan data apa pun.
+  assert.equal((await h.palsu.klien.from('telaah_rekap').select('kode_satker')).data.length, 0);
+  assert.equal((await h.palsu.klien.from('care_contacts').select('nama')).data.length, 0);
+  a.isi('pw-baru', 'pendek'); a.isi('pw-konfirmasi', 'pendek'); await a.kirim('l-password');
+  assert.match(a.pesan(), /minimal 15/);
+  a.isi('pw-baru', PW); a.isi('pw-konfirmasi', PW + 'x'); await a.kirim('l-password');
+  assert.match(a.pesan(), /tidak sama/);
+  a.isi('pw-baru', PW); a.isi('pw-konfirmasi', PW); await a.kirim('l-password');
+  assert.equal(a.tampil(), 'l-selesai', a.pesan());
+  assert.equal(await status(e), 'active');
+  assert.equal((await T.S.db.query('select count(*)::int n from auth.sessions s join auth.users u on u.id = s.user_id where u.email = $1', [e])).rows[0].n, 0, 'semua sesi dicabut setelah password dibuat');
+  assert.equal(h.palsu.st.kotak.filter((x) => x.ke === e).length, 1, 'login tidak memakai OTP');
+  await a.hash('#masuk');
+  a.isi('masuk-email', e); a.isi('masuk-password', 'salah salah salah salah'); await a.kirim('l-masuk');
+  assert.match(a.pesan(), /Email atau password salah/);
+  assert.equal(h.d.getElementById('masuk-password').value, '', 'password dikosongkan setelah gagal');
+  a.isi('masuk-email', e); a.isi('masuk-password', PW); await a.kirim('l-masuk');
+  assert.match(a.pesan(), /Berhasil masuk/);
+  assert.equal(h.pindah.at(-1), '/telaah-myintress/');
+  assert.equal(h.palsu.st.kotak.filter((x) => x.ke === e).length, 1, 'masuk dengan password tidak mengirim OTP');
+  assert.deepEqual(h.galat, []);
+});
+
+test('M03 daftar ulang dengan email yang sudah aktif: tidak membuat akun kedua, diarahkan ke Masuk', async () => {
+  const e = 'sudah.aktif@pajak.go.id';
+  await T.akun(e);
+  const h = await T.buka('masuk/#daftar'); const a = alat(h);
+  a.isi('email-email', e); await a.kirim('l-email');
+  a.isi('kode-otp', h.palsu.st.kotak.at(-1).kode); await a.kirim('l-kode');
+  assert.equal(a.tampil(), 'l-masuk');
+  assert.match(a.pesan(), /sudah memiliki akun aktif/);
+  assert.equal((await T.S.db.query('select count(*)::int n from auth.users where email = $1', [e])).rows[0].n, 1);
+  assert.equal((await h.palsu.klien.auth.getUser()).data.user, null, 'sesi OTP dikeluarkan');
+});
+
+test('M04 lupa password: pesan sama untuk email terdaftar dan tidak; kode recovery; password lama tidak berlaku; sesi lama dicabut', async () => {
+  const e = 'lupa.satu@pajak.go.id';
+  const { palsu: lama } = await T.akun(e);
+  const h = await T.buka('masuk/#lupa'); const a = alat(h);
+  a.isi('email-email', 'tidak.terdaftar@pajak.go.id'); await a.kirim('l-email');
+  const p1 = a.pesan(); assert.equal(a.tampil(), 'l-kode');
+  assert.equal(h.palsu.st.kotak.filter((x) => x.ke === 'tidak.terdaftar@pajak.go.id').length, 0);
+  assert.equal((await T.S.db.query("select count(*)::int n from auth.users where email = 'tidak.terdaftar@pajak.go.id'")).rows[0].n, 0, 'lupa password tidak membuat akun');
+  h.d.getElementById('kode-ubah').click(); await T.jeda(50);
+  a.isi('email-email', e); await a.kirim('l-email');
+  assert.equal(a.pesan(), p1, 'tanpa enumerasi akun');
+  const k = h.palsu.st.kotak.at(-1); assert.equal(k.jenis, 'recovery');
+  a.isi('kode-otp', k.kode); await a.kirim('l-kode');
+  assert.equal(a.tampil(), 'l-password');
+  const baru = 'payung biru di tengah hujan deras';
+  a.isi('pw-baru', baru); a.isi('pw-konfirmasi', baru); await a.kirim('l-password');
+  assert.equal(a.tampil(), 'l-selesai');
+  assert.match(h.d.getElementById('l-selesai').textContent, /sesi lama/);
+  assert.equal((await lama.klien.from('care_contacts').select('nama')).data.length, 0, 'sesi di perangkat lain tidak lagi membaca data');
+  assert.ok((await T.buatPalsu().klien.auth.signInWithPassword({ email: e, password: PW })).error, 'password lama ditolak');
+  assert.equal((await T.buatPalsu().klien.auth.signInWithPassword({ email: e, password: baru })).error, null);
+  assert.deepEqual(h.galat, []);
+});
+
+test('M05 akun nonaktif tidak bisa masuk walau password benar', async () => {
+  const e = 'nonaktif.satu@pajak.go.id';
+  const { id } = await T.akun(e);
+  await T.S.db.query("update public.profiles set status = 'disabled' where id = $1", [id]);
+  const h = await T.buka('masuk/'); const a = alat(h);
+  a.isi('masuk-email', e); a.isi('masuk-password', PW); await a.kirim('l-masuk');
+  assert.match(a.pesan(), /Email atau password salah, atau akun belum aktif/);
+  assert.deepEqual(h.pindah, []);
+});
+
+test('M06 alamat tujuan setelah masuk hanya di dalam portal', async () => {
+  const e = 'tujuan.satu@pajak.go.id'; await T.akun(e);
+  const h = await T.buka('masuk/#hal=hal-library'); const a = alat(h);
+  a.isi('masuk-email', e); a.isi('masuk-password', PW); await a.kirim('l-masuk');
+  assert.equal(h.pindah.at(-1), '/telaah-myintress/#hal=hal-library');
+  const h2 = await T.buka('masuk/#//evil.example'); const a2 = alat(h2);
+  a2.isi('masuk-email', e); a2.isi('masuk-password', PW); await a2.kirim('l-masuk');
+  assert.equal(h2.pindah.at(-1), '/telaah-myintress/');
+});

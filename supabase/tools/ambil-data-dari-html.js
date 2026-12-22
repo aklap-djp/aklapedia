@@ -1,12 +1,12 @@
 'use strict';
 /* Mengambil MI_META, MI_DATA, dan AK_LO dari index.html lama (atau pratinjau satu berkas) ke folder data privat server.
    Hasilnya JANGAN di-commit: data/private/ sudah ada di .gitignore.
-   Pakai: node server/tools/impor-data.js <index.html lama> [folder-tujuan]   (bawaan: data/private) */
+   Pakai: node supabase/tools/ambil-data-dari-html.js <index.html lama> [folder-tujuan]   (bawaan: data/private) */
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const [src, out = 'data/private'] = process.argv.slice(2);
-if (!src) { console.error('Pakai: node server/tools/impor-data.js <index.html> [folder]'); process.exit(1); }
+if (!src) { console.error('Pakai: node supabase/tools/ambil-data-dari-html.js <index.html> [folder]'); process.exit(1); }
 const html = fs.readFileSync(src, 'utf8');
 const ambil = (re) => { const m = re.exec(html); return m ? m[1] : null; };
 const win = {};

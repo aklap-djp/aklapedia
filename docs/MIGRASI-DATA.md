@@ -1,6 +1,6 @@
 # Migrasi data privat dan paparan lama
 
-Branch ini tidak memuat data telaah, daftar narahubung, atau rahasia. Tetapi data itu **masih terbuka untuk umum** di tempat lain. Bagian ini adalah keputusan pemilik; tidak ada yang diubah atau dihapus dari branch ini.
+Branch ini (`feat/aklapedia-supabase`) tidak memuat data telaah, daftar narahubung, atau rahasia. Tetapi data itu **masih terbuka untuk umum** di tempat lain. Bagian ini adalah keputusan pemilik; tidak ada yang diubah atau dihapus dari branch ini.
 
 ## Paparan yang masih ada (diperiksa 22 Desember 2026)
 
@@ -18,29 +18,19 @@ Branch ini tidak memuat data telaah, daftar narahubung, atau rahasia. Tetapi dat
 1. Putuskan apakah data telaah dan nomor LO boleh tetap publik. Bila tidak:
    - jadikan repositori privat, atau matikan GitHub Pages sampai hosting resmi siap;
    - pertimbangkan penulisan ulang riwayat (misalnya `git filter-repo`) dan permintaan penghapusan cache ke GitHub. Ini mengubah riwayat semua branch dan perlu persetujuan pemilik; tidak dilakukan di sini.
-2. Siapkan hosting resmi untuk server ini (lihat [BACKEND.md](BACKEND.md)), lalu impor data asli ke folder privat server:
-
-   ```
-   node server/tools/impor-data.js <index.html lama> /srv/aklapedia/data
-   ```
-
-   Skrip ini menulis `mi-data.json` dan `narahubung.json` dengan izin 600. Folder `data/private/` di repositori diabaikan git untuk pemakaian lokal.
-3. Isian Telaah Akun sekarang dikirim ke `POST api/followups` di server ini (berotorisasi, identitas dari sesi, baris divalidasi terhadap data). Endpoint Apps Script lama (`apps-script/Code.gs`) tidak diubah dan tidak dipakai lagi oleh portal. Saat peralihan:
-   - nonaktifkan atau batasi deployment Apps Script lama (Kelola deployment → arsipkan) setelah situs lama dimatikan;
-   - ekspor isian yang sudah ada di Google Sheet bila perlu dipindahkan; kolom NIP dan HP di sheet itu adalah data pribadi, tentukan masa simpannya.
+2. Data telaah dan direktori LO pindah ke tabel Supabase dengan RLS (`telaah_rekap`, `telaah_rincian`, `satker`, `care_contacts`). Gunakan data sintetis sampai penyimpanan data kedinasan di Supabase disetujui. Cara memuat data asli nanti ada di [PEMELIHARAAN.md](PEMELIHARAAN.md#memperbarui-data-telaah); berkas SQL data asli dibuat di folder privat dan tidak pernah di-commit.
+3. Isian Telaah Akun sekarang ditulis ke tabel `tindak_lanjut` (RLS, pengisi dari sesi, tanpa NIP/HP), lalu diteruskan ke Google Sheet oleh Edge Function dengan token ([APPS-SCRIPT.md](APPS-SCRIPT.md)). Endpoint Apps Script lama tetap menerima situs lama selama peralihan; matikan dengan `TERIMA_LAMA = tidak` setelah portal baru dipakai. Tentukan masa simpan kolom NIP dan HP di tab "Isian" lama.
 4. Kode `localStorage` lama menyimpan nama, NIP, dan HP pengisi di peramban. Portal baru menghapus sisa itu saat dibuka (`assets/js/akun.js`).
 
 ## Memperbarui data telaah
 
-Ganti `mi-data.json` di folder data server (struktur `{ "meta": {posisi, jam, contoh}, "data": {rekap, rincian} }`, sama dengan `MI_META` dan `MI_DATA` lama). Server membaca ulang otomatis saat berkas berubah. Jangan commit data asli ke repositori.
-
-Data sintetis untuk pengembangan dibuat ulang dengan `npm run data:sintetis` (38 satker rekaan, kode satker 99xxxx, `contoh: true`, LO tanpa nomor).
+Lihat [PEMELIHARAAN.md](PEMELIHARAAN.md#memperbarui-data-telaah). Data sintetis untuk pengembangan: `npm run data:sintetis` lalu `npm run seed:sintetis` (38 satker rekaan, kode satker 99xxxx, `contoh: true`, LO tanpa nomor).
 
 ## Uji kesetaraan data
 
 ```
-node server/tools/impor-data.js <index.html lama> /tmp/aklap-privat
+node supabase/tools/ambil-data-dari-html.js <index.html lama> /tmp/aklap-privat
 AKLAP_UJI_DATA_ASLI=/tmp/aklap-privat npm test
 ```
 
-Uji ini memeriksa bahwa `app/data.js` untuk peran nasional identik dengan sumber, semua halaman tampil tanpa galat, dan angka KPI sama dengan perhitungan dari data. Hasil pada 22 Desember 2026 dengan data per 7 Desember 2026: lulus (4.762 Outstanding Issue, 391 satker, 11 belum rekon).
+Uji P08 membuat seed SQL di folder sementara, memuatnya ke basis data uji (RLS sungguhan), lalu memeriksa bahwa portal untuk akun nasional menerima `MI_DATA` dan `MI_META` identik dengan sumber, KPI sama, dan semua halaman tampil tanpa galat. Hasil 22 Desember 2026 dengan data per 7 Desember 2026: lulus (391 satker, 2.986 rincian, 4.762 Outstanding Issue, 11 belum rekon).

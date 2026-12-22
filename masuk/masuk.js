@@ -1,26 +1,27 @@
-/* Halaman masuk Aklapedia. Semua keputusan keamanan ada di server; skrip ini hanya mengatur tampilan langkah.
-   Tidak ada password, kode, atau token yang disimpan di peramban (grant verifikasi berupa cookie HttpOnly dari server). */
+/* Halaman masuk Aklapedia dengan Supabase Auth.
+   - Daftar   : signInWithOtp (kode 6 angka ke email) -> verifyOtp -> updateUser({ password }) -> keluar -> masuk
+   - Masuk    : signInWithPassword (tanpa OTP)
+   - Lupa     : resetPasswordForEmail (kode di email) -> verifyOtp type recovery -> updateUser({ password }) -> keluar dari semua sesi
+   Domain @pajak.go.id ditegakkan di server oleh hook "Before User Created" dan trigger basis data; akun baru berstatus
+   pending sampai password dibuat, dan RLS menolak semua data untuk akun pending. Pemeriksaan di sini hanya untuk tampilan. */
 (() => {
+  const C = window.AKLAP_CONFIG || {}, sb = window.akSupabase;
   const BASE = location.pathname.replace(/masuk\/?(index\.html)?$/, '');
-  const API = (p) => BASE + 'auth/' + p;
   const $ = (id) => document.getElementById(id);
   const app = $('ms-app'), pesan = $('ms-pesan');
   const langkah = ['l-masuk', 'l-email', 'l-kode', 'l-password', 'l-selesai'];
-  let alur = null, challenge = null, hitung = null;
+  const RE_EMAIL = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@pajak\.go\.id$/i;
+  const MIN = C.passwordMin || 15;
+  let alur = null, email = '', hitung = null;
 
-  /* Tema mengikuti pilihan di portal (localStorage mi-tema). */
   const tema = (g) => { app.classList.toggle('mi-gelap', g); $('ms-tema').setAttribute('aria-pressed', g ? 'true' : 'false'); try { localStorage.setItem('mi-tema', g ? 'gelap' : 'terang'); } catch (e) { /* tidak tersedia */ } };
   let awal = false; try { awal = localStorage.getItem('mi-tema') === 'gelap'; } catch (e) { /* tidak tersedia */ }
   tema(awal); $('ms-tema').addEventListener('click', () => tema(!app.classList.contains('mi-gelap')));
 
-  /* Tujuan setelah masuk: hanya jalur di dalam portal ini (diperiksa lagi di server). */
-  /* Alamat portal yang diminta sebelum masuk. Server mengalihkan ke sini dengan fragmen (#hal=...) tetap terbawa. */
+  /* Alamat portal yang diminta sebelum masuk (#hal=...). Hanya jalur di dalam portal ini. */
   const LANGKAH_HASH = ['', '#masuk', '#daftar', '#lupa', '#selesai'];
-  const next = (() => {
-    if (!LANGKAH_HASH.includes(location.hash) && /^#[\w=&%.+-]{1,300}$/.test(location.hash)) return BASE + location.hash;
-    const q = new URLSearchParams(location.search).get('next') || '';
-    return q.startsWith(BASE) && !q.startsWith('//') && !q.startsWith(BASE + 'masuk') && !/[\\\s]/.test(q) ? q : BASE;
-  })();
+  const next = (!LANGKAH_HASH.includes(location.hash) && /^#[\w=&%.+-]{1,300}$/.test(location.hash)) ? BASE + location.hash : BASE;
+  const arahkan = (u) => { if (typeof window.akArahkan === 'function') window.akArahkan(u); else location.replace(u); };
 
   const tulis = (t, jenis) => { pesan.textContent = t || ''; pesan.className = 'ms-pesan' + (jenis ? ' ms-' + jenis : ''); };
   const tampil = (id, teks = {}) => {
@@ -28,19 +29,28 @@
     const el = $(id);
     el.querySelectorAll('[data-teks]').forEach((n) => { if (teks[n.dataset.teks] != null) n.textContent = teks[n.dataset.teks]; });
     document.title = (teks.judul || el.dataset.judul || 'Masuk') + ' · Aklapedia';
-    const f = el.querySelector('input:not([type=hidden])') || el.querySelector('h1');
+    const f = el.querySelector('input') || el.querySelector('h1');
     if (f) { if (f.tagName === 'H1') f.tabIndex = -1; setTimeout(() => f.focus(), 0); }
   };
-  const minta = async (p, body) => {
-    let r; try { r = await fetch(API(p), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body || {}) }); }
-    catch (e) { return { status: 0, data: { pesan: 'Tidak dapat terhubung ke server. Periksa jaringan, lalu coba lagi.' } }; }
-    let data = {}; try { data = r.status === 204 ? {} : await r.json(); } catch (e) { /* tanpa isi */ }
-    return { status: r.status, data };
+  const sibuk = (form, on) => form.querySelectorAll('button:not(#kode-ulang), input').forEach((b) => { b.disabled = on; });
+  const samar = (e) => { const [l, d] = e.split('@'); return (l.length <= 2 ? l[0] + '*' : l.slice(0, 2) + '*'.repeat(Math.min(6, l.length - 2))) + '@' + d; };
+
+  /* Pesan galat dari Supabase diterjemahkan ke pesan generik yang tidak mengungkap status akun. */
+  const PESAN_KODE = 'Kode tidak valid atau sudah kedaluwarsa. Silakan coba lagi atau minta kode baru.';
+  const PESAN_START = 'Jika alamat ini dapat digunakan, kode verifikasi akan dikirim ke email tersebut. Periksa kotak masuk dan folder spam.';
+  const terjemah = (e, umum) => {
+    const m = String((e && (e.message || e.code)) || '');
+    const s = e && e.status;
+    if (s === 429 || /rate limit|after \d+ seconds|too many/i.test(m)) { const d = /(\d+) seconds?/.exec(m); return d ? `Tunggu ${d[1]} detik sebelum mencoba lagi.` : 'Terlalu banyak percobaan. Silakan coba lagi nanti.'; }
+    if (/pajak\.go\.id|domain/i.test(m)) return 'Gunakan alamat email kedinasan @pajak.go.id yang valid.';
+    if (/fetch|network|Failed to/i.test(m) && !s) return 'Tidak dapat terhubung ke layanan login. Periksa jaringan, lalu coba lagi.';
+    return umum;
   };
-  const sibuk = (form, on) => form.querySelectorAll('button, input').forEach((b) => { b.disabled = on; });
+
+  if (!sb) { $('ms-konfig').hidden = false; document.querySelectorAll('form button[type=submit]').forEach((b) => { b.disabled = true; }); }
 
   const TEKS = {
-    register: { email: { judul: 'Daftar akun', ket: 'Kami akan mengirim kode verifikasi ke email kedinasan Anda.' }, password: { judul: 'Buat password', tombol: 'Aktifkan akun' }, selesai: { judul: 'Akun aktif', ket: 'Silakan masuk dengan email dan password Aklapedia Anda. Berikutnya tidak perlu kode lagi.' } },
+    register: { email: { judul: 'Daftar akun', ket: 'Kami akan mengirim kode verifikasi 6 angka ke email kedinasan Anda.' }, password: { judul: 'Buat password', tombol: 'Aktifkan akun' }, selesai: { judul: 'Akun aktif', ket: 'Silakan masuk dengan email dan password Aklapedia Anda. Berikutnya tidak perlu kode lagi.' } },
     reset: { email: { judul: 'Lupa password', ket: 'Masukkan email akun Anda. Kami akan mengirim kode untuk mengatur ulang password.' }, password: { judul: 'Password baru', tombol: 'Simpan password baru' }, selesai: { judul: 'Password diperbarui', ket: 'Semua sesi lama sudah dikeluarkan. Silakan masuk dengan password baru.' } }
   };
 
@@ -55,82 +65,100 @@
   const rute = () => {
     clearInterval(hitung);
     const h = location.hash.slice(1);
-    if (h === 'daftar' || h === 'lupa') { alur = h === 'daftar' ? 'register' : 'reset'; challenge = null; tulis(''); tampil('l-email', TEKS[alur].email); return; }
+    if (h === 'daftar' || h === 'lupa') { alur = h === 'daftar' ? 'register' : 'reset'; tulis(''); tampil('l-email', TEKS[alur].email); return; }
     if (h !== 'masuk' && h !== '') history.replaceState(null, '', '#masuk');
     alur = null; tampil('l-masuk');
   };
-  window.addEventListener('hashchange', () => { tulis(''); rute(); });
-  if (new URLSearchParams(location.search).get('keluar') === '1') tulis('Anda sudah keluar.', 'ok');
-  else if (new URLSearchParams(location.search).get('habis') === '1') tulis('Sesi berakhir. Silakan masuk kembali.');
+  addEventListener('hashchange', () => { tulis(''); rute(); });
+  const q = new URLSearchParams(location.search);
+  if (q.get('keluar') === '1') tulis('Anda sudah keluar.', 'ok');
+  else if (q.get('habis') === '1') tulis('Sesi berakhir. Silakan masuk kembali.');
+  else if (q.get('belumaktif') === '1') tulis('Akun belum aktif. Selesaikan pendaftaran dengan membuat password, atau gunakan Lupa password.');
   rute();
 
-  /* Tombol tampil/sembunyikan password */
   document.querySelectorAll('.ms-lihat').forEach((b) => b.addEventListener('click', () => {
     const i = $(b.getAttribute('aria-controls')); const on = i.type === 'password';
     i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? 'Sembunyikan' : 'Tampilkan';
   }));
 
+  /* ---------- Masuk ---------- */
   $('l-masuk').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.currentTarget;
-    const email = f.elements.email.value, password = f.elements.password.value;
-    if (!email.trim() || !password) return tulis('Isi email dan password.', 'gagal');
+    const em = f.elements.email.value.trim().toLowerCase(), pw = f.elements.password.value;
+    if (!em || !pw) return tulis('Isi email dan password.', 'gagal');
+    if (!RE_EMAIL.test(em)) return tulis('Gunakan alamat email kedinasan @pajak.go.id yang valid.', 'gagal');
     sibuk(f, true); tulis('Memeriksa…');
-    const r = await minta('login', { email, password, next });
-    sibuk(f, false);
-    if (r.status === 200) { f.elements.password.value = ''; tulis('Berhasil masuk. Membuka Aklapedia…', 'ok'); location.replace(r.data.tujuan || next); return; }
-    f.elements.password.value = ''; tulis(r.data.pesan || 'Gagal masuk.', 'gagal'); f.elements.password.focus();
+    const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
+    f.elements.password.value = '';
+    if (error) { sibuk(f, false); f.elements.password.focus(); return tulis(terjemah(error, 'Email atau password salah, atau akun belum aktif.'), 'gagal'); }
+    const st = await sb.rpc('status_akun');
+    if (st.data !== 'active') { await sb.auth.signOut({ scope: 'local' }); sibuk(f, false); return tulis('Email atau password salah, atau akun belum aktif.', 'gagal'); }
+    tulis('Berhasil masuk. Membuka Aklapedia…', 'ok');
+    arahkan(next);
   });
+
+  /* ---------- Kirim kode (daftar / lupa) ---------- */
+  const kirimKode = () => (alur === 'register'
+    ? sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+    : sb.auth.resetPasswordForEmail(email, { redirectTo: (C.siteUrl || location.origin + BASE) + 'masuk/' }));
 
   $('l-email').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.currentTarget;
-    const email = f.elements.email.value.trim();
-    if (!/^[^@\s]+@pajak\.go\.id$/i.test(email)) return tulis('Gunakan alamat email kedinasan @pajak.go.id yang valid.', 'gagal');
-    sibuk(f, true); tulis('Mengirim…');
-    const r = await minta(alur === 'register' ? 'register/start' : 'reset/start', { email });
+    const em = f.elements.email.value.trim().toLowerCase();
+    if (!RE_EMAIL.test(em)) return tulis('Gunakan alamat email kedinasan @pajak.go.id yang valid.', 'gagal');
+    email = em; sibuk(f, true); tulis('Mengirim…');
+    const { error } = await kirimKode();
     sibuk(f, false);
-    if (r.status !== 202) return tulis(r.data.pesan || 'Permintaan gagal.', 'gagal');
-    challenge = r.data.challengeId;
-    $('kode-email').textContent = r.data.email; $('kode-menit').textContent = r.data.berlakuMenit;
-    $('kode-otp').value = ''; tulis(r.data.pesan);
-    tampil('l-kode'); mulaiHitung(r.data.kirimUlangDetik || 60);
+    // Galat selain batas waktu dan domain disembunyikan agar status akun tidak terbaca.
+    if (error && (error.status === 429 || /seconds|rate|domain|pajak/i.test(error.message || ''))) return tulis(terjemah(error, PESAN_START), 'gagal');
+    $('kode-email').textContent = samar(email); $('kode-menit').textContent = C.otpMenit || 10;
+    $('kode-otp').value = ''; tulis(PESAN_START);
+    tampil('l-kode'); mulaiHitung(C.kirimUlangDetik || 60);
   });
 
   $('kode-otp').addEventListener('input', (e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); if (v !== e.target.value) e.target.value = v; });
   $('l-kode').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.currentTarget;
-    const code = f.elements.code.value.replace(/\D/g, '');
-    if (code.length !== 6) return tulis('Kode terdiri dari 6 angka.', 'gagal');
+    const token = f.elements.code.value.replace(/\D/g, '');
+    if (token.length !== 6) return tulis('Kode terdiri dari 6 angka.', 'gagal');
     sibuk(f, true);
-    const r = await minta(alur === 'register' ? 'register/verify' : 'reset/verify', { challengeId: challenge, code });
+    const { error } = await sb.auth.verifyOtp({ email, token, type: alur === 'register' ? 'email' : 'recovery' });
     sibuk(f, false);
-    if (r.status !== 200) { f.elements.code.value = ''; f.elements.code.focus(); return tulis(r.data.pesan, 'gagal'); }
-    clearInterval(hitung); tulis(r.data.pesan, 'ok');
+    if (error) { f.elements.code.value = ''; f.elements.code.focus(); return tulis(terjemah(error, PESAN_KODE), 'gagal'); }
+    const st = await sb.rpc('status_akun');
+    if (alur === 'register' && st.data === 'active') {
+      await sb.auth.signOut({ scope: 'local' });
+      tulis('Email ini sudah memiliki akun aktif. Silakan masuk, atau gunakan Lupa password bila lupa.'); tampil('l-masuk'); history.replaceState(null, '', '#masuk'); return;
+    }
+    if (st.data === 'disabled') { await sb.auth.signOut({ scope: 'local' }); return tulis('Akun ini dinonaktifkan. Hubungi admin Aklapedia.', 'gagal'); }
+    clearInterval(hitung); tulis('Email terverifikasi. Silakan buat password.', 'ok');
     $('pw-baru').value = ''; $('pw-konfirmasi').value = '';
     tampil('l-password', TEKS[alur].password);
   });
   $('kode-ulang').addEventListener('click', async () => {
-    const r = await minta('challenge/resend', { challengeId: challenge });
-    if (r.status === 202) { tulis(r.data.pesan); mulaiHitung(r.data.kirimUlangDetik || 60); }
-    else { tulis(r.data.pesan, 'gagal'); if (r.data.tungguDetik) mulaiHitung(r.data.tungguDetik); }
+    const { error } = await kirimKode();
+    if (error && (error.status === 429 || /seconds|rate/i.test(error.message || ''))) return tulis(terjemah(error, PESAN_START), 'gagal');
+    tulis(PESAN_START); mulaiHitung(C.kirimUlangDetik || 60);
   });
-  $('kode-ubah').addEventListener('click', async () => {
-    if (challenge) await minta('challenge/cancel', { challengeId: challenge });
-    challenge = null; clearInterval(hitung); tulis(''); tampil('l-email', TEKS[alur].email);
-  });
+  $('kode-ubah').addEventListener('click', () => { clearInterval(hitung); tulis(''); tampil('l-email', TEKS[alur].email); });
 
+  /* ---------- Buat password ---------- */
   $('l-password').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.currentTarget;
-    const password = f.elements.password.value, konfirmasi = f.elements.konfirmasi.value;
-    if ([...password].length < 15) return tulis('Password minimal 15 karakter.', 'gagal');
-    if (password !== konfirmasi) return tulis('Konfirmasi password tidak sama.', 'gagal');
+    const pw = f.elements.password.value, k = f.elements.konfirmasi.value;
+    if ([...pw].length < MIN) return tulis(`Password minimal ${MIN} karakter. Frasa beberapa kata mudah diingat dan aman.`, 'gagal');
+    if (pw !== k) return tulis('Konfirmasi password tidak sama.', 'gagal');
+    if (pw.toLowerCase().includes(email.split('@')[0]) && email.split('@')[0].length >= 4) return tulis('Password tidak boleh memuat alamat email Anda.', 'gagal');
     sibuk(f, true); tulis('Menyimpan…');
-    const r = await minta(alur === 'register' ? 'register/complete' : 'reset/complete', { password, konfirmasi });
-    sibuk(f, false);
-    if (r.status === 201 || r.status === 204) {
-      f.elements.password.value = ''; f.elements.konfirmasi.value = '';
-      tulis(''); tampil('l-selesai', TEKS[alur].selesai); history.replaceState(null, '', '#selesai'); return;
+    const { error } = await sb.auth.updateUser({ password: pw });
+    if (error) {
+      sibuk(f, false);
+      const m = String(error.message || '');
+      return tulis(/should be at least|characters/i.test(m) ? `Password minimal ${MIN} karakter.` : /different from the old|same/i.test(m) ? 'Gunakan password yang berbeda dari sebelumnya.' : /weak|pwned|leaked/i.test(m) ? 'Password ini terlalu mudah ditebak. Pilih yang lain.' : /session|JWT|expired/i.test(m) ? 'Sesi verifikasi sudah berakhir. Silakan ulangi dari awal.' : 'Password gagal disimpan. Silakan coba lagi.', 'gagal');
     }
-    tulis(r.data.pesan || 'Gagal menyimpan password.', 'gagal');
-    if (/berakhir|ulangi/i.test(r.data.pesan || '')) { f.elements.password.value = ''; f.elements.konfirmasi.value = ''; }
+    f.elements.password.value = ''; f.elements.konfirmasi.value = '';
+    // Semua sesi dicabut (termasuk sesi verifikasi ini). Pengguna masuk kembali dengan password.
+    await sb.auth.signOut({ scope: 'global' }).catch(() => null);
+    sibuk(f, false); tulis(''); tampil('l-selesai', TEKS[alur].selesai); history.replaceState(null, '', '#selesai');
   });
 })();

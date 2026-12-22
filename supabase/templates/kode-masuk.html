@@ -1,0 +1,16 @@
+<!-- Template email Aklapedia untuk Supabase Auth: Magic link. Tempel di Authentication > Emails > Templates (lihat docs/SMTP.md).
+     Sengaja hanya berisi kode, tanpa tautan masuk, agar penerima terbiasa tidak mengeklik tautan login di email. -->
+<div style="margin:0;padding:24px;background:#DFE6FA;font-family:Arial,Helvetica,sans-serif;color:#062A56">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden">
+    <div style="background:#062A56;padding:18px 24px;color:#ffffff;font-size:20px;font-weight:bold">Aklapedia <span style="color:#FABC22">&#9679;</span></div>
+    <div style="padding:24px">
+      <p style="margin:0 0 12px">Ada permintaan kode verifikasi untuk email Aklapedia ini, biasanya karena pendaftaran diulang.</p>
+      <p style="margin:0 0 6px;font-size:13px;color:#35346D">Kode verifikasi</p>
+      <p style="margin:0 0 16px;font-size:32px;letter-spacing:8px;font-weight:bold;color:#E83D73">{{ .Token }}</p>
+      <p style="margin:0 0 12px">Kode berlaku 10 menit dan hanya dapat dipakai sekali. Ketik kode ini di halaman Aklapedia yang sedang Anda buka.</p>
+      <p style="margin:0 0 12px">Jika Anda tidak memintanya, abaikan email ini. Untuk masuk, cukup gunakan email dan password Anda.</p>
+      <p style="margin:16px 0 0;padding:12px;background:#FBE3F0;border-radius:8px;font-size:13px">Jangan berikan kode ini kepada siapa pun, termasuk petugas Aklapedia. Aklapedia tidak pernah meminta kode atau password Anda.</p>
+    </div>
+    <div style="padding:12px 24px;background:#35346D;color:#DFE6FA;font-size:12px">Email otomatis untuk {{ .Email }}. Jangan membalas email ini.</div>
+  </div>
+</div>

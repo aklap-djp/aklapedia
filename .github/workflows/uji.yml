@@ -1,0 +1,21 @@
+# Menjalankan seluruh uji (migration + RLS di PostgreSQL WASM, tampilan di jsdom, Edge Function, Apps Script).
+# Tanpa rahasia dan tanpa akses ke Supabase sungguhan.
+name: Uji
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+permissions:
+  contents: read
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test

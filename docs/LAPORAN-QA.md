@@ -1,123 +1,52 @@
-# Laporan QA: Aklapedia
+# Laporan QA: Aklapedia dengan Supabase (branch feat/aklapedia-supabase)
 
-Dijalankan 22 Desember 2026 dengan Chromium lewat `tests/uji_aklapedia.py`, membandingkan branch ini dengan commit dasar `f597b40`. Endpoint isian selalu diganti tiruan; tidak ada kiriman ke Sheet asli.
+Dijalankan 22 Desember 2026, Node 22.24, `npm test`: **30 lulus, 0 gagal, 1 dilewati** (P08 opsional, dijalankan terpisah dengan data asli di folder lokal dan lulus).
 
-## Data dasar
-
-| Ukuran | Sebelum | Sesudah |
-|---|---:|---:|
-| Baris rekap (satker) | 391 | 391 |
-| Baris rincian | 2.986 | 2.986 |
-| Total PR | 4.762 | 4.762 |
-| Satker dengan PR | 351 | 351 |
-| Rekon belum selesai | 11 | 11 |
-| Kelompok wilayah | 36 | 36 |
-
-SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495bc47d444afc739d2d4df67979853b96550f7`
+Basis data uji adalah PostgreSQL 16.4 (PGlite, WASM) dengan tiruan schema `auth` dan `storage` Supabase (`supabase/test/stub-supabase.sql`), lalu migration Aklapedia apa adanya. Query dijalankan sebagai peran `authenticated` atau `anon` dengan klaim JWT, sehingga RLS yang diuji adalah RLS sungguhan. Halaman masuk dan portal dimuat di jsdom dari server statis lokal di jalur `/telaah-myintress/`; klien Supabase diganti tiruan yang meneruskan query data ke PGlite dan meniru Supabase Auth di memori (kode OTP ke kotak keluar uji). Tidak ada permintaan ke internet.
 
 ## Hasil
 
-| ID | Hasil | Pemeriksaan | Bukti |
-|---|---|---|---|
-| A01 | PASS | lima menu, urutan benar |  |
-| A01 | PASS | halaman awal Monitor |  |
-| A01 | PASS | semua menu terbuka | beranda,hal-buku,hal-journal,hal-care,hal-update |
-| A02 | PASS | logo tidak distorsi | [4.085896691816599, 4.085106382978723] |
-| A02 | PASS | strip pink menu aktif |  |
-| A02 | PASS | ciut ke rail dan tersimpan |  |
-| A02 | PASS | label rail tetap terbaca pembaca layar |  |
-| A10 | PASS | dataset identik | 989361 karakter |
-| A05 | PASS | KPI, jenis, satker sama untuk semua wilayah + seluruh satker | 429 keadaan |
-| A05 | PASS | angka kartu mengikuti saringan wilayah | [4762, 351, 11] |
-| A05 | PASS | pilihan wilayah lengkap |  |
-| A04 | PASS | pil Data contoh tersembunyi, tanggal dari MI_META |  |
-| A06 | PASS | pil frekuensi | ['Semua (16)', 'Bulanan (7)', 'Triwulanan (1)', 'Tahunan (8)'] |
-| A06 | PASS | isi tiap frekuensi | [True, True, True, True] |
-| A07 | PASS | Lihat semua jenis membuka 16 jenis |  |
-| A07 | PASS | jenis bernilai nol tetap tampil |  |
-| A07 | PASS | rincian jenis terbuka |  |
-| A08 | PASS | tidak cocok ada pesan; nama tunggal langsung terbuka | KPP Pratama Garut |
-| A08 | PASS | beberapa hasil bisa dipilih | 3 |
-| A08 | PASS | profil, status, rincian satker = versi dasar | 2183 sel |
-| A11 | PASS | Excel satker = versi dasar (isi dan tipe) | To do list 119091 Kantor Pusat DJP.xlsx |
-| A12 | PASS | Excel jenis = versi dasar (tanpa/dengan saringan) | [True, True, True] |
-| A09 | PASS | 18 tautan lama/rusak |  |
-| A23 | PASS | wilayah tak dikenal diabaikan |  |
-| A23 | PASS | kode satker tak dikenal diberi pesan |  |
-| A09 | PASS | jangkar buku tergulir | 144 |
-| A09 | PASS | kembali/maju/muat ulang | ['hal-satker', 'hal-jenis', 'beranda', 'hal-jenis', 'hal-jenis'] |
-| A08 | PASS | Ctrl+K dari Monitor dan modul lain |  |
-| A13 | PASS | isian valid: muatan sama dengan versi dasar |  |
-| A15 | PASS | penyimpanan lokal tidak bertambah, tombol berubah | 2 |
-| A14 | PASS | isian salah/galat tidak diklaim terkirim |  |
-| A16 | PASS | isi buku dan semua jangkar identik | 137 id |
-| A16 | PASS | pencarian buku | 1 dari 21 hasil |
-| A16 | PASS | cetak: kerangka hilang, buku tampil | 1270 KB |
-| A17 | PASS | tab Library |  |
-| A17 | PASS | saring istilah |  |
-| A19 | PASS | tiga halaman kosong yang jujur |  |
-| A18 | PASS | narahubung: 39 unit, 12 orang, cari satker/kode/nama | [1, 1, 5, 1, 1, 0] |
-| A18 | PASS | setiap satker punya narahubung |  |
-| A18 | PASS | semua narahubung punya nomor yang sah dan tidak kembar |  |
-| A24 | PASS | semua rujukan menuju bagian yang ada |  |
-| A18 | PASS | tombol Hubungi narahubung membawa satker yang dibuka |  |
-| A18 | PASS | nomor WhatsApp Bagian Keuangan tidak tersisa |  |
-| A19 | PASS | materi tampil bila diisi; draf dan tautan berbahaya tidak |  |
-| J01 | PASS | 21 kasus unik dan pencarian |  |
-| J01 | PASS | saring kategori + jalur, lalu hapus | ['AJ-02'] |
-| J02 | PASS | seluruh isi, rujukan, dan pasangan jurnal sama dengan JSON |  |
-| J02 | PASS | tanggal/pembalikan/buku dipisah; kasus tanpa jurnal tanpa tabel |  |
-| J03 | PASS | AJ-16 hanya dibaca, AJ-09 diberi peringatan, tidak ada tombol posting |  |
-| J04 | PASS | 16 nilai uji latihan, termasuk batas |  |
-| J05 | PASS | kembali ke daftar: pencarian dan fokus tetap | (1, 'AJ-09') |
-| J05 | PASS | kasus tak dikenal kembali ke daftar |  |
-| J05 | PASS | 360 px: judul, debit, kredit, peringatan terbaca |  |
-| R01 | PASS | 291 entri terbagi ke tab Regulasi dan Arsip | [240, 51, 0] |
-| R02 | PASS | cari nomor, judul, kata kunci, masalah |  |
-| R02 | PASS | semua tombol masalah umum ada hasilnya |  |
-| R02 | PASS | hasil di arsip ditunjukkan | ['PMK 231/PMK.05/2022', 'PMK 57 Tahun 2023'] |
-| R03 | PASS | saringan kategori, kelompok, gabungan, A.1 | (6, 83) |
-| R04 | PASS | regulasi utama urut prioritas |  |
-| R05 | PASS | halaman menampilkan semua entri tepat sekali | 291 |
-| R06 | PASS | semua field, badge, sumber, relasi = JSON | 175 relasi bisa diklik, 61 belum ada di database |
-| R07 | PASS | klik relasi dan tombol Kembali | ('PMK 41 Tahun 2026', 'PMK 62 Tahun 2023') |
-| R08 | PASS | favorit tersimpan, tampil, dan bisa dihapus | ['PMK 100 Tahun 2025', 'PMK 232/PMK.05/2022'] |
-| R09 | PASS | entri baru cukup dari database; tautan berbahaya ditolak |  |
-| R09 | PASS | id tak dikenal kembali ke daftar |  |
-| A20 | PASS | tidak ada geser mendatar di 6 lebar x 18 halaman x 2 tema |  |
-| A21 | PASS | kontras teks AA (terang + gelap) |  |
-| A20 | PASS | area sentuh ponsel >= 44 px |  |
-| A21 | PASS | tema tersimpan |  |
-| A22 | PASS | laci: fokus masuk, latar inert, Escape menutup | ['ak-menu', True, 'true'] |
-| A22 | PASS | tab dengan panah |  |
-| A22 | PASS | baris wilayah dengan keyboard, fokus bertahan |  |
-| A22 | PASS | tautan lompat ke isi |  |
-| A22 | PASS | semua kontrol bernama, id unik |  |
-| A22 | PASS | gerak dikurangi |  |
-| A23 | PASS | data hilang: ada pesan, angka bukan nol palsu | ['gagal dimuat', 'gagal dimuat', 'gagal dimuat'] |
-| A24 | PASS | tidak ada galat konsol / 404 |  |
-| A25 | PASS | tidak ada permintaan ke luar situs |  |
-| A25 | PASS | endpoint isian dan Apps Script tidak berubah |  |
-| A03 | PASS | Susunan Beranda dibandingkan dengan gambar acuan secara visual | `docs/tangkapan/` |
-| A26 | PASS | README, laporan QA, cara membatalkan | |
-| A27 | PASS | Hanya branch dan draft PR; tidak digabung atau ditayangkan | |
+| ID | Hasil | Pemeriksaan |
+|---|---|---|
+| R1 | PASS | Hook Before User Created: hanya domain persis `pajak.go.id` (`sub.pajak.go.id`, `pajak.go.id.evil.example`, `evilpajak.go.id`, `pajak.go.idx` ditolak) |
+| R2 | PASS | Trigger akun baru: profil `pending`, peran `user` tanpa cakupan; domain lain gagal walau hook dilewati |
+| R3 | PASS | `anon` dan sesi OTP sebelum password tidak bisa membaca tabel apa pun; aktif setelah password dibuat |
+| R4 | PASS | Cakupan: tanpa cakupan kosong; satker; kanwil; nasional |
+| R5 | PASS | Eskalasi ditolak: menambah peran sendiri, mengubah status, email, atau peran |
+| R6 | PASS | Tindak lanjut: hanya baris Telaah Akun dalam cakupan; satker, pengisi, posisi data, salinan baris diisi server; batas panjang dan status |
+| R7 | PASS | Sesi lebih dari 12 jam, `session_id` palsu atau milik orang lain, dan akun nonaktif: tidak ada data |
+| R8 | PASS | Konten draf hanya untuk editor; direktori LO hanya pengguna aktif; audit hanya admin |
+| R9 | PASS | Storage `dokumen-internal` privat; unduh pengguna aktif, unggah editor |
+| M01 | PASS | Atribut kolom (autocomplete username, current-password, one-time-code, new-password); tanpa data portal |
+| M02 | PASS | Daftar: domain lain ditolak; OTP 6 angka; kode salah ditolak; sesi OTP tanpa data; password < 15 dan konfirmasi beda ditolak; akun aktif; semua sesi dicabut; masuk dengan password tanpa OTP |
+| M03 | PASS | Daftar ulang email aktif: tidak ada akun kedua, sesi OTP dikeluarkan |
+| M04 | PASS | Lupa password: pesan sama untuk email terdaftar dan tidak, tanpa membuat akun; kode recovery; password lama ditolak; sesi di perangkat lain kehilangan data |
+| M05 | PASS | Akun nonaktif tidak bisa masuk |
+| M06 | PASS | Tujuan setelah masuk hanya di dalam portal (`#//evil.example` diabaikan) |
+| P01 | PASS | Tanpa sesi: tidak ada data, isi tertutup, diarahkan ke masuk dengan `#hal=` |
+| P02 | PASS | Akun nasional: lima modul (Monitor, Library, Journal, Care, Update), data identik dengan seed, KPI, semua halaman tampil, Insight/Calendar/Academy tidak ada |
+| P03 | PASS | Satker dan kanwil hanya melihat cakupannya; tanpa cakupan muncul pemberitahuan |
+| P04 | PASS | Isian Telaah Akun tersimpan lewat RLS tanpa NIP/HP; baris satker lain ditolak walau id diketahui |
+| P05 | PASS | Keluar: sesi dicabut, data dibersihkan |
+| P06 | PASS | Akun pending dikeluarkan penjaga portal |
+| P07 | PASS | Berkas repositori tanpa data asli, nomor HP, kunci rahasia, atau URL Apps Script asli; `config.js` tanpa kunci |
+| P08 | PASS (lokal) | Data asli di folder privat (tidak di-commit): 391 satker, 2.986 rincian, total 4.762, 11 belum rekon; identik dengan sumber dan semua halaman tampil |
+| P09 | PASS | Sesi lebih dari 12 jam: status `expired`, data kosong, diarahkan ke masuk |
+| S01-S04 | PASS | Edge Function: tanpa rahasia 401; baris dibaca ulang dari DB; token; tanpa NIP/HP; ditandai tersinkron; kirim ulang; gagal tidak ditandai |
+| A01-A03 | PASS | Apps Script: token wajib (minimal 32 karakter); tab "Isian v2"; rumus dinetralkan; tidak ganda; jalur lama bisa dimatikan |
 
-## Belum diuji (NOT RUN)
+## Tidak dijalankan (NOT RUN)
 
-- Safari, Firefox, dan ponsel fisik. Hanya Chromium yang dipakai.
-- Pembaca layar sungguhan. Yang diperiksa hanya struktur, nama kontrol, fokus, dan keyboard.
-- Pengiriman isian ke Google Sheet asli.
-- Tautan rujukan Aklap Journal dan sumber Regulasi belum dibuka satu per satu. Alamatnya sama persis dengan berkas sumber.
-- Kebenaran substansi akuntansi Aklap Journal. Yang diuji hanya kesamaannya dengan berkas sumber.
-- Situs GitHub Pages sesudah tayang. Jalur `/telaah-myintress/` diuji di server lokal.
-- Kontras di dalam Buku Troubleshooting, karena tampilannya tidak diubah.
+| Hal | Alasan | Cara memastikan |
+|---|---|---|
+| Supabase Auth sungguhan (pengiriman OTP, masa berlaku 10 menit, kirim ulang 60 detik, batas laju, hook di server Auth) | belum ada proyek Supabase; tidak ada kredensial | CHECKLIST-MANUAL K01-K09, K14-K15 |
+| SMTP / Resend | belum ada domain terverifikasi atau SMTP resmi | SMTP.md |
+| Edge Runtime Deno, Database Webhook, Apps Script sungguhan | belum dideploy | APPS-SCRIPT.md, K13 |
+| Peramban sungguhan (tata letak, kontras, ponsel) | Playwright/Chromium tidak bisa diunduh di lingkungan ini; `tests/uji_aklapedia.py` masih untuk versi lama | K22 |
+| Workflow GitHub Actions | belum di-push dan dijalankan | jalankan di PR |
+| CAPTCHA | belum dipasang | SUPABASE.md langkah 10 |
 
-## Keputusan desain
+## Catatan
 
-- Atas keputusan pemilik (22 Desember 2026), Aklap Insight dan Aklap Academy dihapus, lalu Aklap Calendar juga dihapus. Menu utama menjadi lima, bukan delapan seperti di brief. Tautan ke modul yang dihapus diarahkan ke Beranda.
-- Atas permintaan pemilik (22 Desember 2026), sidebar memakai versi PNG transparan dari logo asli: bagian navy menjadi putih, pink dan kuning tetap. Bentuknya tidak digambar ulang, dan berkas asli tetap disimpan.
-- Pencarian satker tetap ada di topbar, walau tidak ada di gambar acuan, karena itu kebutuhan utama satker.
-- Daftar jenis telaah di sidebar lama diganti tab Jenis Telaah dan pilihan "Ganti jenis" di halaman rincian.
-- Atas permintaan pemilik, WhatsApp Bagian Keuangan dihapus dari seluruh situs. Aklap Care berisi Narahubung, dan tombol di bawah halaman mengarah ke sana.
-- Tombol Kembali di peramban sekarang berfungsi antarhalaman. Sebelumnya riwayat selalu tertimpa.
-- Penjelasan istilah Telaah Akun diperbarui: penjelasan dikirim lewat tombol Isi penjelasan, bukan WhatsApp per baris.
+- `npm audit`: 2 temuan tingkat tinggi pada `jsdom`/`parse5`, hanya alat uji (devDependency), tidak ikut ke situs.
+- Supabase-js 2.119.2 disimpan di `assets/vendor/` dengan lisensi MIT.

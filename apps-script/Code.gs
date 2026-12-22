@@ -1,20 +1,26 @@
 /**
- * Penerima isian penjelasan Telaah Akun MyIntress dari situs
- * aklap-djp.github.io/telaah-myintress ke Google Sheet ini (tab "Isian").
+ * Penerima isian penjelasan Telaah Akun ke Google Sheet ini.
+ *
+ * Dua jalur:
+ * - Versi 2 (Aklapedia + Supabase): kiriman dari Edge Function sinkron-sheet, wajib membawa token yang sama dengan
+ *   Script Property AKLAP_TOKEN. Pengisi sudah login dengan akun @pajak.go.id; satker dan pengisi ditetapkan server.
+ *   Ditulis ke tab "Isian v2" tanpa NIP dan nomor HP.
+ * - Lama (situs MyIntress di branch main): kiriman langsung dari peramban, tanpa login. Tetap diterima selama masa
+ *   peralihan. Matikan dengan Script Property TERIMA_LAMA = tidak setelah portal baru dipakai (docs/APPS-SCRIPT.md).
  *
  * Cara pasang (sekali saja):
  * 1. Buka Google Sheet "Penjelasan Telaah Akun MyIntress - Isian Satker".
  * 2. Menu Ekstensi > Apps Script. Hapus isi Code.gs, tempel seluruh file ini, simpan.
- * 3. Klik Terapkan (Deploy) > Deployment baru > pilih jenis "Aplikasi web".
- *    - Jalankan sebagai: Saya
- *    - Yang memiliki akses: Siapa saja
- * 4. Klik Terapkan, izinkan akses, lalu salin URL aplikasi web (berakhiran /exec).
- *
- * Kalau kode ini diubah, buat versi baru lewat Terapkan > Kelola deployment > Edit,
- * supaya URL /exec tetap sama.
+ * 3. Setelan proyek (ikon roda gigi) > Properti skrip > Tambahkan: AKLAP_TOKEN = teks acak minimal 32 karakter.
+ *    Token ini juga diisi sebagai rahasia APPS_SCRIPT_TOKEN di Supabase. Jangan menaruhnya di repositori.
+ * 4. Terapkan (Deploy) > Kelola deployment > Edit > Versi baru, agar URL /exec tetap sama.
+ *    (Deployment baru: jenis Aplikasi web, Jalankan sebagai Saya, akses Siapa saja.)
  */
 
 const NAMA_TAB = 'Isian';
+const NAMA_TAB_V2 = 'Isian v2';
+const KOLOM_V2 = ['Waktu isian', 'ID isian', 'Kode satker', 'Nama satker', 'Wilayah', 'ID baris', 'Dokumen', 'Uraian', 'Nilai',
+  'Catatan penelaah', 'Status', 'Penjelasan', 'Email pengisi', 'Posisi data', 'Diterima Sheet'];
 const STATUS_BOLEH = [
   'Sudah diperbaiki',
   'Akan diperbaiki',
@@ -34,6 +40,12 @@ function doPost(e) {
     d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
   } catch (err) {
     return jawab({ ok: false, pesan: 'Format kiriman tidak dikenali.' });
+  }
+
+  if (d.versi === 2) return terimaV2(d);
+  const prop = PropertiesService.getScriptProperties();
+  if (String(prop.getProperty('TERIMA_LAMA') || 'ya').toLowerCase() === 'tidak') {
+    return jawab({ ok: false, pesan: 'Isian sekarang lewat portal Aklapedia. Silakan masuk dengan akun @pajak.go.id.' });
   }
 
   // Jebakan bot: kolom tersembunyi ini harus kosong.
@@ -89,6 +101,50 @@ function doPost(e) {
 
   cache.put(kunci, String(n + 1), 3600);
   return jawab({ ok: true, pesan: 'Penjelasan tersimpan.' });
+}
+
+/* Jalur versi 2: hanya dari Edge Function dengan token. Validasi diulang di sini walau sudah di basis data. */
+function terimaV2(d) {
+  const token = PropertiesService.getScriptProperties().getProperty('AKLAP_TOKEN') || '';
+  if (token.length < 32 || !samaPersis(String(d.token || ''), token)) return jawab({ ok: false, pesan: 'Tidak diizinkan.' });
+  const id = Number(d.id);
+  const kode = teks(d.kode_satker, 6);
+  const status = teks(d.status, 40);
+  const penjelasan = teks(d.penjelasan, PANJANG_MAKS.penjelasan);
+  const email = teks(d.email, 120).toLowerCase();
+  if (!(id > 0) || !/^\d{6}$/.test(kode) || STATUS_BOLEH.indexOf(status) < 0 || penjelasan.length < 10 || !/@pajak\.go\.id$/.test(email)) {
+    return jawab({ ok: false, pesan: 'Isian tidak lengkap.' });
+  }
+  const kunciTulis = LockService.getScriptLock();
+  try {
+    kunciTulis.waitLock(20000);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName(NAMA_TAB_V2);
+    if (!sh) { sh = ss.insertSheet(NAMA_TAB_V2); sh.appendRow(KOLOM_V2); sh.setFrozenRows(1); }
+    // Kiriman ulang dengan ID isian yang sama tidak ditulis dua kali.
+    if (sh.getLastRow() > 1 && sh.getRange(2, 2, sh.getLastRow() - 1, 1).createTextFinder(String(id)).matchEntireCell(true).findNext()) {
+      return jawab({ ok: true, pesan: 'Sudah ada.' });
+    }
+    const nilai = Number(d.nilai);
+    sh.appendRow([
+      aman(teks(d.waktu, 40)), id, "'" + kode,
+      aman(teks(d.nama_satker, PANJANG_MAKS.teks)), aman(teks(d.wilayah, PANJANG_MAKS.teks)),
+      aman(teks(d.id_baris, 20)), aman(teks(d.dokumen, 120)), aman(teks(d.uraian, PANJANG_MAKS.teks)),
+      d.nilai !== null && d.nilai !== '' && isFinite(nilai) ? nilai : '',
+      aman(teks(d.catatan, PANJANG_MAKS.teks)), status, aman(penjelasan), aman(email), aman(teks(d.posisi_data, 20)), new Date()
+    ]);
+  } catch (err) {
+    return jawab({ ok: false, pesan: 'Server sedang sibuk. Coba kirim lagi.' });
+  } finally {
+    try { kunciTulis.releaseLock(); } catch (err) { /* tidak apa-apa */ }
+  }
+  return jawab({ ok: true, pesan: 'Penjelasan tersimpan.' });
+}
+
+function samaPersis(a, b) {
+  let beda = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) beda |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return beda === 0;
 }
 
 function teks(v, maks) {

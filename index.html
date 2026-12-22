@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="ak-memuat">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -457,32 +457,11 @@
 </div>
 
 
-<!-- Posisi data = waktu pengambilan data. Ubah bersamaan dengan MI_DATA di bawah; semua tanggal di halaman, Excel, dan isian diambil dari sini.
-     Periode telaah resmi tiap jenis (opsional): tambahkan periode: { 'Aset Belum Detil': 'November 2026', ... }. Bila kosong, yang tampil adalah rentang tanggal pada baris rincian. -->
-<script src="app/data.js"></script>
-<script src="assets/js/akun.js"></script>
-<!-- Data telaah (MI_META, MI_DATA) dilayani server setelah login lewat app/data.js; tidak ada di repositori. -->
-<script src="assets/js/menu.js"></script>
-<script src="assets/js/konten.js"></script>
-<script src="assets/js/portal.js"></script>
-<script src="assets/js/periode.js"></script>
-<script src="assets/js/jurnal-data.js"></script>
-<script src="assets/js/regulasi-data.js"></script>
-<script src="assets/js/kamus-data.js"></script>
-<script src="assets/js/alamat-lama.js"></script>
-<script src="app/narahubung-data.js"></script>
-<script src="assets/js/narahubung.js"></script>
-<script src="assets/js/dash.js"></script>
-<script src="assets/js/jenis-telaah.js"></script>
-
-<script src="assets/js/dashboard.js"></script>
-
-<script src="assets/js/jurnal.js"></script>
-<script src="assets/js/regulasi.js"></script>
-<script src="assets/js/care.js"></script>
-<script src="assets/js/kamus.js"></script>
-<script src="assets/js/cek-telaah.js"></script>
-<script src="assets/js/monitoring-lo.js"></script>
-<script src="assets/js/beranda.js"></script>
+<!-- Data telaah tidak ada di halaman ini. Setelah login, boot.js mengambilnya lewat Supabase API (dibatasi RLS),
+     lalu memuat skrip portal di bawah secara berurutan. -->
+<script src="assets/vendor/supabase-js-2.119.2.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/boot.js" data-skrip="assets/js/menu.js assets/js/konten.js assets/js/portal.js assets/js/periode.js assets/js/jurnal-data.js assets/js/regulasi-data.js assets/js/kamus-data.js assets/js/alamat-lama.js assets/js/narahubung.js assets/js/dash.js assets/js/jenis-telaah.js assets/js/dashboard.js assets/js/jurnal.js assets/js/regulasi.js assets/js/care.js assets/js/kamus.js assets/js/cek-telaah.js assets/js/monitoring-lo.js assets/js/beranda.js assets/js/akun.js"></script>
 </body>
 </html>

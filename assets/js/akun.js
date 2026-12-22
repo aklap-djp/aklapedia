@@ -1,65 +1,54 @@
-/* Akun dan sesi di portal: menu akun (email + Keluar), pemeriksaan sesi berkala, dan pembungkus fetch ber-CSRF.
-   Ini bukan pengaman. Pengamanan ada di server: halaman, data, dan API hanya dilayani untuk sesi sah.
-   Skrip ini hanya memastikan tampilan ikut keluar ketika sesi berakhir. */
+/* Akun di portal: menu akun (email, cakupan akses, Keluar), keluar otomatis saat tidak aktif, dan pemantauan sesi.
+   Ini bukan pengaman. Data hanya bisa dibaca lewat Supabase dengan sesi sah dan RLS di basis data. */
 (() => {
-  const BASE = location.pathname.replace(/(index\.html)?$/, '');
-  const keMasuk = (alasan) => {
-    try { window.MI_DATA = { rekap: [], rincian: [] }; window.AK_LO = { daftar: [] }; } catch (e) { /* abaikan */ }
-    const ke = BASE + 'masuk/?' + alasan + '=1' + (alasan === 'habis' ? location.hash : '');
-    if (typeof window.akArahkan === 'function') window.akArahkan(ke); else location.replace(ke);
-  };
+  const sb = window.akSupabase, C = window.AKLAP_CONFIG || {};
+  const keMasuk = window.akKeMasuk || ((a) => location.replace('masuk/?' + a + '=1'));
   /* Versi lama menyimpan nama, NIP, dan HP pengisi di peramban. Hapus sisa itu. */
-  try { localStorage.removeItem('mi-isi-pengisi'); Object.keys(localStorage).filter((k) => /^mi-isi-/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* tidak tersedia */ }
-  let sesi = null;
-  const siap = (async () => {
-    const r = await fetch(BASE + 'auth/session', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } }).catch(() => null);
-    if (!r || r.status === 401) { if (r) keMasuk('habis'); return null; }
-    sesi = await r.json();
-    return sesi;
-  })();
-  /* fetch ke API portal: menambahkan token CSRF dan mengarahkan ke halaman masuk bila sesi berakhir. */
-  window.akFetch = async (path, opsi = {}) => {
-    const s = await siap;
-    const h = { Accept: 'application/json', ...(opsi.headers || {}) };
-    if (opsi.method && opsi.method !== 'GET') { h['Content-Type'] = 'application/json'; if (s) h['X-CSRF-Token'] = s.csrf; }
-    const r = await fetch(BASE + path, { credentials: 'same-origin', cache: 'no-store', ...opsi, headers: h });
-    if (r.status === 401) keMasuk('habis');
-    return r;
-  };
-  window.akSesi = () => siap;
+  try { Object.keys(localStorage).filter((k) => /^mi-isi-/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* tidak tersedia */ }
 
-  const keluar = async () => {
-    const s = await siap;
-    await fetch(BASE + 'auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': s ? s.csrf : '' }, body: '{}' }).catch(() => null);
-    keMasuk('keluar');
+  const bersihkan = () => { try { window.MI_DATA = { rekap: [], rincian: [] }; window.AK_LO = { daftar: [] }; } catch (e) { /* abaikan */ } };
+  const keluar = async (alasan = 'keluar') => {
+    bersihkan();
+    if (sb) await sb.auth.signOut({ scope: 'local' }).catch(() => null);
+    keMasuk(alasan);
   };
+  window.akKeluar = keluar;
 
-  /* Halaman yang dipulihkan dari cache maju/mundur dimuat ulang, supaya server memeriksa sesinya lagi. */
-  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
-  const periksa = async () => {
-    const r = await fetch(BASE + 'auth/session', { credentials: 'same-origin', cache: 'no-store' }).catch(() => null);
-    if (r && r.status === 401) keMasuk('habis');
-  };
-  setInterval(periksa, 60e3);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') periksa(); });
+  /* Keluar otomatis bila tidak ada aktivitas selama idleMenit (Supabase Free tidak punya batas idle di server). */
+  let terakhir = Date.now();
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => addEventListener(ev, () => { terakhir = Date.now(); }, { passive: true }));
+  const jaga = setInterval(() => {
+    if (Date.now() - terakhir > (C.idleMenit || 30) * 60e3) { clearInterval(jaga); keluar('habis'); }
+  }, 30e3);
+  /* Batas sesi 12 jam ditegakkan basis data (RLS). Status diperiksa berkala agar tampilan ikut keluar. */
+  if (sb) setInterval(async () => {
+    const st = await sb.rpc('status_akun').catch(() => null);
+    if (st && !st.error && st.data !== 'active') keluar('habis');
+  }, 5 * 60e3);
+  if (sb) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { bersihkan(); keMasuk('habis'); } });
+  /* Halaman yang dipulihkan dari cache maju/mundur dimuat ulang agar sesi diperiksa lagi. */
+  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
-  const pasang = (s) => {
+  const pasang = () => {
     const top = document.querySelector('.mi-top');
-    if (!top || !s) return;
+    const u = window.AK_PENGGUNA;
+    if (!top || !u) return;
     const w = document.createElement('div'); w.className = 'ak-akun';
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mi-top-btn ak-akun-btn'; b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'ak-akun-menu');
-    b.title = s.email;
+    b.title = u.email;
     b.innerHTML = '<svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-    const nama = document.createElement('span'); nama.className = 'ak-akun-email'; nama.textContent = s.email; b.append(nama);
+    const nama = document.createElement('span'); nama.className = 'ak-akun-email'; nama.textContent = u.email; b.append(nama);
     const m = document.createElement('div'); m.className = 'ak-akun-menu'; m.id = 'ak-akun-menu'; m.hidden = true;
     const info = document.createElement('p'); info.className = 'ak-akun-info';
-    const em = document.createElement('b'); em.textContent = s.email; info.append('Masuk sebagai', document.createElement('br'), em);
+    const em = document.createElement('b'); em.textContent = u.email; info.append('Masuk sebagai', document.createElement('br'), em);
+    const P = { super_admin: 'Super Admin', admin_aklap: 'Admin AKLAP', editor: 'Editor', lo: 'LO', user: 'Pengguna' };
+    const A = window.AK_AKSES || { peran: [], cakupan: [] };
+    const peran = document.createElement('p'); peran.className = 'ak-akun-info'; peran.textContent = 'Peran: ' + (A.peran.map((x) => P[x] || x).join(', ') || 'Pengguna');
     const akses = document.createElement('p'); akses.className = 'ak-akun-info';
-    const P = { admin: 'Admin', nasional: 'Nasional', kanwil: 'Kanwil', satker: 'Satker' };
-    akses.textContent = 'Akses data: ' + (s.cakupan.length ? s.cakupan.map((c) => P[c.peran] + (c.kode ? ' ' + c.kode : '')).join(', ') : 'belum ditetapkan');
+    akses.textContent = 'Akses data: ' + (A.cakupan.length ? A.cakupan.map((c) => (c.scope_type === 'nasional' ? 'Nasional' : (c.scope_type === 'kanwil' ? 'Kanwil ' : 'Satker ') + c.scope_kode)).join(', ') : 'belum ditetapkan');
     const k = document.createElement('button'); k.type = 'button'; k.className = 'ak-akun-keluar'; k.textContent = 'Keluar';
-    k.addEventListener('click', keluar);
-    m.append(info, akses, k); w.append(b, m);
+    k.addEventListener('click', () => keluar('keluar'));
+    m.append(info, peran, akses, k); w.append(b, m);
     const tutup = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
     b.addEventListener('click', () => { const buka = m.hidden; m.hidden = !buka; b.setAttribute('aria-expanded', buka ? 'true' : 'false'); if (buka) k.focus(); });
     document.addEventListener('click', (e) => { if (!w.contains(e.target)) tutup(); });
@@ -68,10 +57,9 @@
     top.insertBefore(w, tema ? tema.nextSibling : null);
   };
 
-  /* Pengguna tanpa penugasan akses data: Aklap Monitor menampilkan pemberitahuan, bukan data. */
+  /* Pengguna tanpa cakupan data: Aklap Monitor menampilkan pemberitahuan, bukan data. */
   const pemberitahuan = () => {
-    const a = window.AK_AKSES || {};
-    if (a.status !== 'belum') return;
+    if ((window.AK_AKSES || {}).status !== 'belum') return;
     const isi = document.getElementById('ak-isi'), sub = document.getElementById('ak-subnav');
     if (!isi) return;
     const p = document.createElement('p'); p.className = 'mi-card ak-akses-belum'; p.setAttribute('role', 'note'); p.setAttribute('data-modul-saja', 'monitor');
@@ -79,6 +67,6 @@
     isi.insertBefore(p, sub ? sub.nextSibling : isi.firstChild);
   };
 
-  const mulai = () => { siap.then(pasang); pemberitahuan(); };
+  const mulai = () => { pasang(); pemberitahuan(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai); else mulai();
 })();
