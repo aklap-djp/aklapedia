@@ -46,7 +46,7 @@
 
   /* ---------- Halaman ---------- */
   const SEKSI = window.AK.semuaHal;
-  let hal = 'beranda', jangkar = null; /* Halaman awal setelah masuk: Aklap Monitor > Ringkasan. */
+  let hal = 'hal-home', jangkar = null; /* Halaman awal setelah masuk: Beranda (Ruang Kerja). */
   const tentukan = () => {
     const p = dash.params();
     let h = '';
@@ -60,7 +60,7 @@
     else if (p.satker) hal = 'hal-satker';
     else if (p.jenis) hal = 'hal-jenis';
     else if (p.wilayah || p.tab || p.frek) hal = 'beranda';
-    else hal = 'beranda';
+    else hal = 'hal-home';
   };
   tentukan();
   const satkerIni = (p) => (p.satker && window.MI_DATA && window.MI_DATA.rekap || []).find((r) => r.kode_satker === p.satker);

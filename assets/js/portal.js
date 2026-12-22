@@ -7,6 +7,7 @@
   const IKON = {
     dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     buku: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+    lk: '<path d="M14 2H5v20h14V7zM14 2v5h5M8 17v-3m4 3v-7m4 7v-5"/>',
     jurnal: '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3l-5 5-3.9.9.9-3.9z"/>',
     headset: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
     megafon: '<path d="m3 11 18-6v14L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
@@ -54,7 +55,7 @@
   /* ---------- Sidebar ---------- */
   const tautan = (hal, kelas) => { const a = el('a', kelas); a.href = '#hal=' + hal; a.setAttribute('data-ke', hal); return a; };
   const nav = document.getElementById('ak-nav');
-  if (nav) nav.append(...MENU.filter((m) => m.sidebar !== false).map((m) => {
+  if (nav) nav.append(...MENU.map((m) => {
     const li = el('li');
     const a = tautan(m.anak[0].hal, 'ak-menu');
     a.dataset.modul = m.id;
