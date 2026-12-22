@@ -55,11 +55,11 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 | A16 | PASS | cetak: kerangka hilang, buku tampil | 1270 KB |
 | A17 | PASS | tab Library |  |
 | A17 | PASS | saring istilah |  |
-| A19 | PASS | empat halaman kosong yang jujur |  |
+| A19 | PASS | tiga halaman kosong yang jujur |  |
 | A18 | PASS | narahubung: 39 unit, 12 orang, cari satker/kode/nama | [1, 1, 5, 1, 1, 0] |
 | A18 | PASS | setiap satker punya narahubung |  |
 | A24 | PASS | semua rujukan menuju bagian yang ada |  |
-| A18 | FAIL | tombol Hubungi narahubung membawa satker yang dibuka |  |
+| A18 | PASS | tombol Hubungi narahubung membawa satker yang dibuka |  |
 | A18 | PASS | nomor WhatsApp Bagian Keuangan tidak tersisa |  |
 | A19 | PASS | materi tampil bila diisi; draf dan tautan berbahaya tidak |  |
 | J01 | PASS | 21 kasus unik dan pencarian |  |
@@ -71,7 +71,19 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 | J05 | PASS | kembali ke daftar: pencarian dan fokus tetap | (1, 'AJ-09') |
 | J05 | PASS | kasus tak dikenal kembali ke daftar |  |
 | J05 | PASS | 360 px: judul, debit, kredit, peringatan terbaca |  |
-| A20 | PASS | tidak ada geser mendatar di 6 lebar x 15 halaman x 2 tema |  |
+| R01 | PASS | 291 entri terbagi ke tab Regulasi dan Arsip | [240, 51, 0] |
+| R02 | PASS | cari nomor, judul, kata kunci, masalah |  |
+| R02 | PASS | semua tombol masalah umum ada hasilnya |  |
+| R02 | PASS | hasil di arsip ditunjukkan | ['PMK 231/PMK.05/2022', 'PMK 57 Tahun 2023'] |
+| R03 | PASS | saringan kategori, kelompok, gabungan, A.1 | (6, 83) |
+| R04 | PASS | regulasi utama urut prioritas |  |
+| R05 | PASS | halaman menampilkan semua entri tepat sekali | 291 |
+| R06 | PASS | semua field, badge, sumber, relasi = JSON | 175 relasi bisa diklik, 61 belum ada di database |
+| R07 | PASS | klik relasi dan tombol Kembali | ('PMK 41 Tahun 2026', 'PMK 62 Tahun 2023') |
+| R08 | PASS | favorit tersimpan, tampil, dan bisa dihapus | ['PMK 100 Tahun 2025', 'PMK 232/PMK.05/2022'] |
+| R09 | PASS | entri baru cukup dari database; tautan berbahaya ditolak |  |
+| R09 | PASS | id tak dikenal kembali ke daftar |  |
+| A20 | PASS | tidak ada geser mendatar di 6 lebar x 18 halaman x 2 tema |  |
 | A21 | PASS | kontras teks AA (terang + gelap) |  |
 | A20 | PASS | area sentuh ponsel >= 44 px |  |
 | A21 | PASS | tema tersimpan |  |
@@ -94,7 +106,7 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 - Safari, Firefox, dan ponsel fisik. Hanya Chromium yang dipakai.
 - Pembaca layar sungguhan. Yang diperiksa hanya struktur, nama kontrol, fokus, dan keyboard.
 - Pengiriman isian ke Google Sheet asli.
-- Tautan rujukan Aklap Journal belum dibuka satu per satu. Alamatnya sama persis dengan berkas sumber.
+- Tautan rujukan Aklap Journal dan sumber Regulasi belum dibuka satu per satu. Alamatnya sama persis dengan berkas sumber.
 - Kebenaran substansi akuntansi Aklap Journal. Yang diuji hanya kesamaannya dengan berkas sumber.
 - Situs GitHub Pages sesudah tayang. Jalur `/telaah-myintress/` diuji di server lokal.
 - Kontras di dalam Buku Troubleshooting, karena tampilannya tidak diubah.

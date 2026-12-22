@@ -670,6 +670,9 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
 </div>
       </section>
 
+      <!-- ============ REGULASI (isi dari assets/js/regulasi.js) ============ -->
+      <section class="mi-seksi" id="hal-regulasi" data-seksi hidden><div id="reg"></div></section>
+
       <!-- ============ AKLAP JOURNAL (isi dari assets/js/jurnal.js) ============ -->
       <section class="mi-seksi" id="hal-journal" data-seksi hidden><div id="aj"></div></section>
 
@@ -745,6 +748,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
 <script src="assets/js/konten.js"></script>
 <script src="assets/js/portal.js"></script>
 <script src="assets/js/jurnal-data.js"></script>
+<script src="assets/js/regulasi-data.js"></script>
 <script src="assets/js/narahubung.js"></script>
 <script>
 (() => {
@@ -793,7 +797,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
   const jadwal = () => { if (antre) return; antre = true; queueMicrotask(() => { antre = false; gambar(); }); };
   /* Alamat ditulis sekali per perubahan. Pindah halaman, satker, jenis, atau wilayah menambah riwayat (tombol Kembali
      berfungsi); perubahan kecil seperti saringan teks hanya mengganti alamat. */
-  const jejak = () => [P.hal, P.satker, P.jenis, P.wilayah, P.kasus].map((v) => v || '').join('|');
+  const jejak = () => [P.hal, P.satker, P.jenis, P.wilayah, P.kasus, P.reg].map((v) => v || '').join('|');
   let terakhir = jejak(), menulis = false;
   const tulis = () => {
     if (menulis) return;
@@ -1066,10 +1070,10 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
     semua('#satker-takada').forEach((el) => { el.hidden = !p.satker || satker; });
     semua('#jenis-pilih').forEach((el) => { el.hidden = jenis; });
     semua('#rincian-jenis').forEach((el) => { el.hidden = !jenis; });
-    const rinci = hal === 'hal-jenis' && jenis ? p.jenis : hal === 'hal-satker' && satker ? satkerIni(p).nama_satker : hal === 'hal-journal' && window.AK_JURNAL && window.AK_JURNAL.kasus.some((k) => k.id === p.kasus) ? p.kasus : '';
+    const rinci = hal === 'hal-jenis' && jenis ? p.jenis : hal === 'hal-satker' && satker ? satkerIni(p).nama_satker : hal === 'hal-journal' && window.AK_JURNAL && window.AK_JURNAL.kasus.some((k) => k.id === p.kasus) ? p.kasus : hal === 'hal-regulasi' && window.AK_REGULASI ? (window.AK_REGULASI.entri.find((r) => r.id === p.reg) || {}).nomor || '' : '';
     window.AK.kini(hal, rinci);
     const tab = p.tab === 'wilayah' ? 'wilayah' : 'jenis';
-    semua('.ak-tab').forEach((b) => {
+    semua('#ak-analisis .ak-tab').forEach((b) => {
       const on = b.dataset.tab === tab;
       b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
       document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
@@ -1081,6 +1085,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
     hal = h;
     try { dash.setLink(h); } catch (e) { /* tautan tidak tersedia */ }
     terapkan();
+    dash.refresh();
     menu(false);
     if (opsi.bk) { const t = document.getElementById(opsi.bk); if (t) t.scrollIntoView({ block: 'start' }); }
     else if (!opsi.tetap) window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1099,14 +1104,14 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
     /* Menu Cek Telaah / Jenis Telaah yang ditekan lagi kembali ke daftar pilihannya. */
     if (h === 'hal-jenis') dash.setParams({ jenis: null, saring: null });
     if (h === 'hal-satker') dash.setParams({ satker: hal === 'hal-satker' ? null : dash.params().satker, jenis: null, saring: null });
-    if (dash.params().kasus) dash.setParams({ kasus: null });
+    if (dash.params().kasus || dash.params().reg) dash.setParams({ kasus: null, reg: null });
     ke(h, { bk: b.getAttribute('data-bk') });
   });
   semua('.ak-lompat').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const m = document.getElementById('ak-isi'); m.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }));
   semua('#ak-semua-jenis').forEach((b) => b.addEventListener('click', () => { dash.setParams({ jenis: null, frek: null, saring: null }); ke('hal-jenis'); }));
 
   /* Tab analisis di Beranda */
-  const tabs = Array.from(semua('.ak-tab'));
+  const tabs = Array.from(semua('#ak-analisis .ak-tab'));
   tabs.forEach((b, i) => {
     b.addEventListener('click', () => dash.setParams({ tab: b.dataset.tab === 'jenis' ? null : b.dataset.tab }));
     b.addEventListener('keydown', (e) => {
@@ -1766,5 +1771,6 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
 })();
 </script>
 <script src="assets/js/jurnal.js"></script>
+<script src="assets/js/regulasi.js"></script>
 </body>
 </html>

@@ -20,6 +20,8 @@ Jalankan di folder repositori, lalu buka http://localhost:8000. Tombol **Kirim p
 | `assets/js/narahubung.js` | Daftar LO per Kanwil dan unit, beserta pencariannya |
 | `assets/js/jurnal-data.js` | Materi Aklap Journal: 21 kasus, latihan, templat, singkatan, rujukan |
 | `assets/js/jurnal.js` | Pencarian, rincian kasus, dan latihan hitung |
+| `assets/js/regulasi-data.js` | Database regulasi. Cara menambah entri ada di bagian atas berkas |
+| `assets/js/regulasi.js` | Pencarian, saringan, arsip, favorit, dan rincian regulasi |
 | `assets/js/portal.js` | Sidebar, subnavigasi, topbar, halaman modul |
 | `assets/css/tokens.css` | Warna dan ukuran, terang dan gelap |
 | `assets/css/portal.css` | Tampilan kerangka dan komponen, termasuk aturan cetak |
@@ -50,9 +52,13 @@ Hanya `status: 'published'` yang tampil, tetapi seluruh isi berkas bisa dibaca s
 
 Ubah `assets/js/jurnal-data.js`. Satu entri `jurnal` berarti satu pasangan debit dan kredit dengan nilai yang sama. Kasus tanpa jurnal memakai `jurnal: []`. Aturan khusus AJ-03, AJ-08, AJ-09, AJ-13, AJ-16, dan rumus latihan ada di `assets/js/jurnal.js`. Semua kasus berstatus draf edukasi.
 
+## Menambah regulasi
+
+Cukup ubah `assets/js/regulasi-data.js`: salin satu blok di `entri`, isi, lalu perbarui `tanggal_kurasi`. Jumlah, kategori, badge, relasi, dan halaman dihitung sendiri. Aturan pengisian ada di komentar bagian atas berkas.
+
 ## Alamat halaman
 
-Format: `#hal=<id>&satker=<kode>&jenis=<nama>&wilayah=<nama>`. Kasus jurnal: `#hal=hal-journal&kasus=AJ-06`. Tautan lama (`#hal=hal-satker&satker=…`, `#jenis=…`, `#hal-buku`, `#bk-a10`) tetap berfungsi. Jangan mengganti id `beranda`, `hal-satker`, `hal-jenis`, `hal-wilayah`, `hal-istilah`, `hal-buku`, dan `bk-*`.
+Format: `#hal=<id>&satker=<kode>&jenis=<nama>&wilayah=<nama>`. Kasus jurnal: `#hal=hal-journal&kasus=AJ-06`. Regulasi: `#hal=hal-regulasi&reg=pmk-100-tahun-2025`. Tautan lama (`#hal=hal-satker&satker=…`, `#jenis=…`, `#hal-buku`, `#bk-a10`) tetap berfungsi. Jangan mengganti id `beranda`, `hal-satker`, `hal-jenis`, `hal-wilayah`, `hal-istilah`, `hal-buku`, dan `bk-*`.
 
 ## Menguji
 

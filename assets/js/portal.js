@@ -11,6 +11,8 @@
     headset: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
     megafon: '<path d="m3 11 18-6v14L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
     kanan: '<path d="m9 18 6-6-6-6"/>',
+    bintang: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.100L12 17l-5.4 2.9 1-6.100L3.2 9.500l6.1-.9z"/>',
+    keluar: '<path d="M7 17 17 7M8 7h9v9"/>',
     kiri: '<path d="m15 18-6-6 6-6"/>',
     awas: '<path d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.200a2 2 0 0 0 1.7-3L13.7 3.900a2 2 0 0 0-3.4 0z"/><path d="M12 9v5M12 17.200h.01"/>',
     kunci: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -149,6 +151,8 @@
         sub.replaceChildren(...m.anak.map((a) => { const t = tautan(a.hal, 'ak-sub'); t.textContent = a.label; return t; }));
       }
       sub.querySelectorAll('.ak-sub').forEach((t) => { if (t.dataset.ke === hal) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+      const on = sub.querySelector('[aria-current]');
+      if (on) sub.scrollLeft = on.offsetLeft - sub.offsetLeft - (sub.clientWidth - on.offsetWidth) / 2;
     }
     const judul = document.getElementById('ak-judul');
     if (judul) {

@@ -36,7 +36,7 @@ KONTRAS = '''() => { const L = c => { const f = c.map(v => (v /= 255) <= .03928 
   const P = s => { const m = s.match(/[\\d.]+/g).map(Number); return m.length < 4 ? [...m, 1] : m; }; const out = {};
   const w = document.createTreeWalker(document.querySelector('.mi-app'), NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const e = w.currentNode.parentElement; if (!w.currentNode.nodeValue.trim() || !e.checkVisibility({visibilityProperty: true}) || e.closest('svg,.ak-sr,option,.bk,noscript,button:disabled,.ak-lompat')) continue;
-    let b = e, bg = null; while (b) { const c = P(getComputedStyle(b).backgroundColor); if (getComputedStyle(b).backgroundImage.includes('gradient')) { bg = b.matches('.mi-side,.mi-profil-total') ? [53,52,109] : b.matches('.mi-app') ? (b.matches('.mi-gelap') ? [48,32,57] : [223,230,250]) : null; if (bg) break; } if (c[3] === 1) { bg = c; break; } b = b.parentElement; }
+    let b = e, bg = null; while (b) { const c = P(getComputedStyle(b).backgroundColor); if (getComputedStyle(b).backgroundImage.includes('gradient')) { bg = b.matches('.reg-kepala') ? [163,42,94] : b.matches('.mi-side,.mi-profil-total') ? [53,52,109] : b.matches('.mi-app') ? (b.matches('.mi-gelap') ? [48,32,57] : [223,230,250]) : null; if (bg) break; } if (c[3] === 1) { bg = c; break; } b = b.parentElement; }
     if (!bg) continue; const s = getComputedStyle(e), f = P(s.color), a = L(f.slice(0,3).map((v,i) => v*f[3] + bg[i]*(1-f[3]))), z = L(bg.slice(0,3)), r = (Math.max(a,z)+.05)/(Math.min(a,z)+.05);
     const px = parseFloat(s.fontSize), min = px >= 24 || (px >= 18.66 && +s.fontWeight >= 700) ? 3 : 4.5;
     if (r < min) out[(e.className || e.tagName) + ''] = r.toFixed(2); } return out; }'''
@@ -183,9 +183,9 @@ with sync_playwright() as p:
     cek('A17', 'tab Library', g.locator('.ak-sub').all_inner_texts() == ['Buku Troubleshooting', 'Panduan Istilah', 'Regulasi', 'Pedoman', 'Materi Sosialisasi'])
     g.click('.ak-sub >> text=Panduan Istilah'); g.fill('#mi-saring-istilah', 'tdk'); cek('A17', 'saring istilah', g.locator('#daftar-istilah > div:visible').count() >= 1 and g.locator('#daftar-istilah > div').count() == 16)
     ok = []
-    for h in ('regulasi', 'pedoman', 'materi', 'update'):
+    for h in ('pedoman', 'materi', 'update'):
         g.goto(U + '#hal=hal-' + h); g.wait_for_timeout(60); ok.append(g.locator(f'#hal-{h} .ak-kosong').is_visible() and g.locator(f'#hal-{h} .ak-materi').count() == 0)
-    cek('A19', 'empat halaman kosong yang jujur', all(ok))
+    cek('A19', 'tiga halaman kosong yang jujur', all(ok))
     g.goto('about:blank'); g.goto(U + '#hal=hal-care'); g.wait_for_timeout(60); nl = g.locator('.ak-lo-baris').count(); hs = []
     for q in ('garut', '119091', 'thohir', 'papua barat', 'kpddp jambi', 'zzz'): g.fill('#lo-cari', q); hs.append(g.locator('.ak-lo-baris').count())
     semua_ada = g.evaluate("MI_DATA.rekap.filter(r => !AK_LO.daftar.some(o => o.unit.some(u => (u.wilayah || u.nama) === r.wilayah || u.nama === r.nama_satker))).length")
@@ -245,8 +245,61 @@ with sync_playwright() as p:
     g.click('.ak-menu >> text=Aklap Care'); g.wait_for_timeout(60); J('AJ-99'); cek('J05', 'kasus tak dikenal kembali ke daftar', g.locator('.aj-daftar').is_visible())
     x = buka(U + '#hal=hal-journal&kasus=AJ-11', 360, 780); cek('J05', '360 px: judul, debit, kredit, peringatan terbaca', all(x.locator(s).first.is_visible() for s in ('.aj-rinci h1', '.aj-debit td[data-l=Debit]', '.aj-kredit td[data-l=Kredit]', '.aj-perhatian')) and x.evaluate("[...document.querySelectorAll('.aj-kartu *')].every(e => e.getBoundingClientRect().right <= 361)"))
 
+    # ---------- Regulasi
+    G = lambda s='': (g.goto('about:blank'), g.goto(U + '#hal=hal-regulasi' + s), g.wait_for_timeout(150))
+    G(); RD = g.evaluate('AK_REGULASI.entri'); jml = lambda: int(re.search(r'(\d+) dokumen', g.inner_text('#reg-panel .aj-info')).group(1))
+    nom = lambda: g.locator('.reg-butir .reg-nomor').all_inner_texts()
+    q = lambda x: (g.fill('#reg-cari', x), g.wait_for_timeout(30), nom())[2]
+    tabn = [int(x) for x in g.locator('.reg-n').all_inner_texts()]; na = sum(r['kelompok'] == 'Arsip' for r in RD)
+    cek('R01', '291 entri terbagi ke tab Regulasi dan Arsip', len(RD) == 291 and tabn == [291 - na, na, 0], tabn)
+    h = {x: q(x)[:3] for x in ('PMK 62/2023', 'per-08/pb/2023', 'kebijakan akuntansi pemerintah', 'BDDM', 'resiprokal', 'to do list', 'materai zzz')}
+    cek('R02', 'cari nomor, judul, kata kunci, masalah', h['PMK 62/2023'][0] == 'PMK 62 Tahun 2023' and h['per-08/pb/2023'][0] == 'PER-8/PB/2023' and 'PMK 100 Tahun 2025' in h['BDDM'] and 'PMK 100 Tahun 2025' in h['kebijakan akuntansi pemerintah'] and 'PER-8/PB/2023' in h['to do list'] and h['resiprokal'] and not h['materai zzz'], h)
+    nol = [x for x in g.evaluate('AK_REGULASI.akses_cepat') if not q(x)]; cek('R02', 'semua tombol masalah umum ada hasilnya', not nol, nol)
+    q('PMK 231/PMK.05/2022'); g.click('#reg-panel .mi-note .mi-lihat'); g.wait_for_timeout(40); cek('R02', 'hasil di arsip ditunjukkan', nom()[0] == 'PMK 231/PMK.05/2022', nom()[:2]); g.click('#reg-reset'); g.click('#reg-tab-regulasi')
+    beda = []
+    for f, s in (('topik', '#reg-topik'), ('kelompok', '#reg-kelompok')):
+        for v in sorted({r[f] for r in RD if r['kelompok'] != 'Arsip'}): g.select_option(s, v); beda += [v] if jml() != sum(r[f] == v and r['kelompok'] != 'Arsip' for r in RD) else []
+        g.select_option(s, '')
+    g.select_option('#reg-topik', 'BMN dan persediaan'); g.select_option('#reg-kelompok', 'Cek naskah'); n = jml(); g.click('#reg-reset'); g.click('.reg-alat .ak-pil'); a = jml(); g.click('#reg-reset')
+    cek('R03', 'saringan kategori, kelompok, gabungan, A.1', not beda and n == sum(r['topik'] == 'BMN dan persediaan' and r['kelompok'] == 'Cek naskah' for r in RD) and a == sum(bool(r['lk_djp_2025_A1']) and r['kelompok'] != 'Arsip' for r in RD), (n, a))
+    ut = [r['nomor'] for r in sorted((r for r in RD if r['prioritas']), key=lambda r: r['prioritas'])]; g.click('.reg-utama .mi-lihat'); cek('R04', 'regulasi utama urut prioritas', g.locator('.reg-utama b').all_inner_texts() == ut and g.locator('.reg-utama li:visible').count() == 15)
+    lihat = []
+    for t in ('regulasi', 'arsip'):
+        g.click('#reg-tab-' + t)
+        while True:
+            lihat += nom(); b = g.locator('[aria-label="Halaman berikutnya"]')
+            if b.is_disabled(): break
+            b.click()
+    cek('R05', 'halaman menampilkan semua entri tepat sekali', sorted(lihat) == sorted(r['nomor'] for r in RD), len(lihat))
+    X = json.loads(g.evaluate("""async () => { const o = {}; for (const r of AK_REGULASI.entri) { dash.setParams({ reg: r.id }); await new Promise(s => setTimeout(s, 3)); const e = document.querySelector('.reg-rinci');
+      o[r.id] = [e.textContent, [...e.querySelectorAll('.reg-badge')].map(x => x.textContent), e.querySelector('.reg-sumber a')?.getAttribute('href'), [...e.querySelectorAll('.reg-grup .reg-relasi')].map(x => [x.textContent, x.dataset.reg || null])]; } dash.setParams({ reg: null }); return JSON.stringify(o); }"""))
+    ada = {r['nomor']: r['id'] for r in RD}; beda = []; mati = hidup = 0
+    for r in RD:
+        t, bd, url_, rl = X[r['id']]; hrs = set()
+        beda += [(r['nomor'], str(v)[:30]) for v in [r['nomor'], r['judul'], r['topik'], r['kelompok'], r['catatan'], r['mulai_menurut_jdih'], r['jenis_sumber'], r['url'], r['lk_djp_2025_A1'], *r['kata_kunci']] if v and str(v) not in t]
+        if url_ != r['url']: beda.append((r['nomor'], 'url'))
+        for a, l in (('dicabut oleh', 'Dicabut'), ('diganti', 'Diganti'), ('dicabut sebagian', 'Dicabut sebagian'), ('diubah oleh', 'Mengalami perubahan')):
+            if any(x.startswith(a) for x in r['relasi']): hrs.add(l)
+        if r['kelompok'] == 'Khusus periode': hrs.add(r['kelompok'])
+        if r['kelompok'] == 'Cek naskah' or re.search('(cocokkan|konfirmasi) naskah', r['catatan'], re.I): hrs.add('Perlu verifikasi')
+        if r['kelompok'] not in ('Arsip', 'Khusus periode', 'Cek naskah'): hrs.add(r['kelompok'])
+        if set(bd) != hrs: beda.append((r['nomor'], bd))
+        if len(rl) != len(r['relasi']): beda.append((r['nomor'], 'relasi'))
+        for n, i in rl:
+            hidup += bool(i); mati += not i
+            if i != ada.get(n) or not any(x.endswith(' ' + n) for x in r['relasi']): beda.append((r['nomor'], n))
+    cek('R06', 'semua field, badge, sumber, relasi = JSON', not beda, beda[:5] or f'{hidup} relasi bisa diklik, {mati} belum ada di database')
+    G('&reg=pmk-62-tahun-2023'); g.click('.reg-grup a >> text=PMK 41 Tahun 2026'); g.wait_for_timeout(80); a = g.inner_text('.reg-rinci .reg-nomor'); g.go_back(); g.wait_for_timeout(120); b = g.inner_text('.reg-rinci .reg-nomor'); cek('R07', 'klik relasi dan tombol Kembali', (a, b) == ('PMK 41 Tahun 2026', 'PMK 62 Tahun 2023'), (a, b))
+    G('&reg=pmk-29-pmk-06-2010'); a = g.locator('.reg-balik').count() + g.locator('.reg-grup a').count(); G(); g.click('.reg-favorit >> nth=1'); g.click('.reg-favorit >> nth=0'); g.reload(); g.wait_for_timeout(200); g.click('#reg-tab-favorit'); f = nom(); g.click('.reg-favorit >> nth=0'); f2 = nom()
+    cek('R08', 'favorit tersimpan, tampil, dan bisa dihapus', len(f) == 2 and len(f2) == 1 and json.loads(g.evaluate("localStorage.getItem('ak-regulasi-favorit')")).__len__() == 1, f)
+    g.evaluate("localStorage.removeItem('ak-regulasi-favorit')")
+    x = buka(U + '#hal=hal-regulasi', init="Object.defineProperty(window,'AK_REGULASI',{set(v){v.entri.push({id:'uji-1',nomor:'UJI 1 Tahun 2099',judul:'Entri <b>uji</b>',topik:'Kategori baru',kelompok:'Rujukan',relasi:['mengubah PMK 100 Tahun 2025'],jenis_sumber:'Uji',url:'javascript:alert(1)'});this._r=v},get(){return this._r}})")
+    x.fill('#reg-cari', 'uji 1 2099'); a = x.locator('.reg-butir').count() == 1 and x.locator('.reg-butir b').count() == 0 and x.locator('.reg-butir .reg-sumber a').count() == 0 and x.locator('#reg-topik option', has_text='Kategori baru').count() == 1 and x.locator('.reg-butir a.reg-relasi').count() == 1
+    cek('R09', 'entri baru cukup dari database; tautan berbahaya ditolak', a)
+    G('&reg=ngawur'); cek('R09', 'id tak dikenal kembali ke daftar', g.locator('.reg-daftar').is_visible())
+
     luber, kontras, sempit = [], {}, []
-    HALAMAN = ['', '#tab=wilayah', '#hal=hal-satker', f'#hal=hal-satker&satker={k}', '#hal=hal-jenis', '#hal=hal-jenis&jenis=Telaah+Akun', '#hal=hal-wilayah', '#hal=hal-istilah', '#hal=hal-buku', '#hal=hal-care', '#hal=hal-journal', '#hal=hal-journal&kasus=AJ-06', '#hal=hal-journal&kasus=AJ-07', '#hal=hal-journal&kasus=AJ-16', '#hal=hal-update']
+    HALAMAN = ['', '#tab=wilayah', '#hal=hal-satker', f'#hal=hal-satker&satker={k}', '#hal=hal-jenis', '#hal=hal-jenis&jenis=Telaah+Akun', '#hal=hal-wilayah', '#hal=hal-istilah', '#hal=hal-buku', '#hal=hal-care', '#hal=hal-journal', '#hal=hal-journal&kasus=AJ-06', '#hal=hal-journal&kasus=AJ-07', '#hal=hal-journal&kasus=AJ-16', '#hal=hal-regulasi', '#hal=hal-regulasi&reg=uu-7-tahun-2021', '#hal=hal-regulasi&reg=per-9-pb-2026', '#hal=hal-update']
     for w, t in ((360, 780), (390, 844), (768, 1024), (1024, 768), (1440, 900), (1600, 900)):
         for gelap in (False, True):
             x = buka(U, w, t, init="localStorage.setItem('mi-tema','%s')" % ('gelap' if gelap else 'terang'))
@@ -256,10 +309,10 @@ with sync_playwright() as p:
                 if w in (390, 1440):
                     kk = x.evaluate(KONTRAS)
                     if kk: kontras[(w, gelap, h)] = kk
-                if w == 390 and not gelap: sempit += x.evaluate("[...document.querySelectorAll('.mi-app button, .mi-app a, .mi-app select')].filter(e => !e.closest('p,li:not(.aj-daftar li)') && e.checkVisibility({visibilityProperty:true}) && !e.closest('.bk,td,p,.mi-kosong form') && !e.matches('.ak-lompat') && e.getBoundingClientRect().height < 43 && e.getBoundingClientRect().height > 0).map(e => (e.className||e.id)+' '+Math.round(e.getBoundingClientRect().height))")
+                if w == 390 and not gelap: sempit += x.evaluate("[...document.querySelectorAll('.mi-app button, .mi-app a, .mi-app select')].filter(e => !e.closest('p,li:not(.aj-daftar li),.reg-grup') && e.checkVisibility({visibilityProperty:true}) && !e.closest('.bk,td,p,.mi-kosong form') && !e.matches('.ak-lompat') && e.getBoundingClientRect().height < 43 && e.getBoundingClientRect().height > 0).map(e => (e.className||e.id)+' '+Math.round(e.getBoundingClientRect().height))")
                 if A.foto: x.screenshot(path=os.path.join(A.foto, f"{w}-{'gelap' if gelap else 'terang'}-{HALAMAN.index(h):02}.png"))
             x.context.close()
-    cek('A20', 'tidak ada geser mendatar di 6 lebar x 15 halaman x 2 tema', not luber, luber)
+    cek('A20', 'tidak ada geser mendatar di 6 lebar x 18 halaman x 2 tema', not luber, luber)
     cek('A21', 'kontras teks AA (terang + gelap)', not kontras, kontras)
     cek('A20', 'area sentuh ponsel >= 44 px', not sempit, sorted(set(sempit)))
     x = buka(U); x.click('.mi-tema-btn'); x.reload(); x.wait_for_timeout(150); cek('A21', 'tema tersimpan', 'mi-gelap' in x.get_attribute('#mi-akar', 'class'))
