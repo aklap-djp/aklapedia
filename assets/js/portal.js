@@ -10,6 +10,7 @@
     jurnal: '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3l-5 5-3.9.9.9-3.9z"/>',
     headset: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
     megafon: '<path d="m3 11 18-6v14L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    rumah: '<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     kanan: '<path d="m9 18 6-6-6-6"/>',
     bintang: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.100L12 17l-5.4 2.9 1-6.100L3.2 9.500l6.1-.9z"/>',
     keluar: '<path d="M7 17 17 7M8 7h9v9"/>',
@@ -27,7 +28,7 @@
   };
   const el = (tag, kelas, teks) => { const n = document.createElement(tag); if (kelas) n.className = kelas; if (teks != null) n.textContent = teks; return n; };
   const semuaHal = MENU.flatMap((m) => m.anak.map((a) => a.hal));
-  const modulDari = (hal) => MENU.find((m) => m.anak.some((a) => a.hal === hal)) || MENU[0];
+  const modulDari = (hal) => MENU.find((m) => m.anak.some((a) => a.hal === hal)) || MENU.find((m) => m.id === 'monitor');
 
   /* ---------- Posisi data: satu sumber, window.MI_META di index.html ---------- */
   const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -65,19 +66,28 @@
 
   /* ---------- Halaman modul ---------- */
   const urlAman = (u) => typeof u === 'string' && (/^https:\/\//i.test(u) || (/^[\w./-]+(#[\w-]*)?$/.test(u) && !u.startsWith('//')));
-  const terbitan = (k) => (k.item || []).filter((x) => x && x.status === 'published' && x.judul);
+  const halAman = (u) => typeof u === 'string' && /^#hal=[\w-]+(&[\w-]+=[\w%+.-]+)*$/.test(u);
+  const hariIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const berakhir = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x.berakhir || '') && x.berakhir < hariIni();
+  const terbitan = (k) => [
+    ...(k === KONTEN['hal-update'] && t0 && !posisi.contoh ? [{ id: 'posisi-data', judul: `Data telaah per ${posisi.panjang}`, kategori: 'Pemutakhiran Data', terbit: meta.posisi, status: 'published', sumber: 'MyIntress', deskripsi: `Angka di Aklap Monitor memakai data per ${TEKS_POSISI.panjang}.`, tautan: '#hal=beranda' }] : []),
+    ...(k.item || [])].filter((x) => x && x.status === 'published' && x.judul).sort((a, b) => String(b.terbit || '').localeCompare(String(a.terbit || '')));
 
+  const tautanKabar = (x, tag = 'span') => {
+    const luar = urlAman(x.url), dalam = !luar && halAman(x.tautan), n = el(luar || dalam ? 'a' : tag, '', x.judul);
+    if (luar) { n.href = x.url; if (/^https:/i.test(x.url)) { n.target = '_blank'; n.rel = 'noopener noreferrer'; } } else if (dalam) n.href = x.tautan;
+    return n;
+  };
   const kartu = (x) => {
-    const n = el(urlAman(x.url) ? 'a' : 'div', 'ak-materi');
-    if (n.tagName === 'A') { n.href = x.url; if (/^https:/i.test(x.url)) { n.target = '_blank'; n.rel = 'noopener noreferrer'; } }
-    const atas = el('div', 'ak-materi-atas');
+    const n = el('div', 'ak-materi'), atas = el('div', 'ak-materi-atas'), w = tglPanjang(x.terbit), h = el('h3');
+    if (x.penting) atas.append(el('span', 'reg-badge reg-merah', 'Penting'));
     if (x.kategori) atas.append(el('span', 'ak-label', x.kategori));
-    const w = tglPanjang(x.terbit);
     if (w) atas.append(el('span', 'ak-materi-tgl', w));
     if (atas.childNodes.length) n.append(atas);
-    n.append(el('h3', '', x.judul));
+    h.append(tautanKabar(x)); n.append(h);
     if (x.deskripsi) n.append(el('p', '', x.deskripsi));
-    if (x.sumber) n.append(el('p', 'ak-materi-sumber', 'Sumber: ' + x.sumber));
+    const kaki = [x.periode && 'Periode: ' + x.periode, x.berakhir && (berakhir(x) ? 'Berakhir ' : 'Sampai ') + tglPanjang(x.berakhir), x.sumber && 'Sumber: ' + x.sumber].filter(Boolean);
+    if (kaki.length) n.append(el('p', 'ak-materi-sumber', kaki.join(' · ')));
     return n;
   };
 
@@ -95,7 +105,7 @@
     const kepala = el('div', 'mi-head'), teks = el('div', 'mi-head-teks');
     teks.append(el('h1', 'mi-h1', k.judul), el('p', 'mi-lead', k.ket));
     kepala.append(teks); s.append(kepala);
-    const item = terbitan(k).sort((a, b) => String(b.terbit || '').localeCompare(String(a.terbit || '')));
+    const semuaItem = terbitan(k), item = semuaItem.filter((x) => !berakhir(x)), arsip = semuaItem.filter(berakhir);
     const panel = el('div', 'mi-card ak-panel');
     const isi = el('div', 'ak-modul-isi'); isi.setAttribute('aria-live', 'polite');
     let kategori = '', q = '';
@@ -120,16 +130,9 @@
     if (alat.childNodes.length) panel.append(alat);
     panel.append(isi); s.append(panel);
     gambar();
-    if ((k.rujukan || []).length) {
-      const r = el('div', 'ak-rujukan'); r.append(el('h2', '', 'Yang sudah bisa dibuka'));
-      const g = el('div', 'ak-grid');
-      g.append(...k.rujukan.map((x) => {
-        const a = tautan(x.hal, 'ak-rujuk'); if (x.bk) { a.href = '#' + x.bk; a.setAttribute('data-bk', x.bk); }
-        const t = el('span', 'ak-rujuk-teks'); t.append(el('b', '', x.label), el('span', '', x.ket || ''));
-        a.append(t, svg('kanan'));
-        return a;
-      }));
-      r.append(g); s.append(r);
+    if (arsip.length) {
+      const d = el('details', 'mi-card aj-lipat ak-arsip'), g = el('div', 'ak-grid'), sm = el('summary', '', `Arsip (${arsip.length})`); sm.append(svg('kanan'));
+      g.append(...arsip.map(kartu)); d.append(sm, g); s.append(d);
     }
     return s;
   };
@@ -166,5 +169,14 @@
     document.querySelectorAll('[data-modul-kecuali]').forEach((n) => { n.hidden = n.getAttribute('data-modul-kecuali') === m.id; });
   };
 
-  window.AK = { semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini };
+  /* ---------- Satker saya: hanya kode satker, hanya di peramban ini. Ini bukan autentikasi. ---------- */
+  const KUNCI_SATKER = 'ak-satker-saya';
+  const satkerSaya = {
+    baca: () => { try { return localStorage.getItem(KUNCI_SATKER) || ''; } catch (e) { return ''; } },
+    simpan: (k) => { try { localStorage.setItem(KUNCI_SATKER, k); return true; } catch (e) { return false; } },
+    hapus: () => { try { localStorage.removeItem(KUNCI_SATKER); } catch (e) { /* penyimpanan tidak tersedia */ } }
+  };
+  const kabarTerbaru = (n) => terbitan(KONTEN['hal-update'] || {}).filter((x) => !berakhir(x)).slice(0, n);
+
+  window.AK = { satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini };
 })();

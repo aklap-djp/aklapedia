@@ -1,0 +1,5 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #F6F5FB; }
+[hidden] { display: none !important; }
+.dash-skeleton { color: #7A81A2; }
+.dash-select { font: inherit; font-size: 13px; border: 1px solid #E2E5EF; border-radius: 8px; padding: 6px 10px; }
