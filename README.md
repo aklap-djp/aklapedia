@@ -1,6 +1,6 @@
 # Aklapedia
 
-Portal pengetahuan dan monitoring Akuntansi dan Pelaporan Keuangan DJP, dengan delapan menu: Aklap Monitor, Aklap Library, Aklap Insight, Aklap Journal, Aklap Calendar, Aklap Care, Aklap Academy, dan Aklap Update.
+Portal pengetahuan dan monitoring Akuntansi dan Pelaporan Keuangan DJP, dengan lima modul: Aklap Monitor, Aklap Library, Aklap Journal, Aklap Care, dan Aklap Update. Aklap Insight, Calendar, dan Academy dari brief v2 tidak dipakai (keputusan pemilik, 22 Des 2026).
 
 Mulai versi 2 (branch `feat/aklapedia-auth`), Aklapedia adalah portal internal: hanya pegawai dengan email `@pajak.go.id` yang sudah memverifikasi emailnya dan membuat password yang bisa masuk. Halaman, data, dan API dilayani oleh server (`server/`) setelah sesi diperiksa. **GitHub Pages tidak bisa menjalankan versi ini**: situs statis tidak dapat memeriksa login. Lihat [docs/BACKEND.md](docs/BACKEND.md).
 
@@ -26,8 +26,8 @@ Buka http://localhost:8080/telaah-myintress/, daftar dengan alamat `@pajak.go.id
 | `server/tools/` | Pembuat data sintetis dan pengimpor data asli ke folder privat |
 | `server/test/` | Uji otomatis (`npm test`) |
 | `data/sintetis/` | Data rekaan untuk pengembangan. Data asli tidak pernah di repositori. |
-| `assets/js/menu.js` | Delapan menu dan halaman di dalamnya (satu-satunya sumber menu) |
-| `assets/js/konten.js` | Isi Aklap Update, Insight, Calendar, Academy |
+| `assets/js/menu.js` | Lima modul dan halaman di dalamnya (satu-satunya sumber menu) |
+| `assets/js/konten.js` | Isi Aklap Update |
 | `assets/js/akun.js` | Menu akun (email dan Keluar), pemeriksaan sesi, fetch ber-CSRF |
 | `assets/js/dash.js`, `jenis-telaah.js`, `dashboard.js`, `periode.js` | Mesin hitung `dash`, periodisasi jenis, tampilan Monitor, isian, ekspor Excel |
 | `assets/js/cek-telaah.js`, `monitoring-lo.js`, `beranda.js` | Cek Telaah, Monitoring LO, Beranda |
@@ -47,7 +47,7 @@ Tambahkan ke `item` di `assets/js/konten.js`, misalnya untuk Aklap Update:
 { id: 'reg-001', judul: 'Judul', kategori: 'Pengumuman', deskripsi: 'Ringkasan', terbit: '2026-01-31', sumber: 'Nama instansi', status: 'published' }
 ```
 
-Aklap Insight, Calendar, dan Academy sengaja kosong sampai ada materi resmi. Jangan mengisinya dengan contoh rekaan. Berkas di `assets/` hanya dilayani setelah login, tetapi repositori ini publik, jadi jangan menaruh materi rahasia di sana.
+Jangan mengisi modul dengan contoh rekaan. Berkas di `assets/` hanya dilayani setelah login, tetapi repositori ini publik, jadi jangan menaruh materi rahasia di sana.
 
 Regulasi: ubah `assets/js/regulasi-data.js` (aturan di bagian atas berkas). Jurnal: `assets/js/jurnal-data.js`. Kamus: `assets/js/kamus-data.js`.
 
@@ -57,7 +57,7 @@ Data ada di folder data server, bukan di repositori. Lihat [docs/MIGRASI-DATA.md
 
 ## Alamat halaman
 
-Format: `#hal=<id>&satker=<kode>&jenis=<nama>&wilayah=<nama>`. Kasus jurnal: `#hal=hal-journal&kasus=AJ-06`. Regulasi: `#hal=hal-regulasi&reg=pmk-100-tahun-2025`. Tautan lama (`#hal=hal-satker&satker=…`, `#jenis=…`, `#hal-buku`, `#bk-a10`, `#hal=hal-wilayah`) tetap berfungsi, termasuk bila dibuka sebelum login: setelah masuk, pengguna dibawa ke alamat itu. Modul baru: `#hal=hal-insight`, `#hal=hal-calendar`, `#hal=hal-academy`.
+Format: `#hal=<id>&satker=<kode>&jenis=<nama>&wilayah=<nama>`. Kasus jurnal: `#hal=hal-journal&kasus=AJ-06`. Regulasi: `#hal=hal-regulasi&reg=pmk-100-tahun-2025`. Tautan lama (`#hal=hal-satker&satker=…`, `#jenis=…`, `#hal-buku`, `#bk-a10`, `#hal=hal-wilayah`) tetap berfungsi, termasuk bila dibuka sebelum login: setelah masuk, pengguna dibawa ke alamat itu.
 
 ## Menguji
 

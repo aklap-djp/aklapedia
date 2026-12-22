@@ -14,12 +14,5 @@ window.AK_KONTEN = {
       deskripsi: 'Penyebab, langkah penyelesaian, dan rujukan untuk permasalahan akuntansi satker. Berstatus draf dan masih perlu validasi.', tautan: '#hal=hal-buku' },
     { id: 'pmk-87-2026', judul: 'PMK 87 Tahun 2026 berlaku sejak 11 Desember 2026', kategori: 'Regulasi Terbaru', terbit: '2026-12-11', periode: 'Akhir TA 2026', status: 'published', sumber: 'JDIH Kementerian Keuangan',
       deskripsi: 'Mekanisme pelaksanaan anggaran atas pekerjaan yang belum diselesaikan pada akhir tahun anggaran. Mencabut PMK 84 Tahun 2025 beserta perubahannya.', tautan: '#hal=hal-regulasi&reg=pmk-87-tahun-2026' }
-  ] },
-  /* Tiga modul di bawah belum memiliki materi resmi. Halamannya utuh dengan keadaan kosong yang jujur; jangan diisi contoh rekaan. */
-  'hal-insight': { judul: 'Aklap Insight', ket: 'Artikel dan pembahasan kasus akuntansi.', kategori: [], item: [],
-    kosong: 'Artikel dan pembahasan kasus akan ditampilkan setelah materinya disusun dan disetujui Subbagian Akuntansi dan Pelaporan.' },
-  'hal-calendar': { judul: 'Aklap Calendar', ket: 'Jadwal dan tenggat pelaporan.', kategori: [], item: [],
-    kosong: 'Jadwal dan tenggat hanya ditampilkan dari sumber resmi yang sudah diverifikasi. Untuk sementara, ikuti surat dan pengumuman resmi.' },
-  'hal-academy': { judul: 'Aklap Academy', ket: 'Video tutorial dan pembelajaran.', kategori: [], item: [],
-    kosong: 'Video tutorial dan materi pembelajaran akan ditampilkan setelah materinya tersedia dan diizinkan untuk dibagikan.' }
+  ] }
 };

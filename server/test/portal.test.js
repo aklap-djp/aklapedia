@@ -44,12 +44,12 @@ async function buka(j, hash = '') {
 const terlihat = (d) => [...d.querySelectorAll('section[data-seksi]')].filter((s) => !s.hidden).map((s) => s.id);
 const ke = async (w, hash) => { w.location.hash = hash; await new Promise((r) => setTimeout(r, 120)); };
 
-test('L23 nasional: delapan menu, Monitor sebagai halaman awal, angka dari data, semua halaman tampil tanpa galat', async () => {
+test('L23 nasional: lima menu, Monitor sebagai halaman awal, angka dari data, semua halaman tampil tanpa galat', async () => {
   const e = 'nasional.satu@pajak.go.id'; await T.daftar(e); T.beri(e, 'nasional');
   const { j } = await T.masuk(e);
   const { w, d, galat } = await buka(j);
   const menu = [...d.querySelectorAll('#ak-nav .ak-menu-label')].map((x) => x.textContent);
-  assert.deepEqual(menu, ['Aklap Monitor', 'Aklap Library', 'Aklap Insight', 'Aklap Journal', 'Aklap Calendar', 'Aklap Care', 'Aklap Academy', 'Aklap Update']);
+  assert.deepEqual(menu, ['Aklap Monitor', 'Aklap Library', 'Aklap Journal', 'Aklap Care', 'Aklap Update']);
   assert.deepEqual(terlihat(d), ['beranda'], 'halaman awal setelah masuk');
   const fx = JSON.parse(fs.readFileSync(path.join(T.cfg.dataDir, 'mi-data.json'), 'utf8'));
   assert.equal(w.MI_DATA.rekap.length, fx.data.rekap.length); assert.equal(w.MI_DATA.rincian.length, fx.data.rincian.length);
@@ -64,7 +64,7 @@ test('L23 nasional: delapan menu, Monitor sebagai halaman awal, angka dari data,
     assert.deepEqual(terlihat(d), [h], h);
     assert.ok(d.getElementById(h).textContent.trim().length > 40, h + ' kosong');
   }
-  for (const h of ['hal-insight', 'hal-calendar', 'hal-academy']) { await ke(w, '#hal=' + h); assert.match(d.getElementById(h).textContent, /Materi belum tersedia/); }
+  for (const h of ['hal-insight', 'hal-calendar', 'hal-academy']) assert.equal(d.getElementById(h), null, h + ' sudah dihapus');
   await ke(w, '#hal=hal-satker&satker=' + fx.data.rekap[5].kode_satker);
   assert.match(d.getElementById('hal-satker').textContent, new RegExp(fx.data.rekap[5].nama_satker));
   await ke(w, '#bk-a10'); await new Promise((r) => setTimeout(r, 100));

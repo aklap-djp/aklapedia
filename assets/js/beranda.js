@@ -1,8 +1,8 @@
-/* Homepage Aklapedia: pintu ke delapan modul, satker saya, dan kabar terbaru. Angka dashboard sengaja tidak diulang di sini. */
+/* Homepage Aklapedia: pintu ke lima modul, satker saya, dan kabar terbaru. Angka dashboard sengaja tidak diulang di sini. */
 (() => {
   const akar = document.getElementById('depan'); if (!akar) return;
   const { el, svg, satkerSaya, teksPosisi } = window.AK;
-  const KET = { monitor: 'Cek Outstanding Issue dan status rekonsiliasi satker', library: 'Kamus Troubleshooting, istilah, dan regulasi', insight: 'Artikel dan pembahasan kasus (dalam pengembangan)', journal: 'Jurnal manual per akun dan penelusuran', calendar: 'Jadwal dan tenggat pelaporan (dalam pengembangan)', care: 'Konsultasi dengan LO pendamping satker', academy: 'Video tutorial dan pembelajaran (dalam pengembangan)', update: 'Pengumuman dan pemutakhiran terbaru' };
+  const KET = { monitor: 'Cek Outstanding Issue dan status rekonsiliasi satker', library: 'Kamus Troubleshooting, istilah, dan regulasi', journal: 'Jurnal manual per akun dan penelusuran', care: 'Konsultasi dengan LO pendamping satker', update: 'Pengumuman dan pemutakhiran terbaru' };
   const hero = el('header', 'reg-kepala depan-hero'), t = el('div'), g = el('img'); g.src = document.querySelector('.ak-logo-ikon').getAttribute('src'); g.alt = ''; g.width = 192; g.height = 192;
   const moto = el('p', 'depan-moto', 'Monitor. Learn. Resolve.'), sub = el('p', 'depan-sub', 'Your Accounting & Reporting Hub'); moto.lang = sub.lang = 'en';
   t.append(el('h1', 'mi-h1', 'Aklapedia'), sub, moto); hero.append(t, g);
