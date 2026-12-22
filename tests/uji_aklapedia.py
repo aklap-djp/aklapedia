@@ -186,15 +186,17 @@ with sync_playwright() as p:
     for h in ('regulasi', 'pedoman', 'materi', 'update'):
         g.goto(U + '#hal=hal-' + h); g.wait_for_timeout(60); ok.append(g.locator(f'#hal-{h} .ak-kosong').is_visible() and g.locator(f'#hal-{h} .ak-materi').count() == 0)
     cek('A19', 'empat halaman kosong yang jujur', all(ok))
-    g.goto(U + '#hal=hal-lo'); g.wait_for_timeout(60); nl = g.locator('.ak-lo-baris').count(); hs = []
+    g.goto('about:blank'); g.goto(U + '#hal=hal-care'); g.wait_for_timeout(60); nl = g.locator('.ak-lo-baris').count(); hs = []
     for q in ('garut', '119091', 'thohir', 'papua barat', 'kpddp jambi', 'zzz'): g.fill('#lo-cari', q); hs.append(g.locator('.ak-lo-baris').count())
     semua_ada = g.evaluate("MI_DATA.rekap.filter(r => !AK_LO.daftar.some(o => o.unit.some(u => (u.wilayah || u.nama) === r.wilayah || u.nama === r.nama_satker))).length")
     g.fill('#lo-cari', 'garut'); wa = g.get_attribute('.ak-lo-wa', 'href'); g.fill('#lo-cari', ''); g.click('#lo-tampilan >> text=Per narahubung')
     cek('A18', 'narahubung: 39 unit, 12 orang, cari satker/kode/nama', nl == 39 and hs == [1, 1, 5, 1, 1, 0] and g.locator('.ak-lo-kartu').count() == 12 and 'Garut' in wa, hs)
     cek('A18', 'setiap satker punya narahubung', semua_ada == 0)
     rj = g.evaluate("Object.values(AK_KONTEN).flatMap(k => k.rujukan || []).filter(r => !AK.semuaHal.includes(r.hal) || (r.bk && !document.getElementById(r.bk))).length"); cek('A24', 'semua rujukan menuju bagian yang ada', rj == 0)
-    g.goto(U + f'#hal=hal-satker&satker={k}'); g.wait_for_timeout(60); g.goto(U + f'#hal=hal-care&satker={k}'); g.wait_for_timeout(60); h = g.get_attribute('#hal-care .mi-tanya', 'href')
-    cek('A18', 'WhatsApp Care (tanpa dikirim)', h.startswith('https://wa.me/6281779164914?text=') and k in h)
+    g.goto('about:blank'); g.goto(U + '#hal=hal-satker&satker=119091'); g.wait_for_timeout(80); g.click('.mi-fab-wrap .mi-tanya'); g.wait_for_timeout(80)
+    cek('A18', 'tombol Hubungi narahubung membawa satker yang dibuka', hal(g) == 'hal-care' and g.locator('.ak-lo-baris').count() == 1 and 'Kantor Pusat DJP' in g.inner_text('#lo-isi') and 'Nomor belum tersedia' in g.inner_text('#lo-isi'))
+    skrip = [open(os.path.join(REPO, 'assets/js', f), encoding='utf-8').read() for f in os.listdir(os.path.join(REPO, 'assets/js'))]
+    cek('A18', 'nomor WhatsApp Bagian Keuangan tidak tersisa', not any('81779164914' in re.sub(r'[^0-9]', '', re.sub(r'window\.MI_DATA = .*', '', x)) for x in [src, *skrip]))
     x = buka(U + '#hal=hal-update', init="Object.defineProperty(window,'AK_KONTEN',{set(v){v['hal-update'].item=[{judul:'<b>Uji</b>',kategori:'Pengumuman',terbit:'2026-01-02',url:'javascript:alert(1)',status:'published'},{judul:'Draf',status:'draft'}];this._k=v},get(){return this._k}})")
     cek('A19', 'materi tampil bila diisi; draf dan tautan berbahaya tidak', x.locator('.ak-materi').count() == 1 and x.locator('a.ak-materi').count() == 0 and x.locator('.ak-materi b').count() == 0)
 
@@ -244,7 +246,7 @@ with sync_playwright() as p:
     x = buka(U + '#hal=hal-journal&kasus=AJ-11', 360, 780); cek('J05', '360 px: judul, debit, kredit, peringatan terbaca', all(x.locator(s).first.is_visible() for s in ('.aj-rinci h1', '.aj-debit td[data-l=Debit]', '.aj-kredit td[data-l=Kredit]', '.aj-perhatian')) and x.evaluate("[...document.querySelectorAll('.aj-kartu *')].every(e => e.getBoundingClientRect().right <= 361)"))
 
     luber, kontras, sempit = [], {}, []
-    HALAMAN = ['', '#tab=wilayah', '#hal=hal-satker', f'#hal=hal-satker&satker={k}', '#hal=hal-jenis', '#hal=hal-jenis&jenis=Telaah+Akun', '#hal=hal-wilayah', '#hal=hal-istilah', '#hal=hal-buku', '#hal=hal-care', '#hal=hal-lo', '#hal=hal-journal', '#hal=hal-journal&kasus=AJ-06', '#hal=hal-journal&kasus=AJ-07', '#hal=hal-journal&kasus=AJ-16', '#hal=hal-update']
+    HALAMAN = ['', '#tab=wilayah', '#hal=hal-satker', f'#hal=hal-satker&satker={k}', '#hal=hal-jenis', '#hal=hal-jenis&jenis=Telaah+Akun', '#hal=hal-wilayah', '#hal=hal-istilah', '#hal=hal-buku', '#hal=hal-care', '#hal=hal-journal', '#hal=hal-journal&kasus=AJ-06', '#hal=hal-journal&kasus=AJ-07', '#hal=hal-journal&kasus=AJ-16', '#hal=hal-update']
     for w, t in ((360, 780), (390, 844), (768, 1024), (1024, 768), (1440, 900), (1600, 900)):
         for gelap in (False, True):
             x = buka(U, w, t, init="localStorage.setItem('mi-tema','%s')" % ('gelap' if gelap else 'terang'))
@@ -257,7 +259,7 @@ with sync_playwright() as p:
                 if w == 390 and not gelap: sempit += x.evaluate("[...document.querySelectorAll('.mi-app button, .mi-app a, .mi-app select')].filter(e => !e.closest('p,li:not(.aj-daftar li)') && e.checkVisibility({visibilityProperty:true}) && !e.closest('.bk,td,p,.mi-kosong form') && !e.matches('.ak-lompat') && e.getBoundingClientRect().height < 43 && e.getBoundingClientRect().height > 0).map(e => (e.className||e.id)+' '+Math.round(e.getBoundingClientRect().height))")
                 if A.foto: x.screenshot(path=os.path.join(A.foto, f"{w}-{'gelap' if gelap else 'terang'}-{HALAMAN.index(h):02}.png"))
             x.context.close()
-    cek('A20', 'tidak ada geser mendatar di 6 lebar x 16 halaman x 2 tema', not luber, luber)
+    cek('A20', 'tidak ada geser mendatar di 6 lebar x 15 halaman x 2 tema', not luber, luber)
     cek('A21', 'kontras teks AA (terang + gelap)', not kontras, kontras)
     cek('A20', 'area sentuh ponsel >= 44 px', not sempit, sorted(set(sempit)))
     x = buka(U); x.click('.mi-tema-btn'); x.reload(); x.wait_for_timeout(150); cek('A21', 'tema tersimpan', 'mi-gelap' in x.get_attribute('#mi-akar', 'class'))

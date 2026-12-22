@@ -163,9 +163,8 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
 .mi-istilah dd { margin: 6px 0 0; color: var(--mi-muted); font-size: 13.5px; line-height: 1.55; }
 .mi-frek { font-size: 11px; font-weight: 650; padding: 1px 8px; border-radius: 999px; background: var(--mi-surface-2); border: 1px solid var(--mi-border); color: var(--mi-muted); }
 
-/* Tombol WhatsApp mengambang */
+/* Tombol ke Narahubung di bawah halaman */
 .mi-fab-wrap { display: flex; justify-content: center; padding: 4px 24px 28px; }
-.mi-tanya-wadah { display: contents; }
 .mi-tanya { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; background: var(--mi-navy); color: #fff; font-weight: 650; font-size: 13px; text-decoration: none; padding: 9px 16px 9px 9px; border-radius: 999px; border: 1px solid rgba(244,190,22,.6); white-space: nowrap; }
 .mi-tanya:hover { background: #2B3878; }
 .mi-tanya-ikon { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--mi-gold); color: var(--mi-navy-9); }
@@ -224,7 +223,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
 
     <main class="mi-main" id="ak-isi" tabindex="-1">
       <noscript><p class="mi-card">Aklapedia memerlukan JavaScript untuk menampilkan data.</p></noscript>
-      <p class="mi-card ak-galat" id="ak-galat" role="alert" hidden>Data telaah gagal dimuat. Muat ulang halaman ini. Jika masih gagal, hubungi Bagian Keuangan lewat Aklap Care.</p>
+      <p class="mi-card ak-galat" id="ak-galat" role="alert" hidden>Data telaah gagal dimuat. Muat ulang halaman ini. Jika masih gagal, hubungi narahubung di Aklap Care.</p>
       <nav class="ak-subnav" id="ak-subnav" aria-label="Halaman di modul ini"></nav>
 
       <!-- ============ BERANDA (Aklap Monitor) ============ -->
@@ -671,29 +670,11 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
 </div>
       </section>
 
-      <!-- ============ AKLAP CARE ============ -->
-      <section class="mi-seksi" id="hal-care" data-seksi hidden>
-        <div class="mi-head"><div class="mi-head-teks"><h1 class="mi-h1">Konsultasi</h1><p class="mi-lead">Tanyakan hasil telaah MyIntress atau kendala SAKTI ke Bagian Keuangan.</p></div></div>
-        <div class="mi-card ak-wa">
-          <div class="ak-wa-ikon"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></div>
-          <div class="ak-wa-teks"><h2>WhatsApp Bagian Keuangan</h2><p>0817-7916-4914. Sebutkan kode dan nama satker. Jika Anda baru membuka satu satker di Cek Telaah, identitas satkernya sudah terisi di pesan.</p></div>
-          <span data-draw="tanya-wa"></span>
-        </div>
-        <div class="ak-rujukan"><h2>Mungkin jawabannya sudah ada</h2>
-          <div class="ak-grid">
-            <a class="ak-rujuk" href="#hal=hal-lo" data-ke="hal-lo"><span class="ak-rujuk-teks"><b>Narahubung satker</b><span>LO pendamping tiap Kanwil dan unit</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
-            <a class="ak-rujuk" href="#bk-indeks" data-ke="hal-buku" data-bk="bk-indeks"><span class="ak-rujuk-teks"><b>Indeks kasus SAKTI</b><span>Kasus A1–B17 dan tindak lanjutnya</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
-            <a class="ak-rujuk" href="#hal=hal-istilah" data-ke="hal-istilah"><span class="ak-rujuk-teks"><b>Panduan Istilah</b><span>Arti tiap jenis telaah dan yang perlu dilakukan</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
-            <a class="ak-rujuk" href="#hal=hal-satker" data-ke="hal-satker"><span class="ak-rujuk-teks"><b>Cek Telaah</b><span>To do list dan status rekonsiliasi satker Anda</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
-          </div>
-        </div>
-      </section>
-
       <!-- ============ AKLAP JOURNAL (isi dari assets/js/jurnal.js) ============ -->
       <section class="mi-seksi" id="hal-journal" data-seksi hidden><div id="aj"></div></section>
 
-      <!-- ============ NARAHUBUNG ============ -->
-      <section class="mi-seksi" id="hal-lo" data-seksi hidden>
+      <!-- ============ AKLAP CARE: NARAHUBUNG ============ -->
+      <section class="mi-seksi" id="hal-care" data-seksi hidden>
         <div class="mi-head"><div class="mi-head-teks"><h1 class="mi-h1">Narahubung</h1><p class="mi-lead">Liaison officer (LO) pendamping tiap Kanwil dan unit, per 7 Oktober 2026. Cari satker Anda untuk melihat siapa yang bisa dihubungi.</p></div></div>
         <div class="mi-card ak-panel">
           <div class="ak-lo-alat">
@@ -703,6 +684,13 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
           </div>
           <p class="mi-note" id="lo-info" role="status"></p>
           <ul id="lo-isi" class="ak-lo-daftar"></ul>
+        </div>
+        <div class="ak-rujukan"><h2>Mungkin jawabannya sudah ada</h2>
+          <div class="ak-grid">
+            <a class="ak-rujuk" href="#bk-indeks" data-ke="hal-buku" data-bk="bk-indeks"><span class="ak-rujuk-teks"><b>Indeks kasus SAKTI</b><span>Kasus A1–B17 dan tindak lanjutnya</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+            <a class="ak-rujuk" href="#hal=hal-istilah" data-ke="hal-istilah"><span class="ak-rujuk-teks"><b>Panduan Istilah</b><span>Arti tiap jenis telaah dan yang perlu dilakukan</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+            <a class="ak-rujuk" href="#hal=hal-satker" data-ke="hal-satker"><span class="ak-rujuk-teks"><b>Cek Telaah</b><span>To do list dan status rekonsiliasi satker Anda</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+          </div>
         </div>
       </section>
 
@@ -742,7 +730,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
     </dialog>
 
     <div class="mi-fab-wrap" data-modul-kecuali="care">
-      <span class="mi-tanya-wadah" data-draw="tanya-wa"></span>
+      <a class="mi-tanya" href="#hal=hal-care" data-ke="hal-care"><span class="mi-tanya-ikon" aria-hidden="true">?</span>Hubungi narahubung</a>
     </div>
   </div>
 
@@ -1445,7 +1433,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
         hasil = null;
       }
       kirim.disabled = false;
-      if (!hasil) return salah('Gagal mengirim. Periksa koneksi internet, lalu coba lagi, atau gunakan WhatsApp.');
+      if (!hasil) return salah('Gagal mengirim. Periksa koneksi internet, lalu coba lagi, atau hubungi narahubung di Aklap Care.');
       if (!hasil.ok) return salah(hasil.pesan || 'Kiriman ditolak. Periksa isian Anda.');
       try {
         localStorage.setItem(kunciKirim(r), new Date().toISOString());
@@ -1458,24 +1446,6 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
     });
   })();
 
-  const WA = '6281779164914';
-  dash.draw('tanya-wa', (wadah) => {
-    const d = dash.data('satker-pilih');
-    const s = d.status === 'ok' && d.data.length ? d.data[0] : null;
-    const isiWa = [
-      `Pertanyaan tentang Telaah MyIntress DJP (data ${window.AK.posisi.panjang})`,
-      s ? `Satker: ${s.kode_satker} ${s.nama_satker}` : '',
-      'Pertanyaan: '
-    ].filter(Boolean).join('\n');
-    const a = document.createElement('a');
-    a.className = 'mi-tanya';
-    a.href = `https://wa.me/${WA}?text=${encodeURIComponent(isiWa)}`;
-    a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.title = 'Tanya langsung lewat WhatsApp ke 0817-7916-4914';
-    const ik = document.createElement('span'); ik.className = 'mi-tanya-ikon'; ik.setAttribute('aria-hidden', 'true'); ik.textContent = '?';
-    a.append(ik, document.createTextNode('Tanya via WhatsApp'));
-    wadah.replaceChildren(a);
-  });
   // Unduh Excel: buku kerja .xlsx sederhana dibuat di browser, tanpa pustaka luar.
   const xlsxBuat = (sheets) => {
     const enc = new TextEncoder();

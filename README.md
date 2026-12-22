@@ -31,7 +31,7 @@ Jalankan di folder repositori, lalu buka http://localhost:8000. Tombol **Kirim p
 ## Memperbarui data telaah
 
 1. Di `index.html`, ganti baris `window.MI_DATA = {...}`. Struktur `rekap` dan `rincian`, nama kolom 16 jenis, dan format `id` harus tetap.
-2. Ganti `window.MI_META` tepat di atasnya: `posisi` (YYYY-MM-DD), `jam`, dan `contoh` (`true` hanya untuk data contoh). Semua tanggal di halaman, Excel, WhatsApp, dan isian mengikuti baris ini.
+2. Ganti `window.MI_META` tepat di atasnya: `posisi` (YYYY-MM-DD), `jam`, dan `contoh` (`true` hanya untuk data contoh). Semua tanggal di halaman, Excel, dan isian mengikuti baris ini.
 3. Periksa bahwa uraian tidak memuat data pribadi sebelum mengunggah.
 
 Jumlah di `rekap` dan banyaknya baris `rincian` memang bisa berbeda. Jangan disamakan paksa.

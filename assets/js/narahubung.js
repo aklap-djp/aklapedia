@@ -71,7 +71,6 @@ window.AK_LO = { per: '2026-10-07', daftar: [
   const wadah = document.getElementById('lo-isi'), inp = document.getElementById('lo-cari'), info = document.getElementById('lo-info'), pils = document.getElementById('lo-tampilan');
   if (!wadah) return;
   const { el, svg } = window.AK, LO = window.AK_LO.daftar;
-  const UMUM = '6281779164914';
   const rapi = (hp) => '0' + hp.slice(2).replace(/^(\d{3})(\d{4})(\d+)$/, '$1-$2-$3');
   const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const satker = ((window.MI_DATA || {}).rekap || []).map((r) => ({ nama: r.nama_satker, kode: r.kode_satker, wilayah: r.wilayah, cari: norm(r.nama_satker + ' ' + r.kode_satker) }));
@@ -82,11 +81,12 @@ window.AK_LO = { per: '2026-10-07', daftar: [
   let tampilan = 'unit';
 
   const tombol = (o, asal) => {
+    if (!o.hp) return el('span', 'ak-lo-kosong', 'Nomor belum tersedia');
     const a = el('a', 'ak-lo-wa');
-    a.href = `https://wa.me/${o.hp || UMUM}?text=` + encodeURIComponent(`Halo${o.hp ? ' ' + o.nama : ', saya ingin menghubungi LO ' + o.nama}. Saya dari ${asal || '(nama satker)'}. Pertanyaan: `);
+    a.href = `https://wa.me/${o.hp}?text=` + encodeURIComponent(`Halo ${o.nama}. Saya dari ${asal || '(nama satker)'}. Pertanyaan: `);
     a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.setAttribute('aria-label', o.hp ? `WhatsApp ${o.nama}, ${rapi(o.hp)}` : `Nomor ${o.nama} belum tersedia. WhatsApp Bagian Keuangan`);
-    a.append(svg('chat'), el('span', '', o.hp ? rapi(o.hp) : 'Bagian Keuangan'));
+    a.setAttribute('aria-label', `WhatsApp ${o.nama}, ${rapi(o.hp)}`);
+    a.append(svg('chat'), el('span', '', rapi(o.hp)));
     return a;
   };
   const jumlah = (u) => (u.kode ? `Kode ${u.kode} · ${u.satker} satker` + (u.kp2kp ? ` · ${u.kp2kp} KP2KP` : '') : 'Unit kantor pusat / UPT');
@@ -130,4 +130,11 @@ window.AK_LO = { per: '2026-10-07', daftar: [
     gambar();
   }));
   gambar();
+  /* Datang dari satker yang sedang dibuka: langsung tampilkan narahubungnya. */
+  let terisi = '';
+  document.addEventListener('DOMContentLoaded', () => window.dash.onData(() => {
+    const p = window.dash.params();
+    if (p.hal !== 'hal-care' || !p.satker || p.satker === terisi) return;
+    terisi = p.satker; inp.value = p.satker; gambar();
+  }));
 })();

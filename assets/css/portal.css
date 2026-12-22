@@ -197,17 +197,12 @@
 .ak-materi-tgl, .ak-materi-sumber { font-size: 12.5px; color: var(--ak-muted); }
 .ak-materi h3 { margin: 0; font-size: 16px; line-height: 1.35; }
 .ak-materi p { margin: 6px 0 0; }
-.ak-wa { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; }
-.ak-wa-ikon { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 16px; background: var(--ak-pink-soft); color: var(--ak-pink-text); }
-.ak-wa-ikon .mi-ic { width: 28px; height: 28px; }
-.ak-wa-teks { flex: 1 1 280px; }
-.ak-wa-teks p { margin: 4px 0 0; color: var(--ak-muted); max-width: 64ch; }
 
 /* Narahubung */
 .ak-lo-alat { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ak-lo-alat .mi-saring-baris { flex: 1 1 320px; height: 46px; margin: 0; }
 #lo-info { margin: 10px 0 0; }
-.ak-lo-daftar, #hal-lo .ak-grid { list-style: none; margin: 8px 0 0; padding: 0; }
+.ak-lo-daftar, .ak-panel .ak-grid#lo-isi { list-style: none; margin: 8px 0 0; padding: 0; }
 .ak-lo-baris { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) 172px; align-items: center; gap: 16px; padding: 8px; border-top: 1px solid var(--ak-border-2); }
 .ak-lo-baris:hover { background: var(--ak-surface-alt); }
 .ak-lo-unit { display: flex; flex-direction: column; min-width: 0; }
@@ -218,6 +213,7 @@
 .ak-lo-wa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 1px solid var(--ak-kontrol); border-radius: 999px; color: var(--ak-ink); font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ak-lo-wa:hover { border-color: var(--ak-pink); }
 .ak-lo-wa .mi-ic { width: 16px; height: 16px; color: var(--ak-pink-text); }
+.ak-lo-kosong { font-size: 13px; color: var(--ak-muted); }
 .ak-lo-kartu { display: flex; flex-direction: column; }
 .ak-lo-kartu ul { flex: 1; margin: 8px 0 14px; padding-left: 18px; font-size: 13.5px; }
 .ak-lo-kartu .ak-lo-wa { align-self: flex-start; }

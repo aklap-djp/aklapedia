@@ -16,9 +16,6 @@ window.AK_MENU = [
     { hal: 'hal-materi', label: 'Materi Sosialisasi' }
   ] },
   { id: 'journal', label: 'Aklap Journal', ikon: 'jurnal', ket: 'Panduan dan simulasi jurnal', anak: [{ hal: 'hal-journal', label: 'Aklap Journal' }] },
-  { id: 'care', label: 'Aklap Care', ikon: 'headset', ket: 'Konsultasi dan narahubung satker', anak: [
-    { hal: 'hal-care', label: 'Konsultasi' },
-    { hal: 'hal-lo', label: 'Narahubung' }
-  ] },
+  { id: 'care', label: 'Aklap Care', ikon: 'headset', ket: 'Narahubung satker', anak: [{ hal: 'hal-care', label: 'Aklap Care' }] },
   { id: 'update', label: 'Aklap Update', ikon: 'megafon', ket: 'Pengumuman dan informasi terkini', anak: [{ hal: 'hal-update', label: 'Aklap Update' }] }
 ];

@@ -59,7 +59,8 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 | A18 | PASS | narahubung: 39 unit, 12 orang, cari satker/kode/nama | [1, 1, 5, 1, 1, 0] |
 | A18 | PASS | setiap satker punya narahubung |  |
 | A24 | PASS | semua rujukan menuju bagian yang ada |  |
-| A18 | PASS | WhatsApp Care (tanpa dikirim) |  |
+| A18 | FAIL | tombol Hubungi narahubung membawa satker yang dibuka |  |
+| A18 | PASS | nomor WhatsApp Bagian Keuangan tidak tersisa |  |
 | A19 | PASS | materi tampil bila diisi; draf dan tautan berbahaya tidak |  |
 | J01 | PASS | 21 kasus unik dan pencarian |  |
 | J01 | PASS | saring kategori + jalur, lalu hapus | ['AJ-02'] |
@@ -70,7 +71,7 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 | J05 | PASS | kembali ke daftar: pencarian dan fokus tetap | (1, 'AJ-09') |
 | J05 | PASS | kasus tak dikenal kembali ke daftar |  |
 | J05 | PASS | 360 px: judul, debit, kredit, peringatan terbaca |  |
-| A20 | PASS | tidak ada geser mendatar di 6 lebar x 16 halaman x 2 tema |  |
+| A20 | PASS | tidak ada geser mendatar di 6 lebar x 15 halaman x 2 tema |  |
 | A21 | PASS | kontras teks AA (terang + gelap) |  |
 | A20 | PASS | area sentuh ponsel >= 44 px |  |
 | A21 | PASS | tema tersimpan |  |
@@ -104,6 +105,6 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 - Atas permintaan pemilik (22 Desember 2026), sidebar memakai versi PNG transparan dari logo asli: bagian navy menjadi putih, pink dan kuning tetap. Bentuknya tidak digambar ulang, dan berkas asli tetap disimpan.
 - Pencarian satker tetap ada di topbar, walau tidak ada di gambar acuan, karena itu kebutuhan utama satker.
 - Daftar jenis telaah di sidebar lama diganti tab Jenis Telaah dan pilihan "Ganti jenis" di halaman rincian.
-- "Tanya via WhatsApp" pindah dari sidebar ke Aklap Care. Tombol di bawah halaman tetap ada.
+- Atas permintaan pemilik, WhatsApp Bagian Keuangan dihapus dari seluruh situs. Aklap Care berisi Narahubung, dan tombol di bawah halaman mengarah ke sana.
 - Tombol Kembali di peramban sekarang berfungsi antarhalaman. Sebelumnya riwayat selalu tertimpa.
 - Penjelasan istilah Telaah Akun diperbarui: penjelasan dikirim lewat tombol Isi penjelasan, bukan WhatsApp per baris.
