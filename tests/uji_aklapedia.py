@@ -65,12 +65,12 @@ with sync_playwright() as p:
     def buku_kerja(path): return [(s.title, [[(c.value, c.data_type) for c in r] for r in s.iter_rows()]) for s in load_workbook(open(path, 'rb')).worksheets]
 
     g0 = buka(U0, izin=True); g = buka(U)
-    MENU = ['Aklap Monitor', 'Aklap Library', 'Aklap Insight', 'Aklap Journal', 'Aklap Calendar', 'Aklap Care', 'Aklap Academy', 'Aklap Update']
-    cek('A01', 'delapan menu, urutan benar', g.locator('.ak-menu-label').all_inner_texts() == MENU)
+    MENU = ['Aklap Monitor', 'Aklap Library', 'Aklap Journal', 'Aklap Calendar', 'Aklap Care', 'Aklap Update']
+    cek('A01', 'enam menu, urutan benar', g.locator('.ak-menu-label').all_inner_texts() == MENU)
     cek('A01', 'halaman awal Monitor', hal(g) == 'beranda' and g.locator('.ak-menu[aria-current]').inner_text().strip() == MENU[0])
     buka_ok = []
-    for i in range(8): g.locator('.ak-menu').nth(i).click(); g.wait_for_timeout(40); buka_ok.append(hal(g))
-    cek('A01', 'semua menu terbuka', buka_ok == ['beranda', 'hal-buku', 'hal-insight', 'hal-journal', 'hal-calendar', 'hal-care', 'hal-academy', 'hal-update'], ','.join(buka_ok))
+    for i in range(6): g.locator('.ak-menu').nth(i).click(); g.wait_for_timeout(40); buka_ok.append(hal(g))
+    cek('A01', 'semua menu terbuka', buka_ok == ['beranda', 'hal-buku', 'hal-journal', 'hal-calendar', 'hal-care', 'hal-update'], ','.join(buka_ok))
 
     g.goto(U); g.wait_for_timeout(200)
     r = g.evaluate("(() => { const i = document.querySelector('.ak-logo-penuh'), b = i.getBoundingClientRect(); return [b.width / b.height, i.naturalWidth / i.naturalHeight]; })()")
@@ -133,7 +133,7 @@ with sync_playwright() as p:
     cek('A12', 'Excel jenis = versi dasar (tanpa/dengan saringan)', all(ok), ok)
 
     lama_ = {'': 'beranda', '#beranda': 'beranda', '#hal-satker': 'hal-satker', '#hal=hal-jenis': 'hal-jenis', '#hal-wilayah': 'hal-wilayah', '#hal=hal-istilah': 'hal-istilah', '#hal-buku': 'hal-buku',
-             f'#satker={k}': 'hal-satker', '#jenis=TDK': 'hal-jenis', '#bk-a10': 'hal-buku', '#hal=tidak-ada': 'beranda', '#%E0%A4%A': 'beranda', '#per-wilayah': 'hal-wilayah', '#satker=999999&hal=hal-satker': 'hal-satker', '#wilayah=Ngawur': 'beranda'}
+             f'#satker={k}': 'hal-satker', '#jenis=TDK': 'hal-jenis', '#bk-a10': 'hal-buku', '#hal=tidak-ada': 'beranda', '#hal=hal-insight': 'beranda', '#hal=hal-academy': 'beranda', '#%E0%A4%A': 'beranda', '#per-wilayah': 'hal-wilayah', '#satker=999999&hal=hal-satker': 'hal-satker', '#wilayah=Ngawur': 'beranda'}
     salah = {}
     for h, x in lama_.items():
         g.goto('about:blank'); g.goto(U + h); g.wait_for_timeout(120)
@@ -149,7 +149,7 @@ with sync_playwright() as p:
     for _ in 1, 2: g.go_back(); g.wait_for_timeout(120); j.append(hal(g))
     g.go_forward(); g.wait_for_timeout(120); j.append(hal(g)); g.reload(); g.wait_for_timeout(150); j.append(hal(g))
     cek('A09', 'kembali/maju/muat ulang', j == ['hal-satker', 'hal-jenis', 'beranda', 'hal-jenis', 'hal-jenis'], j)
-    g.keyboard.press('Control+k'); a = g.evaluate('document.activeElement.id'); g.goto(U + '#hal=hal-insight'); g.wait_for_timeout(100); g.keyboard.press('Control+k'); g.wait_for_timeout(100)
+    g.keyboard.press('Control+k'); a = g.evaluate('document.activeElement.id'); g.goto(U + '#hal=hal-journal'); g.wait_for_timeout(100); g.keyboard.press('Control+k'); g.wait_for_timeout(100)
     cek('A08', 'Ctrl+K dari Monitor dan modul lain', a == 'mi-cari-atas' and g.evaluate('document.activeElement.id').startswith('mi-cari-'))
 
     kirim = []
@@ -183,18 +183,18 @@ with sync_playwright() as p:
     cek('A17', 'tab Library', g.locator('.ak-sub').all_inner_texts() == ['Buku Troubleshooting', 'Panduan Istilah', 'Regulasi', 'Pedoman', 'Materi Sosialisasi'])
     g.click('.ak-sub >> text=Panduan Istilah'); g.fill('#mi-saring-istilah', 'tdk'); cek('A17', 'saring istilah', g.locator('#daftar-istilah > div:visible').count() >= 1 and g.locator('#daftar-istilah > div').count() == 16)
     ok = []
-    for h in ('regulasi', 'pedoman', 'materi', 'insight', 'journal', 'calendar', 'lo', 'academy', 'update'):
+    for h in ('regulasi', 'pedoman', 'materi', 'journal', 'calendar', 'lo', 'update'):
         g.goto(U + '#hal=hal-' + h); g.wait_for_timeout(60); ok.append(g.locator(f'#hal-{h} .ak-kosong').is_visible() and g.locator(f'#hal-{h} .ak-materi').count() == 0)
-    cek('A19', 'sembilan halaman kosong yang jujur', all(ok))
+    cek('A19', 'tujuh halaman kosong yang jujur', all(ok))
     g.goto(U + '#hal=hal-calendar'); g.click('#hal-calendar >> text=Bulan'); g.click('[aria-label="Bulan berikutnya"]'); cek('A19', 'tampilan bulan', g.locator('.ak-kal-tabel td').count() >= 28 and g.locator('.ak-kal-acara').count() == 0)
     rj = g.evaluate("Object.values(AK_KONTEN).flatMap(k => k.rujukan || []).filter(r => !AK.semuaHal.includes(r.hal) || (r.bk && !document.getElementById(r.bk))).length"); cek('A24', 'semua rujukan menuju bagian yang ada', rj == 0)
     g.goto(U + f'#hal=hal-satker&satker={k}'); g.wait_for_timeout(60); g.goto(U + f'#hal=hal-care&satker={k}'); g.wait_for_timeout(60); h = g.get_attribute('#hal-care .mi-tanya', 'href')
     cek('A18', 'WhatsApp Care (tanpa dikirim)', h.startswith('https://wa.me/6281779164914?text=') and k in h)
-    x = buka(U + '#hal=hal-insight', init="Object.defineProperty(window,'AK_KONTEN',{set(v){v['hal-insight'].item=[{judul:'<b>Uji</b>',kategori:'Artikel',terbit:'2026-01-02',url:'javascript:alert(1)',status:'published'},{judul:'Draf',status:'draft'}];this._k=v},get(){return this._k}})")
+    x = buka(U + '#hal=hal-journal', init="Object.defineProperty(window,'AK_KONTEN',{set(v){v['hal-journal'].item=[{judul:'<b>Uji</b>',kategori:'Panduan jurnal',terbit:'2026-01-02',url:'javascript:alert(1)',status:'published'},{judul:'Draf',status:'draft'}];this._k=v},get(){return this._k}})")
     cek('A19', 'materi tampil bila diisi; draf dan tautan berbahaya tidak', x.locator('.ak-materi').count() == 1 and x.locator('a.ak-materi').count() == 0 and x.locator('.ak-materi b').count() == 0)
 
     luber, kontras, sempit = [], {}, []
-    HALAMAN = ['', '#tab=wilayah', '#hal=hal-satker', f'#hal=hal-satker&satker={k}', '#hal=hal-jenis', '#hal=hal-jenis&jenis=Telaah+Akun', '#hal=hal-wilayah', '#hal=hal-istilah', '#hal=hal-buku', '#hal=hal-care', '#hal=hal-calendar', '#hal=hal-insight']
+    HALAMAN = ['', '#tab=wilayah', '#hal=hal-satker', f'#hal=hal-satker&satker={k}', '#hal=hal-jenis', '#hal=hal-jenis&jenis=Telaah+Akun', '#hal=hal-wilayah', '#hal=hal-istilah', '#hal=hal-buku', '#hal=hal-care', '#hal=hal-calendar', '#hal=hal-journal']
     for w, t in ((360, 780), (390, 844), (768, 1024), (1024, 768), (1440, 900), (1600, 900)):
         for gelap in (False, True):
             x = buka(U, w, t, init="localStorage.setItem('mi-tema','%s')" % ('gelap' if gelap else 'terang'))

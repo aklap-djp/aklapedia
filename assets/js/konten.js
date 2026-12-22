@@ -11,11 +11,6 @@ window.AK_KONTEN = {
   'hal-pedoman': { judul: 'Pedoman', ket: 'Pedoman dan petunjuk teknis untuk satker.', kategori: [], item: [],
     rujukan: [{ label: 'Buku Troubleshooting SAKTI', ket: 'Panduan pemecahan masalah SAKTI, pemutakhiran 2026', hal: 'hal-buku' }] },
   'hal-materi': { judul: 'Materi Sosialisasi', ket: 'Bahan paparan dan materi sosialisasi.', kategori: [], item: [] },
-  'hal-insight': { judul: 'Aklap Insight', ket: 'Artikel dan pembahasan kasus akuntansi.', kategori: ['Artikel', 'Pembahasan kasus'], item: [],
-    rujukan: [
-      { label: 'Indeks kasus A1–B17', ket: 'Kasus SAKTI yang sudah dibahas di Buku Troubleshooting', hal: 'hal-buku', bk: 'bk-indeks' },
-      { label: 'Bagian C: Telaah akun', ket: 'Telaah akun pada akhir periode', hal: 'hal-buku', bk: 'bk-c' }
-    ] },
   'hal-journal': { judul: 'Aklap Journal', ket: 'Panduan dan simulasi jurnal.', kategori: ['Panduan jurnal', 'Simulasi jurnal'], item: [],
     rujukan: [
       { label: 'Contoh jurnal penyesuaian akhir tahun', ket: 'Buku Troubleshooting, Bagian C', hal: 'hal-buku', bk: 'bk-g-contoh-jurnal-penyesuaian-akhir-tahun' },
@@ -26,7 +21,5 @@ window.AK_KONTEN = {
   'hal-lo': { judul: 'Direktori LO', ket: 'Daftar liaison officer pendamping satker.', kategori: [], item: [],
     kosong: 'Daftar LO akan ditampilkan setelah data resminya tersedia dan disetujui untuk dipublikasikan.',
     rujukan: [{ label: 'Konsultasi', ket: 'Sementara ini, gunakan kanal WhatsApp di Aklap Care', hal: 'hal-care' }] },
-  'hal-academy': { judul: 'Aklap Academy', ket: 'Video tutorial dan pembelajaran.', kategori: ['Video tutorial', 'Modul pembelajaran'], item: [],
-    rujukan: [{ label: 'Panduan bergambar', ket: 'Alur kerja bergambar di Buku Troubleshooting', hal: 'hal-buku', bk: 'bk-panduan-bergambar' }] },
   'hal-update': { judul: 'Aklap Update', ket: 'Pengumuman dan informasi terkini.', kategori: ['Pengumuman', 'Informasi'], item: [] }
 };

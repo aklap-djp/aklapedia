@@ -15,8 +15,8 @@ Jalankan di folder repositori, lalu buka http://localhost:8000. Tombol **Kirim p
 | Berkas | Isi |
 |---|---|
 | `index.html` | Halaman, buku, dataset (`MI_DATA`), posisi data (`MI_META`), mesin hitung `dash`, isian, ekspor Excel |
-| `assets/js/menu.js` | Delapan menu dan halaman di dalamnya (satu-satunya sumber menu) |
-| `assets/js/konten.js` | Materi Library, Insight, Journal, Calendar, LO, Academy, Update |
+| `assets/js/menu.js` | Enam menu dan halaman di dalamnya (satu-satunya sumber menu) |
+| `assets/js/konten.js` | Materi Library, Journal, Calendar, LO, Update |
 | `assets/js/portal.js` | Sidebar, subnavigasi, topbar, halaman modul |
 | `assets/css/tokens.css` | Warna dan ukuran, terang dan gelap |
 | `assets/css/portal.css` | Tampilan kerangka dan komponen, termasuk aturan cetak |
