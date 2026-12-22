@@ -192,9 +192,10 @@ with sync_playwright() as p:
     g.fill('#lo-cari', 'garut'); wa = g.get_attribute('.ak-lo-wa', 'href'); g.fill('#lo-cari', ''); g.click('#lo-tampilan >> text=Per narahubung')
     cek('A18', 'narahubung: 39 unit, 12 orang, cari satker/kode/nama', nl == 39 and hs == [1, 1, 5, 1, 1, 0] and g.locator('.ak-lo-kartu').count() == 12 and 'Garut' in wa, hs)
     cek('A18', 'setiap satker punya narahubung', semua_ada == 0)
+    cek('A18', 'semua narahubung punya nomor yang sah dan tidak kembar', g.evaluate("(() => { const n = AK_LO.daftar.map(o => o.hp); return n.every(x => /^628\\d{8,11}$/.test(x)) && new Set(n).size === n.length; })()"))
     rj = g.evaluate("Object.values(AK_KONTEN).flatMap(k => k.rujukan || []).filter(r => !AK.semuaHal.includes(r.hal) || (r.bk && !document.getElementById(r.bk))).length"); cek('A24', 'semua rujukan menuju bagian yang ada', rj == 0)
     g.goto('about:blank'); g.goto(U + '#hal=hal-satker&satker=119091'); g.wait_for_timeout(80); g.click('.mi-fab-wrap .mi-tanya'); g.wait_for_timeout(80)
-    cek('A18', 'tombol Hubungi narahubung membawa satker yang dibuka', hal(g) == 'hal-care' and g.locator('.ak-lo-baris').count() == 1 and 'Kantor Pusat DJP' in g.inner_text('#lo-isi') and 'Nomor belum tersedia' in g.inner_text('#lo-isi'))
+    cek('A18', 'tombol Hubungi narahubung membawa satker yang dibuka', hal(g) == 'hal-care' and g.locator('.ak-lo-baris').count() == 1 and 'Kantor Pusat DJP' in g.inner_text('#lo-isi') and g.get_attribute('.ak-lo-wa', 'href').startswith('https://wa.me/6285128028706?'))
     skrip = [open(os.path.join(REPO, 'assets/js', f), encoding='utf-8').read() for f in os.listdir(os.path.join(REPO, 'assets/js'))]
     cek('A18', 'nomor WhatsApp Bagian Keuangan tidak tersisa', not any('81779164914' in re.sub(r'[^0-9]', '', re.sub(r'window\.MI_DATA = .*', '', x)) for x in [src, *skrip]))
     x = buka(U + '#hal=hal-update', init="Object.defineProperty(window,'AK_KONTEN',{set(v){v['hal-update'].item=[{judul:'<b>Uji</b>',kategori:'Pengumuman',terbit:'2026-01-02',url:'javascript:alert(1)',status:'published'},{judul:'Draf',status:'draft'}];this._k=v},get(){return this._k}})")

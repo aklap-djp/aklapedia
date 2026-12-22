@@ -58,6 +58,7 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 | A19 | PASS | tiga halaman kosong yang jujur |  |
 | A18 | PASS | narahubung: 39 unit, 12 orang, cari satker/kode/nama | [1, 1, 5, 1, 1, 0] |
 | A18 | PASS | setiap satker punya narahubung |  |
+| A18 | PASS | semua narahubung punya nomor yang sah dan tidak kembar |  |
 | A24 | PASS | semua rujukan menuju bagian yang ada |  |
 | A18 | PASS | tombol Hubungi narahubung membawa satker yang dibuka |  |
 | A18 | PASS | nomor WhatsApp Bagian Keuangan tidak tersisa |  |

@@ -1,4 +1,4 @@
-/* Narahubung (LO) per Kanwil dan unit. Sumber: "Pembagian Tusi AKLAP", sheet "LO 07-10-2026".
+/* Narahubung (LO) per Kanwil dan unit. Sumber: "Pembagian Tusi AKLAP", sheet "LO 07-10-2026". Nomor Irene dan Fahrand ditambahkan 22 Desember 2026.
    `hp` diawali 62 tanpa tanda; kosongkan bila nomornya belum ada. `satker` = Kanwil + KPP, tanpa KP2KP.
    `wilayah` hanya diisi bila nama di dashboard berbeda. Berkas ini bisa dibaca publik. */
 window.AK_LO = { per: '2026-10-07', daftar: [
@@ -33,7 +33,7 @@ window.AK_LO = { per: '2026-10-07', daftar: [
     {"nama": "Kanwil DJP D.I. Yogyakarta", "kode": "190", "satker": 6, "kp2kp": 0},
     {"nama": "Kanwil DJP Sulawesi Utara, Tengah, Gorontalo dan Malut", "kode": "270", "satker": 12, "kp2kp": 16}
   ] },
-  { nama: "Irene Rifdah Inggarsari", hp: "", unit: [
+  { nama: "Irene Rifdah Inggarsari", hp: "6281913215790", unit: [
     {"nama": "Kanwil DJP Jakarta Pusat", "kode": "080", "satker": 17, "kp2kp": 0},
     {"nama": "Kanwil DJP Jawa Barat II", "kode": "160", "satker": 12, "kp2kp": 1},
     {"nama": "Kanwil DJP Kepulauan Riau", "kode": "340", "satker": 7, "kp2kp": 3}
@@ -43,7 +43,7 @@ window.AK_LO = { per: '2026-10-07', daftar: [
     {"nama": "Kanwil DJP Jawa Timur I", "kode": "200", "satker": 14, "kp2kp": 0},
     {"nama": "Kanwil DJP Jawa Barat III", "kode": "330", "satker": 12, "kp2kp": 0}
   ] },
-  { nama: "Fahrand Zein Al.Azizie Vanjj", hp: "", unit: [
+  { nama: "Fahrand Zein Al.Azizie Vanjj", hp: "6285128028706", unit: [
     {"nama": "Kantor Pusat DJP"},
     {"nama": "Kanwil DJP Sumatera Selatan dan Kep. Bangka Belitung", "kode": "060", "satker": 14, "kp2kp": 13},
     {"nama": "Kanwil DJP Jawa Tengah I", "kode": "170", "satker": 18, "kp2kp": 5}
