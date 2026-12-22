@@ -20,7 +20,7 @@ Jalankan di folder repositori, lalu buka http://localhost:8000. Tombol **Kirim p
 | `assets/js/portal.js` | Sidebar, subnavigasi, topbar, halaman modul |
 | `assets/css/tokens.css` | Warna dan ukuran, terang dan gelap |
 | `assets/css/portal.css` | Tampilan kerangka dan komponen, termasuk aturan cetak |
-| `assets/brand/` | Logo asli dan ikon (potongan persegi dari logo asli, tanpa digambar ulang) |
+| `assets/brand/` | Logo asli (`logo-aklapedia.webp`) dan ikon tab. Berakhiran `-putih`: versi transparan untuk latar navy, bagian navy menjadi putih |
 | `buku.css` | Tampilan Buku Troubleshooting (`.bk`) |
 | `apps-script/Code.gs` | Penerima isian Telaah Akun |
 | `tests/uji_aklapedia.py` | Uji regresi terhadap versi sebelum rebranding |

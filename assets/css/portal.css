@@ -12,9 +12,9 @@
 .ak-lompat:focus { top: 12px; }
 
 .mi-side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 16px 12px 18px; background: var(--ak-side-gradient); color: #fff; z-index: 40; min-width: 0; }
-.ak-merek { display: block; flex: none; border-radius: var(--ak-r); background: #FEFEFE; overflow: hidden; }
+.ak-merek { display: block; flex: none; padding: 6px 10px 2px; border-radius: var(--ak-r-sm); }
 .ak-logo-penuh { display: block; width: 100%; height: auto; }
-.ak-logo-ikon { display: none; width: 52px; height: 52px; padding: 4px; }
+.ak-logo-ikon { display: none; width: 52px; height: 52px; }
 .mi-nav { flex: 1 1 auto; overflow-y: auto; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .28); scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
 .mi-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .ak-menu { position: relative; display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 8px 14px 8px 16px; border-radius: var(--ak-r-sm); color: #fff; font-size: 15px; font-weight: 500; text-decoration: none; white-space: nowrap; }
@@ -29,6 +29,7 @@
 @media (min-width: 1024px) {
   .mi-ciut .ak-logo-penuh, .mi-ciut .ak-side-kaki { display: none; }
   .mi-ciut .ak-logo-ikon { display: block; }
+  .mi-ciut .ak-merek { padding: 6px 0 2px; }
   .mi-ciut .ak-menu { justify-content: center; padding: 8px 0; }
   .mi-ciut .ak-menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

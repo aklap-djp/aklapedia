@@ -89,7 +89,7 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 ## Keputusan desain
 
 - Atas keputusan pemilik (22 Desember 2026), Aklap Insight dan Aklap Academy dihapus, jadi menu utama menjadi enam, bukan delapan seperti di brief. Tautan ke kedua modul itu diarahkan ke Beranda.
-- Logo asli berlatar putih ditempatkan di panel terang. Tidak ada varian putih yang dibuat.
+- Atas permintaan pemilik (22 Desember 2026), sidebar memakai versi PNG transparan dari logo asli: bagian navy menjadi putih, pink dan kuning tetap. Bentuknya tidak digambar ulang, dan berkas asli tetap disimpan.
 - Pencarian satker tetap ada di topbar, walau tidak ada di gambar acuan, karena itu kebutuhan utama satker.
 - Daftar jenis telaah di sidebar lama diganti tab Jenis Telaah dan pilihan "Ganti jenis" di halaman rincian.
 - "Tanya via WhatsApp" pindah dari sidebar ke Aklap Care. Tombol di bawah halaman tetap ada.
