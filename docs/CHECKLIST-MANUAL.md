@@ -15,6 +15,7 @@ Uji otomatis memakai tiruan Supabase Auth. Hal di bawah hanya bisa dipastikan pa
 | K09 | Masuk dengan password salah | Pesan generik, tanpa OTP | |
 | K10 | Masuk dengan password benar | Portal terbuka tanpa OTP; akun tanpa cakupan melihat pemberitahuan akses | |
 | K11 | Super Admin memberi cakupan satker 99xxxx | Hanya satker itu tampil di Aklap Monitor | |
+| K11a | Super Admin membuka Kelola akses, memberi lalu mencabut akses satker, menonaktifkan lalu mengaktifkan akun uji | Perubahan tampil dan tercatat di Catatan perubahan; pengguna uji langsung terpengaruh | |
 | K12 | Pengguna biasa mencoba `update user_roles` / `insert user_roles` lewat konsol (`akSupabase.from('user_roles')...`) | Ditolak | |
 | K13 | Isi penjelasan Telaah Akun | Baris di `tindak_lanjut` dengan email dan satker yang benar; (bila webhook aktif) muncul di tab "Isian v2" | |
 | K14 | Lupa password untuk email terdaftar dan tidak terdaftar | Pesan sama; email hanya untuk yang terdaftar | |

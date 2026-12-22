@@ -21,7 +21,8 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
 2. **Jalankan migration.** SQL Editor > New query. Tempel dan jalankan berurutan:
    1. `supabase/migrations/20261222090000_aklapedia_inti.sql`
    2. `supabase/migrations/20261222090100_storage.sql`
-   3. `supabase/seed/sintetis.sql` (38 satker rekaan kode 99xxxx, 769 baris, 6 LO tanpa nomor)
+   3. `supabase/migrations/20261222100000_kelola_akses.sql`
+   4. `supabase/seed/sintetis.sql` (38 satker rekaan kode 99xxxx, 769 baris, 6 LO tanpa nomor)
 
    Alternatif dengan Supabase CLI: `supabase link --project-ref <ref>` lalu `supabase db push`, dan seed lewat SQL Editor.
 3. **Data API.** Project Settings > Data API. *Exposed schemas* cukup `public` (bawaan). Jangan menambahkan `aklap`.
@@ -51,7 +52,7 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
     from auth.users where email = 'nama.anda@pajak.go.id';
     ```
 
-    Peran lain diberikan Super Admin dengan cara yang sama atau lewat Data API dengan sesi Super Admin. Pengguna baru selalu berperan `user` tanpa cakupan data. Domain `@pajak.go.id` tidak pernah memberi hak admin.
+    Setelah itu peran lain diberikan dari portal: menu akun > **Kelola akses** (`admin/`). Super Admin dapat memberi dan mencabut peran beserta cakupannya, serta menonaktifkan atau mengaktifkan kembali akun; Admin AKLAP hanya melihat. Super Admin terakhir tidak bisa dicabut, dan status akun sendiri tidak bisa diubah. Pengguna baru selalu berperan `user` tanpa cakupan data. Domain `@pajak.go.id` tidak pernah memberi hak admin.
 13. **Edge Function dan webhook.** Ikuti [APPS-SCRIPT.md](APPS-SCRIPT.md). Bagian ini boleh ditunda; isian tetap tersimpan di tabel `tindak_lanjut`.
 
 ## Peran dan cakupan

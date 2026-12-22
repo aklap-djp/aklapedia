@@ -48,7 +48,12 @@
     akses.textContent = 'Akses data: ' + (A.cakupan.length ? A.cakupan.map((c) => (c.scope_type === 'nasional' ? 'Nasional' : (c.scope_type === 'kanwil' ? 'Kanwil ' : 'Satker ') + c.scope_kode)).join(', ') : 'belum ditetapkan');
     const k = document.createElement('button'); k.type = 'button'; k.className = 'ak-akun-keluar'; k.textContent = 'Keluar';
     k.addEventListener('click', () => keluar('keluar'));
-    m.append(info, peran, akses, k); w.append(b, m);
+    const isi = [info, peran, akses];
+    if (A.peran.some((x) => x === 'super_admin' || x === 'admin_aklap')) {
+      const ka = document.createElement('a'); ka.className = 'ak-akun-kelola'; ka.href = 'admin/'; ka.textContent = 'Kelola akses';
+      isi.push(ka);
+    }
+    m.append(...isi, k); w.append(b, m);
     const tutup = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
     b.addEventListener('click', () => { const buka = m.hidden; m.hidden = !buka; b.setAttribute('aria-expanded', buka ? 'true' : 'false'); if (buka) k.focus(); });
     document.addEventListener('click', (e) => { if (!w.contains(e.target)) tutup(); });

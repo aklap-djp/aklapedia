@@ -597,3 +597,5 @@
 /* Selama sesi diperiksa dan data dimuat, isi portal tidak ditampilkan. */
 html.ak-memuat body > * { visibility: hidden; }
 html.ak-memuat body::before { content: 'Memeriksa sesi dan memuat data…'; position: fixed; inset: 0; display: grid; place-items: center; font: 15px system-ui, sans-serif; color: #51566F; background: #F6F5FB; }
+
+.ak-akun-kelola { display: block; margin: 4px 0 8px; font-weight: 600; color: var(--ak-pink-text); }

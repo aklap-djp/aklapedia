@@ -33,6 +33,7 @@ Untuk membuka portal dengan proyek Supabase uji, isi Project URL dan Publishable
 |---|---|
 | `index.html` | Kerangka halaman portal. Tidak memuat data. |
 | `masuk/` | Halaman masuk, daftar, verifikasi OTP, buat password, lupa password |
+| `admin/` | Kelola akses: peran, cakupan, dan status akun (Super Admin mengubah, Admin AKLAP melihat) |
 | `assets/js/config.js` | Project URL dan Publishable key (publik). Tanpa rahasia. |
 | `assets/js/supabase-client.js`, `boot.js` | Klien Supabase (sesi di sessionStorage), penjaga sesi dan pemuat data portal |
 | `assets/vendor/` | supabase-js 2.119.2 (MIT), disimpan lokal |
@@ -83,7 +84,7 @@ Format: `#hal=<id>&satker=<kode>&jenis=<nama>&wilayah=<nama>`. Kasus jurnal: `#h
 npm test
 ```
 
-31 uji: migration dan RLS di PostgreSQL (PGlite), halaman masuk dan portal di jsdom dengan RLS sungguhan, Edge Function, Apps Script, dan pemindaian berkas publik. Laporan: [docs/LAPORAN-QA.md](docs/LAPORAN-QA.md). Supabase Auth sungguhan, SMTP, dan peramban sungguhan belum diuji ([docs/CHECKLIST-MANUAL.md](docs/CHECKLIST-MANUAL.md)).
+34 uji: migration dan RLS di PostgreSQL (PGlite), halaman masuk, portal, dan Kelola akses di jsdom dengan RLS sungguhan, Edge Function, Apps Script, dan pemindaian berkas publik. Laporan: [docs/LAPORAN-QA.md](docs/LAPORAN-QA.md). Supabase Auth sungguhan, SMTP, dan peramban sungguhan belum diuji ([docs/CHECKLIST-MANUAL.md](docs/CHECKLIST-MANUAL.md)).
 
 ## Membatalkan rilis
 

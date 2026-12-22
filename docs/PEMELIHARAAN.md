@@ -17,6 +17,8 @@ Langkah ini memasukkan data kedinasan ke layanan cloud; lakukan hanya setelah di
 
 ## Mengelola akses
 
+Cara biasa: portal > menu akun > **Kelola akses** (hanya Super Admin dapat mengubah; isi kolom Dasar penetapan, misalnya nomor nota dinas). Cara SQL di bawah untuk keadaan darurat, misalnya bila tidak ada Super Admin yang bisa masuk.
+
 ```sql
 -- beri cakupan satker
 insert into public.user_roles (user_id, role, scope_type, scope_kode, approved_by, catatan)

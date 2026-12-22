@@ -13,15 +13,20 @@ export function buatPalsu(S, opsi = {}) {
   const jalan = async (fn) => { try { return { data: await sebagai(fn), error: null }; } catch (e) { return { data: null, error: err(e.message, 403) }; } };
 
   class Query {
-    constructor(t) { this.t = t; this.w = []; this.p = []; this.o = ''; this.l = ''; this.cols = '*'; this.ins = null; }
+    constructor(t) { this.t = t; this.w = []; this.p = []; this.o = ''; this.l = ''; this.cols = '*'; this.ins = null; this.hapus = false; }
     select(c) { this.cols = c.split(',').map((x) => id(x.trim())).join(', '); return this; }
     eq(c, v) { this.p.push(v); this.w.push(`${id(c)} = $${this.p.length}`); return this; }
     order(c, o = {}) { this.o = ` order by ${id(c)} ${o.ascending === false ? 'desc' : 'asc'}`; return this; }
     range(a, b) { this.l = ` limit ${b - a + 1} offset ${a}`; return this; }
     limit(n) { this.l = ` limit ${n}`; return this; }
     insert(obj) { this.ins = obj; return this; }
+    delete() { this.hapus = true; return this; }
     then(ok, no) { return this.run().then(ok, no); }
     async run() {
+      if (this.hapus) {
+        if (!this.w.length) return { data: null, error: err('DELETE requires a WHERE clause', 400) };
+        return jalan((tx) => tx.query(`delete from public.${id(this.t)} where ${this.w.join(' and ')}`, this.p).then(() => null));
+      }
       if (this.ins) {
         const k = Object.keys(this.ins);
         return jalan((tx) => tx.query(`insert into public.${id(this.t)} (${k.map(id).join(', ')}) values (${k.map((_, i) => '$' + (i + 1)).join(', ')})`, k.map((x) => this.ins[x])).then(() => null));
@@ -79,10 +84,11 @@ export function buatPalsu(S, opsi = {}) {
   const klien = {
     auth,
     from: (t) => new Query(t),
-    async rpc(nama) {
-      const r = await jalan(async (tx) => (await tx.query(`select * from public.${id(nama)}()`)).rows);
+    async rpc(nama, args = {}) {
+      const k = Object.keys(args);
+      const r = await jalan(async (tx) => (await tx.query(`select * from public.${id(nama)}(${k.map((x, i) => `${id(x)} => $${i + 1}`).join(', ')})`, k.map((x) => args[x]))).rows);
       if (r.error) return r;
-      if (nama === 'status_akun') return { data: r.data[0] ? r.data[0].status_akun : null, error: null };
+      if (nama === 'status_akun' || nama === 'atur_status_akun') return { data: r.data[0] ? r.data[0][nama] : null, error: null };
       return r;
     }
   };

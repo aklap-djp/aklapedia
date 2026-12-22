@@ -21,7 +21,7 @@ Untuk mencoba dengan proyek Supabase uji, isi `supabaseUrl` dan `supabaseKey` (p
    - `AKLAP_SUPABASE_PUBLISHABLE_KEY` = `sb_publishable_...`
 4. Settings > Environments > `github-pages` > *Required reviewers*: tambahkan pemilik, agar setiap deploy menunggu persetujuan.
 5. Settings > Pages > Build and deployment > Source: **GitHub Actions**. Begitu diubah, situs lama dari branch tidak lagi tayang setelah deploy pertama.
-6. Actions > *Deploy Pages* > Run workflow (branch `main`). Workflow menjalankan semua uji, menyusun `_site` hanya dari `index.html`, `masuk/`, dan `assets/`, mengisi `config.js` dari variables, menolak kunci `service_role`/secret, lalu deploy.
+6. Actions > *Deploy Pages* > Run workflow (branch `main`). Workflow menjalankan semua uji, menyusun `_site` hanya dari `index.html`, `masuk/`, `admin/`, dan `assets/`, mengisi `config.js` dari variables, menolak kunci `service_role`/secret, lalu deploy.
 
 Folder `supabase/`, `tests/`, `docs/`, `data/`, dan `apps-script/` tidak ikut ke situs. Data telaah tidak ada di situs; semuanya diambil dari Supabase setelah login.
 

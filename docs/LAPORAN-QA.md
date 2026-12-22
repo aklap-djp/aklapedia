@@ -1,6 +1,6 @@
 # Laporan QA: Aklapedia dengan Supabase (branch feat/aklapedia-supabase)
 
-Dijalankan 22 Desember 2026, Node 22.24, `npm test`: **30 lulus, 0 gagal, 1 dilewati** (P08 opsional, dijalankan terpisah dengan data asli di folder lokal dan lulus).
+Dijalankan 22 Desember 2026, Node 22.24, `npm test`: **33 lulus, 0 gagal, 1 dilewati** (P08 opsional, dijalankan terpisah dengan data asli di folder lokal dan lulus).
 
 Basis data uji adalah PostgreSQL 16.4 (PGlite, WASM) dengan tiruan schema `auth` dan `storage` Supabase (`supabase/test/stub-supabase.sql`), lalu migration Aklapedia apa adanya. Query dijalankan sebagai peran `authenticated` atau `anon` dengan klaim JWT, sehingga RLS yang diuji adalah RLS sungguhan. Halaman masuk dan portal dimuat di jsdom dari server statis lokal di jalur `/telaah-myintress/`; klien Supabase diganti tiruan yang meneruskan query data ke PGlite dan meniru Supabase Auth di memori (kode OTP ke kotak keluar uji). Tidak ada permintaan ke internet.
 
@@ -32,6 +32,9 @@ Basis data uji adalah PostgreSQL 16.4 (PGlite, WASM) dengan tiruan schema `auth`
 | P07 | PASS | Berkas repositori tanpa data asli, nomor HP, kunci rahasia, atau URL Apps Script asli; `config.js` tanpa kunci |
 | P08 | PASS (lokal) | Data asli di folder privat (tidak di-commit): 391 satker, 2.986 rincian, total 4.762, 11 belum rekon; identik dengan sumber dan semua halaman tampil |
 | P09 | PASS | Sesi lebih dari 12 jam: status `expired`, data kosong, diarahkan ke masuk |
+| K01 | PASS | Kelola akses (Super Admin): beri cakupan satker (kode divalidasi, dasar penetapan dan penyetuju tersimpan), pengguna langsung melihat satker itu; cabut; nonaktifkan dan aktifkan; akun pending tidak bisa diaktifkan; status sendiri tidak bisa diubah; Super Admin terakhir tidak bisa dicabut |
+| K02 | PASS | Admin AKLAP hanya melihat; pengguna biasa ditolak halaman; perubahan status dan kenaikan peran lewat API ditolak basis data |
+| K03 | PASS | Tautan Kelola akses di menu akun hanya untuk admin |
 | S01-S04 | PASS | Edge Function: tanpa rahasia 401; baris dibaca ulang dari DB; token; tanpa NIP/HP; ditandai tersinkron; kirim ulang; gagal tidak ditandai |
 | A01-A03 | PASS | Apps Script: token wajib (minimal 32 karakter); tab "Isian v2"; rumus dinetralkan; tidak ganda; jalur lama bisa dimatikan |
 
