@@ -681,10 +681,28 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
         </div>
         <div class="ak-rujukan"><h2>Mungkin jawabannya sudah ada</h2>
           <div class="ak-grid">
+            <a class="ak-rujuk" href="#hal=hal-lo" data-ke="hal-lo"><span class="ak-rujuk-teks"><b>Narahubung satker</b><span>LO pendamping tiap Kanwil dan unit</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
             <a class="ak-rujuk" href="#bk-indeks" data-ke="hal-buku" data-bk="bk-indeks"><span class="ak-rujuk-teks"><b>Indeks kasus SAKTI</b><span>Kasus A1–B17 dan tindak lanjutnya</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
             <a class="ak-rujuk" href="#hal=hal-istilah" data-ke="hal-istilah"><span class="ak-rujuk-teks"><b>Panduan Istilah</b><span>Arti tiap jenis telaah dan yang perlu dilakukan</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
             <a class="ak-rujuk" href="#hal=hal-satker" data-ke="hal-satker"><span class="ak-rujuk-teks"><b>Cek Telaah</b><span>To do list dan status rekonsiliasi satker Anda</span></span><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
           </div>
+        </div>
+      </section>
+
+      <!-- ============ AKLAP JOURNAL (isi dari assets/js/jurnal.js) ============ -->
+      <section class="mi-seksi" id="hal-journal" data-seksi hidden><div id="aj"></div></section>
+
+      <!-- ============ NARAHUBUNG ============ -->
+      <section class="mi-seksi" id="hal-lo" data-seksi hidden>
+        <div class="mi-head"><div class="mi-head-teks"><h1 class="mi-h1">Narahubung</h1><p class="mi-lead">Liaison officer (LO) pendamping tiap Kanwil dan unit, per 7 Oktober 2026. Cari satker Anda untuk melihat siapa yang bisa dihubungi.</p></div></div>
+        <div class="mi-card ak-panel">
+          <div class="ak-lo-alat">
+            <div class="mi-saring-baris"><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" id="lo-cari" placeholder="Cari satker, Kanwil, atau nama…" aria-label="Cari satker, Kanwil, atau nama narahubung" autocomplete="off"></div>
+            <div class="ak-pils" id="lo-tampilan" role="group" aria-label="Tampilan"><button type="button" class="ak-pil" data-v="unit" aria-pressed="true">Per unit</button><button type="button" class="ak-pil" data-v="orang" aria-pressed="false">Per narahubung</button></div>
+          </div>
+          <p class="mi-note" id="lo-info" role="status"></p>
+          <ul id="lo-isi" class="ak-lo-daftar"></ul>
         </div>
       </section>
 
@@ -738,6 +756,8 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
 <script src="assets/js/menu.js"></script>
 <script src="assets/js/konten.js"></script>
 <script src="assets/js/portal.js"></script>
+<script src="assets/js/jurnal-data.js"></script>
+<script src="assets/js/narahubung.js"></script>
 <script>
 (() => {
   const D = window.MI_DATA || {};
@@ -785,7 +805,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
   const jadwal = () => { if (antre) return; antre = true; queueMicrotask(() => { antre = false; gambar(); }); };
   /* Alamat ditulis sekali per perubahan. Pindah halaman, satker, jenis, atau wilayah menambah riwayat (tombol Kembali
      berfungsi); perubahan kecil seperti saringan teks hanya mengganti alamat. */
-  const jejak = () => [P.hal, P.satker, P.jenis, P.wilayah].map((v) => v || '').join('|');
+  const jejak = () => [P.hal, P.satker, P.jenis, P.wilayah, P.kasus].map((v) => v || '').join('|');
   let terakhir = jejak(), menulis = false;
   const tulis = () => {
     if (menulis) return;
@@ -1058,7 +1078,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
     semua('#satker-takada').forEach((el) => { el.hidden = !p.satker || satker; });
     semua('#jenis-pilih').forEach((el) => { el.hidden = jenis; });
     semua('#rincian-jenis').forEach((el) => { el.hidden = !jenis; });
-    const rinci = hal === 'hal-jenis' && jenis ? p.jenis : hal === 'hal-satker' && satker ? satkerIni(p).nama_satker : '';
+    const rinci = hal === 'hal-jenis' && jenis ? p.jenis : hal === 'hal-satker' && satker ? satkerIni(p).nama_satker : hal === 'hal-journal' && window.AK_JURNAL && window.AK_JURNAL.kasus.some((k) => k.id === p.kasus) ? p.kasus : '';
     window.AK.kini(hal, rinci);
     const tab = p.tab === 'wilayah' ? 'wilayah' : 'jenis';
     semua('.ak-tab').forEach((b) => {
@@ -1091,6 +1111,7 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
     /* Menu Cek Telaah / Jenis Telaah yang ditekan lagi kembali ke daftar pilihannya. */
     if (h === 'hal-jenis') dash.setParams({ jenis: null, saring: null });
     if (h === 'hal-satker') dash.setParams({ satker: hal === 'hal-satker' ? null : dash.params().satker, jenis: null, saring: null });
+    if (dash.params().kasus) dash.setParams({ kasus: null });
     ke(h, { bk: b.getAttribute('data-bk') });
   });
   semua('.ak-lompat').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const m = document.getElementById('ak-isi'); m.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }));
@@ -1774,5 +1795,6 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
   if (isi) window.miBukuCariKendali(window.miBukuCari(isi, (st) => { if (info) info.textContent = window.miBukuCariTeks(st); window.miBukuCariTombol(st); }));
 })();
 </script>
+<script src="assets/js/jurnal.js"></script>
 </body>
 </html>

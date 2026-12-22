@@ -1,4 +1,4 @@
-/* Satu-satunya sumber menu Aklapedia: enam modul dan halaman di dalamnya.
+/* Satu-satunya sumber menu Aklapedia: lima modul dan halaman di dalamnya.
    `hal` adalah id <section data-seksi> sekaligus nilai #hal= di alamat. Id lama (beranda, hal-satker, hal-jenis,
    hal-wilayah, hal-istilah, hal-buku) jangan diganti supaya tautan yang sudah beredar tetap berfungsi. */
 window.AK_MENU = [
@@ -16,10 +16,9 @@ window.AK_MENU = [
     { hal: 'hal-materi', label: 'Materi Sosialisasi' }
   ] },
   { id: 'journal', label: 'Aklap Journal', ikon: 'jurnal', ket: 'Panduan dan simulasi jurnal', anak: [{ hal: 'hal-journal', label: 'Aklap Journal' }] },
-  { id: 'calendar', label: 'Aklap Calendar', ikon: 'kalender', ket: 'Jadwal dan tenggat pelaporan', anak: [{ hal: 'hal-calendar', label: 'Aklap Calendar' }] },
-  { id: 'care', label: 'Aklap Care', ikon: 'headset', ket: 'Konsultasi dan direktori LO', anak: [
+  { id: 'care', label: 'Aklap Care', ikon: 'headset', ket: 'Konsultasi dan narahubung satker', anak: [
     { hal: 'hal-care', label: 'Konsultasi' },
-    { hal: 'hal-lo', label: 'Direktori LO' }
+    { hal: 'hal-lo', label: 'Narahubung' }
   ] },
   { id: 'update', label: 'Aklap Update', ikon: 'megafon', ket: 'Pengumuman dan informasi terkini', anak: [{ hal: 'hal-update', label: 'Aklap Update' }] }
 ];

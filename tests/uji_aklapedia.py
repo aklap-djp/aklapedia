@@ -65,12 +65,12 @@ with sync_playwright() as p:
     def buku_kerja(path): return [(s.title, [[(c.value, c.data_type) for c in r] for r in s.iter_rows()]) for s in load_workbook(open(path, 'rb')).worksheets]
 
     g0 = buka(U0, izin=True); g = buka(U)
-    MENU = ['Aklap Monitor', 'Aklap Library', 'Aklap Journal', 'Aklap Calendar', 'Aklap Care', 'Aklap Update']
-    cek('A01', 'enam menu, urutan benar', g.locator('.ak-menu-label').all_inner_texts() == MENU)
+    MENU = ['Aklap Monitor', 'Aklap Library', 'Aklap Journal', 'Aklap Care', 'Aklap Update']
+    cek('A01', 'lima menu, urutan benar', g.locator('.ak-menu-label').all_inner_texts() == MENU)
     cek('A01', 'halaman awal Monitor', hal(g) == 'beranda' and g.locator('.ak-menu[aria-current]').inner_text().strip() == MENU[0])
     buka_ok = []
-    for i in range(6): g.locator('.ak-menu').nth(i).click(); g.wait_for_timeout(40); buka_ok.append(hal(g))
-    cek('A01', 'semua menu terbuka', buka_ok == ['beranda', 'hal-buku', 'hal-journal', 'hal-calendar', 'hal-care', 'hal-update'], ','.join(buka_ok))
+    for i in range(5): g.locator('.ak-menu').nth(i).click(); g.wait_for_timeout(40); buka_ok.append(hal(g))
+    cek('A01', 'semua menu terbuka', buka_ok == ['beranda', 'hal-buku', 'hal-journal', 'hal-care', 'hal-update'], ','.join(buka_ok))
 
     g.goto(U); g.wait_for_timeout(200)
     r = g.evaluate("(() => { const i = document.querySelector('.ak-logo-penuh'), b = i.getBoundingClientRect(); return [b.width / b.height, i.naturalWidth / i.naturalHeight]; })()")
@@ -133,7 +133,7 @@ with sync_playwright() as p:
     cek('A12', 'Excel jenis = versi dasar (tanpa/dengan saringan)', all(ok), ok)
 
     lama_ = {'': 'beranda', '#beranda': 'beranda', '#hal-satker': 'hal-satker', '#hal=hal-jenis': 'hal-jenis', '#hal-wilayah': 'hal-wilayah', '#hal=hal-istilah': 'hal-istilah', '#hal-buku': 'hal-buku',
-             f'#satker={k}': 'hal-satker', '#jenis=TDK': 'hal-jenis', '#bk-a10': 'hal-buku', '#hal=tidak-ada': 'beranda', '#hal=hal-insight': 'beranda', '#hal=hal-academy': 'beranda', '#%E0%A4%A': 'beranda', '#per-wilayah': 'hal-wilayah', '#satker=999999&hal=hal-satker': 'hal-satker', '#wilayah=Ngawur': 'beranda'}
+             f'#satker={k}': 'hal-satker', '#jenis=TDK': 'hal-jenis', '#bk-a10': 'hal-buku', '#hal=tidak-ada': 'beranda', '#hal=hal-insight': 'beranda', '#hal=hal-academy': 'beranda', '#hal=hal-calendar': 'beranda', '#%E0%A4%A': 'beranda', '#per-wilayah': 'hal-wilayah', '#satker=999999&hal=hal-satker': 'hal-satker', '#wilayah=Ngawur': 'beranda'}
     salah = {}
     for h, x in lama_.items():
         g.goto('about:blank'); g.goto(U + h); g.wait_for_timeout(120)
@@ -183,18 +183,68 @@ with sync_playwright() as p:
     cek('A17', 'tab Library', g.locator('.ak-sub').all_inner_texts() == ['Buku Troubleshooting', 'Panduan Istilah', 'Regulasi', 'Pedoman', 'Materi Sosialisasi'])
     g.click('.ak-sub >> text=Panduan Istilah'); g.fill('#mi-saring-istilah', 'tdk'); cek('A17', 'saring istilah', g.locator('#daftar-istilah > div:visible').count() >= 1 and g.locator('#daftar-istilah > div').count() == 16)
     ok = []
-    for h in ('regulasi', 'pedoman', 'materi', 'journal', 'calendar', 'lo', 'update'):
+    for h in ('regulasi', 'pedoman', 'materi', 'update'):
         g.goto(U + '#hal=hal-' + h); g.wait_for_timeout(60); ok.append(g.locator(f'#hal-{h} .ak-kosong').is_visible() and g.locator(f'#hal-{h} .ak-materi').count() == 0)
-    cek('A19', 'tujuh halaman kosong yang jujur', all(ok))
-    g.goto(U + '#hal=hal-calendar'); g.click('#hal-calendar >> text=Bulan'); g.click('[aria-label="Bulan berikutnya"]'); cek('A19', 'tampilan bulan', g.locator('.ak-kal-tabel td').count() >= 28 and g.locator('.ak-kal-acara').count() == 0)
+    cek('A19', 'empat halaman kosong yang jujur', all(ok))
+    g.goto(U + '#hal=hal-lo'); g.wait_for_timeout(60); nl = g.locator('.ak-lo-baris').count(); hs = []
+    for q in ('garut', '119091', 'thohir', 'papua barat', 'kpddp jambi', 'zzz'): g.fill('#lo-cari', q); hs.append(g.locator('.ak-lo-baris').count())
+    semua_ada = g.evaluate("MI_DATA.rekap.filter(r => !AK_LO.daftar.some(o => o.unit.some(u => (u.wilayah || u.nama) === r.wilayah || u.nama === r.nama_satker))).length")
+    g.fill('#lo-cari', 'garut'); wa = g.get_attribute('.ak-lo-wa', 'href'); g.fill('#lo-cari', ''); g.click('#lo-tampilan >> text=Per narahubung')
+    cek('A18', 'narahubung: 39 unit, 12 orang, cari satker/kode/nama', nl == 39 and hs == [1, 1, 5, 1, 1, 0] and g.locator('.ak-lo-kartu').count() == 12 and 'Garut' in wa, hs)
+    cek('A18', 'setiap satker punya narahubung', semua_ada == 0)
     rj = g.evaluate("Object.values(AK_KONTEN).flatMap(k => k.rujukan || []).filter(r => !AK.semuaHal.includes(r.hal) || (r.bk && !document.getElementById(r.bk))).length"); cek('A24', 'semua rujukan menuju bagian yang ada', rj == 0)
     g.goto(U + f'#hal=hal-satker&satker={k}'); g.wait_for_timeout(60); g.goto(U + f'#hal=hal-care&satker={k}'); g.wait_for_timeout(60); h = g.get_attribute('#hal-care .mi-tanya', 'href')
     cek('A18', 'WhatsApp Care (tanpa dikirim)', h.startswith('https://wa.me/6281779164914?text=') and k in h)
-    x = buka(U + '#hal=hal-journal', init="Object.defineProperty(window,'AK_KONTEN',{set(v){v['hal-journal'].item=[{judul:'<b>Uji</b>',kategori:'Panduan jurnal',terbit:'2026-01-02',url:'javascript:alert(1)',status:'published'},{judul:'Draf',status:'draft'}];this._k=v},get(){return this._k}})")
+    x = buka(U + '#hal=hal-update', init="Object.defineProperty(window,'AK_KONTEN',{set(v){v['hal-update'].item=[{judul:'<b>Uji</b>',kategori:'Pengumuman',terbit:'2026-01-02',url:'javascript:alert(1)',status:'published'},{judul:'Draf',status:'draft'}];this._k=v},get(){return this._k}})")
     cek('A19', 'materi tampil bila diisi; draf dan tautan berbahaya tidak', x.locator('.ak-materi').count() == 1 and x.locator('a.ak-materi').count() == 0 and x.locator('.ak-materi b').count() == 0)
 
+    J = lambda k='': (g.goto('about:blank'), g.goto(U + '#hal=hal-journal' + (f'&kasus={k}' if k else '')), g.wait_for_timeout(120))
+    J(); ids = lambda: g.locator('.aj-kasus').evaluate_all("e => e.map(x => x.dataset.kasus)")
+    n = ids(); h = {}
+    for q in ('bahan baku', '212112', 'cicilan nyangkut', 'CICILAN NYANGKUT', 'zzzz'): g.fill('#aj-cari', q); h[q] = sorted(ids())
+    kosong = g.locator('#aj .ak-kosong').is_visible() and g.locator('#aj .ak-kosong a[data-ke=hal-care]').is_visible(); g.click('#aj .ak-kosong button')
+    cek('J01', '21 kasus unik dan pencarian', len(n) == len(set(n)) == 21 and {'AJ-01', 'AJ-02', 'AJ-04'} <= set(h['bahan baku']) and h['212112'] == ['AJ-06', 'AJ-07', 'AJ-19', 'AJ-21'] and h['cicilan nyangkut'] == h['CICILAN NYANGKUT'] == ['AJ-17'] and kosong and len(ids()) == 21, h)
+    g.click('.aj-kategori .ak-pil >> nth=1'); a = len(ids()); g.select_option('#aj-jalur', 'GLP'); b = ids(); g.click('#aj-reset'); cek('J01', 'saring kategori + jalur, lalu hapus', a == 5 and b == ['AJ-02'] and len(ids()) == 21, b)
+    JD = g.evaluate('AK_JURNAL'); beda, tak = [], []
+    for k in JD['kasus']:
+        J(k['id']); t = re.sub(r'\s+', ' ', g.inner_text('.aj-rinci'))
+        beda += [(k['id'], x[:30]) for x in [k['judul'], k['jalur'], k['jawaban'], k['simulasi'], k['hasil'], k['perhatian'], k['bukti'], *k['langkah'], *[JD['sumber'][r]['judul'] for r in k['rujukan']]] if re.sub(r'\s+', ' ', x) not in t]
+        if g.locator('.aj-rujukan a').evaluate_all('e => e.map(a => a.getAttribute("href"))') != [JD['sumber'][r]['url'] for r in k['rujukan']]: beda.append((k['id'], 'url'))
+        if k['id'] == 'AJ-13': 
+            if g.locator('.aj-tabel').count(): beda.append('AJ-13 tanpa prasyarat')
+            for c in g.locator('.aj-syarat input').all(): c.check()
+        if k['id'] == 'AJ-03':
+            if g.locator('.aj-tabel').count(): beda.append('AJ-03 sebelum dipilih')
+            for i, j in enumerate(k['jurnal']):
+                g.click(f'.aj-blok .ak-pil >> nth={i}'); u = g.inner_text('.aj-tabel')
+                if g.locator('.aj-tabel').count() != 1 or j['kredit'] not in u: beda.append('AJ-03')
+            continue
+        baris = g.locator('.aj-tabel tbody').evaluate_all("e => e.map(b => [b.querySelector('.aj-tahap').textContent, b.querySelector('.aj-buku').textContent, ...[...b.querySelectorAll('.aj-akun')].map(x => x.textContent), ...[...b.querySelectorAll('td.mi-num')].map(x => x.textContent)])")
+        r = lambda j: 'Rp' + format(j['rupiah'], ',').replace(',', '.')
+        if baris != [[j['tahap'], j['buku'], j['debit'] + ' ' + JD['nama_akun'][j['debit']], j['kredit'] + ' ' + JD['nama_akun'][j['kredit']], r(j), '—', '—', r(j)] for j in k['jurnal']]: beda.append((k['id'], 'tabel'))
+        tak.append((k['id'], g.locator('.aj-tabel').count()))
+    cek('J02', 'seluruh isi, rujukan, dan pasangan jurnal sama dengan JSON', not beda, beda)
+    tak = dict(tak); cek('J02', 'tanggal/pembalikan/buku dipisah; kasus tanpa jurnal tanpa tabel', tak['AJ-06'] == 2 and tak['AJ-16'] == 2 and tak['AJ-09'] == 2 and all(tak[k['id']] == 0 for k in JD['kasus'] if not k['jurnal']), tak)
+    J('AJ-16'); a = 'hanya untuk dibaca' in g.inner_text('.aj-kartu'); J('AJ-09'); a = a and 'bukan dua entri baru' in g.inner_text('.aj-kartu'); cek('J03', 'AJ-16 hanya dibaca, AJ-09 diberi peringatan, tidak ada tombol posting', a and g.locator('.aj-kartu button').evaluate_all("e => e.some(b => /posting|rekam|buat/i.test(b.textContent))") is False)
+    def lat(k, *v, sama=True):
+        J(k)
+        for i, x in enumerate(v): g.locator('.aj-isian input:not([type=checkbox])').nth(i).fill(x)
+        if not sama: g.locator('.aj-centang input').uncheck()
+        return g.inner_text('.aj-keluaran')
+    M_ = '1000000'; U_ = [
+        (lat('AJ-02', '2000000', '600000'), 'Rp1.400.000'), (lat('AJ-02', '2000000', '2000000'), 'Tidak perlu tambahan jurnal'), (lat('AJ-02', '2000000', '2100000'), 'AJ-04'), (lat('AJ-02', '-1', '0'), 'negatif'), (lat('AJ-02', '', '0'), 'wajib'), (lat('AJ-02', '1,5', '0'), 'bulat'),
+        (lat('AJ-07', '10000000', '4000000', '10000000', '0', '0'), 'Neto JM debit Rp6.000.000, saldo akhir kredit Rp4.000.000'), (lat('AJ-07', '0', '5', '5', '0', '0'), 'Neto JM nihil, saldo akhir nihil'),
+        (lat('AJ-11', '120.000.000', '12', '3'), 'BDDM Rp90.000.000 dan beban Rp30.000.000'), (lat('AJ-11', '120000000', '12', '12'), 'BDDM Rp0'), (lat('AJ-11', '1', '0', '0'), 'lebih dari 0'), (lat('AJ-11', '1', '2', '3'), 'tidak boleh melebihi'), (lat('AJ-11', '100', '3', '1'), 'BDDM Rp67 dan beban Rp33'),
+        (lat('AJ-21', M_, '1300000', '100000'), 'Rp200.000'), (lat('AJ-21', M_, '1300000', '100000', sama=False), 'Rp300.000'), (lat('AJ-21', M_, '900000', '0'), 'Telusuri kekurangan')]
+    sisa = [x for x in U_ if x[1] not in x[0]]
+    a = g.inner_text('.aj-tabel'); g.click('.aj-latihan >> text=Ulangi contoh'); cek('J04', f'{len(U_)} nilai uji latihan, termasuk batas', not sisa and 'Rp200.000' in g.inner_text('.aj-keluaran') and a == g.inner_text('.aj-tabel') and g.evaluate("Object.keys(localStorage).some(k => /aj|jurnal/i.test(k))") is False, sisa)
+    J(); g.fill('#aj-cari', 'sewa'); a = ids(); g.click('.aj-kasus >> nth=1'); g.wait_for_timeout(100); b = (g.locator('.aj-rinci').count(), g.url.split('kasus=')[-1]); g.go_back(); g.wait_for_timeout(120); c = ids(); g.go_forward(); g.wait_for_timeout(120); g.click('#aj-kembali'); g.wait_for_timeout(100)
+    cek('J05', 'kembali ke daftar: pencarian dan fokus tetap', b == (1, a[1]) and c == a == ids() and g.evaluate('document.activeElement.dataset.kasus') == a[1], b)
+    g.click('.ak-menu >> text=Aklap Care'); g.wait_for_timeout(60); J('AJ-99'); cek('J05', 'kasus tak dikenal kembali ke daftar', g.locator('.aj-daftar').is_visible())
+    x = buka(U + '#hal=hal-journal&kasus=AJ-11', 360, 780); cek('J05', '360 px: judul, debit, kredit, peringatan terbaca', all(x.locator(s).first.is_visible() for s in ('.aj-rinci h1', '.aj-debit td[data-l=Debit]', '.aj-kredit td[data-l=Kredit]', '.aj-perhatian')) and x.evaluate("[...document.querySelectorAll('.aj-kartu *')].every(e => e.getBoundingClientRect().right <= 361)"))
+
     luber, kontras, sempit = [], {}, []
-    HALAMAN = ['', '#tab=wilayah', '#hal=hal-satker', f'#hal=hal-satker&satker={k}', '#hal=hal-jenis', '#hal=hal-jenis&jenis=Telaah+Akun', '#hal=hal-wilayah', '#hal=hal-istilah', '#hal=hal-buku', '#hal=hal-care', '#hal=hal-calendar', '#hal=hal-journal']
+    HALAMAN = ['', '#tab=wilayah', '#hal=hal-satker', f'#hal=hal-satker&satker={k}', '#hal=hal-jenis', '#hal=hal-jenis&jenis=Telaah+Akun', '#hal=hal-wilayah', '#hal=hal-istilah', '#hal=hal-buku', '#hal=hal-care', '#hal=hal-lo', '#hal=hal-journal', '#hal=hal-journal&kasus=AJ-06', '#hal=hal-journal&kasus=AJ-07', '#hal=hal-journal&kasus=AJ-16', '#hal=hal-update']
     for w, t in ((360, 780), (390, 844), (768, 1024), (1024, 768), (1440, 900), (1600, 900)):
         for gelap in (False, True):
             x = buka(U, w, t, init="localStorage.setItem('mi-tema','%s')" % ('gelap' if gelap else 'terang'))
@@ -204,10 +254,10 @@ with sync_playwright() as p:
                 if w in (390, 1440):
                     kk = x.evaluate(KONTRAS)
                     if kk: kontras[(w, gelap, h)] = kk
-                if w == 390 and not gelap: sempit += x.evaluate("[...document.querySelectorAll('.mi-app button, .mi-app a, .mi-app select')].filter(e => e.checkVisibility({visibilityProperty:true}) && !e.closest('.bk,td,p,.mi-kosong form') && !e.matches('.ak-lompat') && e.getBoundingClientRect().height < 43 && e.getBoundingClientRect().height > 0).map(e => (e.className||e.id)+' '+Math.round(e.getBoundingClientRect().height))")
+                if w == 390 and not gelap: sempit += x.evaluate("[...document.querySelectorAll('.mi-app button, .mi-app a, .mi-app select')].filter(e => !e.closest('p,li:not(.aj-daftar li)') && e.checkVisibility({visibilityProperty:true}) && !e.closest('.bk,td,p,.mi-kosong form') && !e.matches('.ak-lompat') && e.getBoundingClientRect().height < 43 && e.getBoundingClientRect().height > 0).map(e => (e.className||e.id)+' '+Math.round(e.getBoundingClientRect().height))")
                 if A.foto: x.screenshot(path=os.path.join(A.foto, f"{w}-{'gelap' if gelap else 'terang'}-{HALAMAN.index(h):02}.png"))
             x.context.close()
-    cek('A20', 'tidak ada geser mendatar di 6 lebar x 12 halaman x 2 tema', not luber, luber)
+    cek('A20', 'tidak ada geser mendatar di 6 lebar x 16 halaman x 2 tema', not luber, luber)
     cek('A21', 'kontras teks AA (terang + gelap)', not kontras, kontras)
     cek('A20', 'area sentuh ponsel >= 44 px', not sempit, sorted(set(sempit)))
     x = buka(U); x.click('.mi-tema-btn'); x.reload(); x.wait_for_timeout(150); cek('A21', 'tema tersimpan', 'mi-gelap' in x.get_attribute('#mi-akar', 'class'))

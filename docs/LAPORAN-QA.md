@@ -19,10 +19,10 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 
 | ID | Hasil | Pemeriksaan | Bukti |
 |---|---|---|---|
-| A01 | PASS | enam menu, urutan benar |  |
+| A01 | PASS | lima menu, urutan benar |  |
 | A01 | PASS | halaman awal Monitor |  |
-| A01 | PASS | semua menu terbuka | beranda,hal-buku,hal-journal,hal-calendar,hal-care,hal-update |
-| A02 | PASS | logo tidak distorsi | [3.0023455824863174, 3.0018761726078798] |
+| A01 | PASS | semua menu terbuka | beranda,hal-buku,hal-journal,hal-care,hal-update |
+| A02 | PASS | logo tidak distorsi | [4.085896691816599, 4.085106382978723] |
 | A02 | PASS | strip pink menu aktif |  |
 | A02 | PASS | ciut ke rail dan tersimpan |  |
 | A02 | PASS | label rail tetap terbaca pembaca layar |  |
@@ -41,7 +41,7 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 | A08 | PASS | profil, status, rincian satker = versi dasar | 2183 sel |
 | A11 | PASS | Excel satker = versi dasar (isi dan tipe) | To do list 119091 Kantor Pusat DJP.xlsx |
 | A12 | PASS | Excel jenis = versi dasar (tanpa/dengan saringan) | [True, True, True] |
-| A09 | PASS | 17 tautan lama/rusak |  |
+| A09 | PASS | 18 tautan lama/rusak |  |
 | A23 | PASS | wilayah tak dikenal diabaikan |  |
 | A23 | PASS | kode satker tak dikenal diberi pesan |  |
 | A09 | PASS | jangkar buku tergulir | 144 |
@@ -55,12 +55,22 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 | A16 | PASS | cetak: kerangka hilang, buku tampil | 1270 KB |
 | A17 | PASS | tab Library |  |
 | A17 | PASS | saring istilah |  |
-| A19 | PASS | tujuh halaman kosong yang jujur |  |
-| A19 | PASS | tampilan bulan |  |
+| A19 | PASS | empat halaman kosong yang jujur |  |
+| A18 | PASS | narahubung: 39 unit, 12 orang, cari satker/kode/nama | [1, 1, 5, 1, 1, 0] |
+| A18 | PASS | setiap satker punya narahubung |  |
 | A24 | PASS | semua rujukan menuju bagian yang ada |  |
 | A18 | PASS | WhatsApp Care (tanpa dikirim) |  |
 | A19 | PASS | materi tampil bila diisi; draf dan tautan berbahaya tidak |  |
-| A20 | PASS | tidak ada geser mendatar di 6 lebar x 12 halaman x 2 tema |  |
+| J01 | PASS | 21 kasus unik dan pencarian |  |
+| J01 | PASS | saring kategori + jalur, lalu hapus | ['AJ-02'] |
+| J02 | PASS | seluruh isi, rujukan, dan pasangan jurnal sama dengan JSON |  |
+| J02 | PASS | tanggal/pembalikan/buku dipisah; kasus tanpa jurnal tanpa tabel |  |
+| J03 | PASS | AJ-16 hanya dibaca, AJ-09 diberi peringatan, tidak ada tombol posting |  |
+| J04 | PASS | 16 nilai uji latihan, termasuk batas |  |
+| J05 | PASS | kembali ke daftar: pencarian dan fokus tetap | (1, 'AJ-09') |
+| J05 | PASS | kasus tak dikenal kembali ke daftar |  |
+| J05 | PASS | 360 px: judul, debit, kredit, peringatan terbaca |  |
+| A20 | PASS | tidak ada geser mendatar di 6 lebar x 16 halaman x 2 tema |  |
 | A21 | PASS | kontras teks AA (terang + gelap) |  |
 | A20 | PASS | area sentuh ponsel >= 44 px |  |
 | A21 | PASS | tema tersimpan |  |
@@ -83,12 +93,14 @@ SHA-256 teks JSON `MI_DATA`, sebelum dan sesudah: `09e3623e1e3b08093133a3967495b
 - Safari, Firefox, dan ponsel fisik. Hanya Chromium yang dipakai.
 - Pembaca layar sungguhan. Yang diperiksa hanya struktur, nama kontrol, fokus, dan keyboard.
 - Pengiriman isian ke Google Sheet asli.
+- Tautan rujukan Aklap Journal belum dibuka satu per satu. Alamatnya sama persis dengan berkas sumber.
+- Kebenaran substansi akuntansi Aklap Journal. Yang diuji hanya kesamaannya dengan berkas sumber.
 - Situs GitHub Pages sesudah tayang. Jalur `/telaah-myintress/` diuji di server lokal.
 - Kontras di dalam Buku Troubleshooting, karena tampilannya tidak diubah.
 
 ## Keputusan desain
 
-- Atas keputusan pemilik (22 Desember 2026), Aklap Insight dan Aklap Academy dihapus, jadi menu utama menjadi enam, bukan delapan seperti di brief. Tautan ke kedua modul itu diarahkan ke Beranda.
+- Atas keputusan pemilik (22 Desember 2026), Aklap Insight dan Aklap Academy dihapus, lalu Aklap Calendar juga dihapus. Menu utama menjadi lima, bukan delapan seperti di brief. Tautan ke modul yang dihapus diarahkan ke Beranda.
 - Atas permintaan pemilik (22 Desember 2026), sidebar memakai versi PNG transparan dari logo asli: bagian navy menjadi putih, pink dan kuning tetap. Bentuknya tidak digambar ulang, dan berkas asli tetap disimpan.
 - Pencarian satker tetap ada di topbar, walau tidak ada di gambar acuan, karena itu kebutuhan utama satker.
 - Daftar jenis telaah di sidebar lama diganti tab Jenis Telaah dan pilihan "Ganti jenis" di halaman rincian.

@@ -8,11 +8,13 @@
     dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     buku: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
     jurnal: '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3l-5 5-3.9.9.9-3.9z"/>',
-    kalender: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
     headset: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
     megafon: '<path d="m3 11 18-6v14L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
     kanan: '<path d="m9 18 6-6-6-6"/>',
     kiri: '<path d="m15 18-6-6 6-6"/>',
+    awas: '<path d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.200a2 2 0 0 0 1.7-3L13.7 3.900a2 2 0 0 0-3.4 0z"/><path d="M12 9v5M12 17.200h.01"/>',
+    kunci: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
     cari: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'
   };
   const svg = (nama, kelas = 'mi-ic') => {
@@ -68,7 +70,7 @@
     if (n.tagName === 'A') { n.href = x.url; if (/^https:/i.test(x.url)) { n.target = '_blank'; n.rel = 'noopener noreferrer'; } }
     const atas = el('div', 'ak-materi-atas');
     if (x.kategori) atas.append(el('span', 'ak-label', x.kategori));
-    const w = x.mulai ? tglPanjang(x.mulai) + (x.selesai && x.selesai !== x.mulai ? ' – ' + tglPanjang(x.selesai) : '') : tglPanjang(x.terbit);
+    const w = tglPanjang(x.terbit);
     if (w) atas.append(el('span', 'ak-materi-tgl', w));
     if (atas.childNodes.length) n.append(atas);
     n.append(el('h3', '', x.judul));
@@ -86,59 +88,15 @@
     return d;
   };
 
-  const bulanan = (item) => {
-    const kini = new Date();
-    let y = kini.getFullYear(), b = kini.getMonth();
-    const wadah = el('div', 'ak-kal');
-    const kepala = el('div', 'ak-kal-kepala');
-    const judul = el('h2', ''); judul.setAttribute('aria-live', 'polite');
-    const geser = (ikon, label, n) => {
-      const t = el('button', 'mi-btn2 ak-btn-ikon'); t.type = 'button'; t.setAttribute('aria-label', label); t.append(svg(ikon));
-      t.addEventListener('click', () => { b += n; if (b < 0) { b = 11; y -= 1; } if (b > 11) { b = 0; y += 1; } gambar(); });
-      return t;
-    };
-    kepala.append(geser('kiri', 'Bulan sebelumnya', -1), judul, geser('kanan', 'Bulan berikutnya', 1));
-    const tabel = el('table', 'ak-kal-tabel');
-    wadah.append(kepala, tabel);
-    const iso = (h) => `${y}-${String(b + 1).padStart(2, '0')}-${String(h).padStart(2, '0')}`;
-    const gambar = () => {
-      judul.textContent = `${BULAN[b]} ${y}`;
-      const th = el('thead'), baris = el('tr');
-      [['Sen', 'Senin'], ['Sel', 'Selasa'], ['Rab', 'Rabu'], ['Kam', 'Kamis'], ['Jum', 'Jumat'], ['Sab', 'Sabtu'], ['Min', 'Minggu']].forEach(([s, p]) => {
-        const c = el('th', '', s); c.scope = 'col'; c.abbr = p; baris.append(c);
-      });
-      th.append(baris);
-      const tb = el('tbody');
-      const awal = (new Date(y, b, 1).getDay() + 6) % 7, jml = new Date(y, b + 1, 0).getDate();
-      for (let i = 0; i < awal + jml; i += 7) {
-        const tr = el('tr');
-        for (let j = 0; j < 7; j += 1) {
-          const h = i + j - awal + 1, td = el('td');
-          if (h >= 1 && h <= jml) {
-            const n = el('span', 'ak-kal-h', h);
-            if (y === kini.getFullYear() && b === kini.getMonth() && h === kini.getDate()) { n.classList.add('ak-kal-kini'); n.setAttribute('aria-label', `${h}, hari ini`); }
-            td.append(n);
-            item.filter((x) => x.mulai && x.mulai <= iso(h) && (x.selesai || x.mulai) >= iso(h)).forEach((x) => td.append(el('span', 'ak-kal-acara', x.judul)));
-          }
-          tr.append(td);
-        }
-        tb.append(tr);
-      }
-      tabel.replaceChildren(th, tb);
-    };
-    gambar();
-    return wadah;
-  };
-
   const halamanModul = (hal, k, m) => {
     const s = el('section', 'mi-seksi'); s.id = hal; s.setAttribute('data-seksi', ''); s.hidden = true;
     const kepala = el('div', 'mi-head'), teks = el('div', 'mi-head-teks');
     teks.append(el('h1', 'mi-h1', k.judul), el('p', 'mi-lead', k.ket));
     kepala.append(teks); s.append(kepala);
-    const item = terbitan(k).sort((a, b) => k.kalender ? String(a.mulai).localeCompare(String(b.mulai)) : String(b.terbit || '').localeCompare(String(a.terbit || '')));
+    const item = terbitan(k).sort((a, b) => String(b.terbit || '').localeCompare(String(a.terbit || '')));
     const panel = el('div', 'mi-card ak-panel');
     const isi = el('div', 'ak-modul-isi'); isi.setAttribute('aria-live', 'polite');
-    let kategori = '', q = '', tampilan = 'daftar';
+    let kategori = '', q = '';
     const alat = el('div', 'ak-alat-modul');
     const pil = (label, on, klik) => { const b = el('button', 'ak-pil', label); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', klik); return b; };
     const grup = (label, daftar) => { const g = el('div', 'ak-pils'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); g.append(...daftar); return g; };
@@ -146,14 +104,12 @@
     const gambar = () => {
       const cocok = item.filter((x) => (!kategori || x.kategori === kategori) && (!q || [x.judul, x.deskripsi, x.sumber].some((v) => String(v || '').toLowerCase().includes(q))));
       const out = [];
-      if (tampilan === 'bulan') out.push(bulanan(cocok));
-      if (cocok.length && tampilan === 'daftar') { const g = el('div', 'ak-grid'); g.append(...cocok.map(kartu)); out.push(g); }
+      if (cocok.length) { const g = el('div', 'ak-grid'); g.append(...cocok.map(kartu)); out.push(g); }
       if (!cocok.length) out.push(kosong(k, m.ikon, item.length > 0));
       isi.replaceChildren(...out);
     };
     if ((k.kategori || []).length) alat.append(grup('Kategori', [['', 'Semua'], ...k.kategori.map((x) => [x, x])].map(([v, label]) =>
       pil(`${label} (${v ? item.filter((x) => x.kategori === v).length : item.length})`, !v, (e) => { kategori = v; pilih(e.currentTarget); gambar(); }))));
-    if (k.kalender) alat.append(grup('Tampilan', [['daftar', 'Daftar'], ['bulan', 'Bulan']].map(([v, label]) => pil(label, v === tampilan, (e) => { tampilan = v; pilih(e.currentTarget); gambar(); }))));
     if (item.length) {
       const w = el('div', 'mi-saring-baris'), inp = el('input'); inp.type = 'search'; inp.placeholder = 'Cari di ' + k.judul; inp.setAttribute('aria-label', 'Cari di ' + k.judul);
       inp.addEventListener('input', () => { q = inp.value.trim().toLowerCase(); gambar(); });
