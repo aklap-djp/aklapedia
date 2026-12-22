@@ -1,0 +1,12 @@
+# Rahasia dan konfigurasi lokal
+.env
+.env.*
+!.env.example
+# Data asli: tidak pernah di repositori (publik)
+data/private/
+# Basis data, outbox email sandbox, log
+server/var/
+*.db
+*.db-wal
+*.db-shm
+node_modules/

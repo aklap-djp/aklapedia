@@ -30,12 +30,18 @@ window.AK_REGULASI = {
     "Arsip": "Riwayat pencabutan atau penggantian. Lihat relasi untuk melanjutkan penelusuran."
   },
   "akses_cepat": [
+    "Kebijakan akuntansi",
+    "Laporan keuangan",
+    "BMN",
+    "BAS",
+    "Rekonsiliasi",
+    "Piutang",
+    "Akhir tahun",
+    "PIPK",
     "BDDM",
     "TDK",
     "Resiprokal",
     "UKPP",
-    "PIPK",
-    "BMN",
     "TGR",
     "RPATA"
   ],

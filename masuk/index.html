@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Masuk · Aklapedia</title>
+<link rel="icon" type="image/png" href="../assets/brand/ikon-aklapedia.png">
+<link rel="stylesheet" href="../assets/css/tokens.css">
+<link rel="stylesheet" href="masuk.css">
+</head>
+<body>
+<div class="mi-app ms-app" id="ms-app">
+  <main class="ms-wadah">
+    <div class="ms-kartu">
+      <div class="ms-atas">
+        <img class="ms-logo" src="../assets/brand/logo-aklapedia.webp" width="1600" height="533" alt="Aklapedia">
+        <button type="button" class="ms-tema" id="ms-tema" aria-pressed="false" aria-label="Mode gelap" title="Mode terang / gelap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+        </button>
+      </div>
+      <p class="ms-sub">Portal Akuntansi dan Pelaporan Keuangan DJP</p>
+      <noscript><p class="ms-pesan ms-gagal">Halaman ini memerlukan JavaScript.</p></noscript>
+      <p class="ms-pesan" id="ms-pesan" role="status" aria-live="polite"></p>
+
+      <!-- Masuk -->
+      <form class="ms-langkah" id="l-masuk" data-judul="Masuk" novalidate>
+        <h1>Masuk</h1>
+        <p class="ms-ket">Gunakan email @pajak.go.id dan password Aklapedia Anda.</p>
+        <label for="masuk-email">Email kedinasan</label>
+        <input id="masuk-email" name="email" type="email" inputmode="email" autocomplete="username" required placeholder="nama@pajak.go.id" spellcheck="false" autocapitalize="off">
+        <label for="masuk-password">Password Aklapedia</label>
+        <div class="ms-pw"><input id="masuk-password" name="password" type="password" autocomplete="current-password" required><button type="button" class="ms-lihat" aria-controls="masuk-password" aria-pressed="false">Tampilkan</button></div>
+        <button type="submit" class="ms-utama">Masuk</button>
+        <p class="ms-tautan"><a href="#lupa">Lupa password?</a></p>
+        <p class="ms-tautan ms-garis">Belum punya akun? <a href="#daftar">Daftar dengan email kedinasan</a></p>
+      </form>
+
+      <!-- Registrasi dan lupa password: email -->
+      <form class="ms-langkah" id="l-email" hidden novalidate>
+        <h1 data-teks="judul"></h1>
+        <p class="ms-ket" data-teks="ket"></p>
+        <label for="email-email">Email kedinasan</label>
+        <input id="email-email" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="nama@pajak.go.id" spellcheck="false" autocapitalize="off">
+        <p class="ms-bantu">Hanya alamat yang berakhiran tepat <b>@pajak.go.id</b>.</p>
+        <button type="submit" class="ms-utama">Kirim kode verifikasi</button>
+        <p class="ms-tautan"><a href="#masuk">Kembali ke halaman masuk</a></p>
+      </form>
+
+      <!-- OTP -->
+      <form class="ms-langkah" id="l-kode" hidden novalidate>
+        <h1>Verifikasi email</h1>
+        <p class="ms-ket">Masukkan 6 angka yang dikirim ke <b id="kode-email"></b>. Kode berlaku <span id="kode-menit">10</span> menit.</p>
+        <label for="kode-otp">Kode verifikasi</label>
+        <input id="kode-otp" class="ms-otp" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <button type="submit" class="ms-utama">Verifikasi</button>
+        <p class="ms-tautan"><button type="button" class="ms-teks" id="kode-ulang" disabled>Kirim ulang kode</button> <span id="kode-hitung" aria-live="off"></span></p>
+        <p class="ms-tautan"><button type="button" class="ms-teks" id="kode-ubah">Ubah email</button></p>
+      </form>
+
+      <!-- Password baru -->
+      <form class="ms-langkah" id="l-password" hidden novalidate>
+        <h1 data-teks="judul"></h1>
+        <p class="ms-ket">Password Aklapedia terpisah dari password email kedinasan Anda. Jangan memakai password yang sama.</p>
+        <label for="pw-baru">Password baru</label>
+        <div class="ms-pw"><input id="pw-baru" name="password" type="password" autocomplete="new-password" minlength="15" required aria-describedby="pw-aturan"><button type="button" class="ms-lihat" aria-controls="pw-baru" aria-pressed="false">Tampilkan</button></div>
+        <p class="ms-bantu" id="pw-aturan">Minimal 15 karakter. Frasa beberapa kata, misalnya empat kata acak, mudah diingat dan aman. Password manager dan tempel diperbolehkan.</p>
+        <label for="pw-konfirmasi">Ulangi password</label>
+        <div class="ms-pw"><input id="pw-konfirmasi" name="konfirmasi" type="password" autocomplete="new-password" required><button type="button" class="ms-lihat" aria-controls="pw-konfirmasi" aria-pressed="false">Tampilkan</button></div>
+        <button type="submit" class="ms-utama" data-teks="tombol"></button>
+      </form>
+
+      <!-- Selesai -->
+      <div class="ms-langkah" id="l-selesai" hidden>
+        <h1 data-teks="judul"></h1>
+        <p class="ms-ket" data-teks="ket"></p>
+        <a class="ms-utama ms-tombol" href="#masuk">Ke halaman masuk</a>
+      </div>
+    </div>
+    <p class="ms-kaki">Direktorat Jenderal Pajak · Akses hanya untuk pegawai dengan email kedinasan. Bila tidak dapat mengakses email kedinasan, hubungi helpdesk resmi; Aklapedia tidak menyediakan jalan pintas.</p>
+  </main>
+</div>
+<script src="masuk.js"></script>
+</body>
+</html>
