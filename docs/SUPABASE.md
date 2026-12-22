@@ -33,23 +33,24 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
    - Provider lain (Google, GitHub, telepon, anonim): nonaktif.
    - *Allow new users to sign up*: aktif (pendaftaran memakai `signInWithOtp`). Pembatasan domain dilakukan hook di langkah 5.
 5. **Hook domain.** Authentication > Hooks > Add hook > *Before User Created* > jenis *Postgres*, schema `public`, fungsi `hook_before_user_created`. Simpan dan aktifkan. Uji dengan mendaftar memakai email non-`@pajak.go.id`: harus ditolak dengan pesan "Gunakan alamat email kedinasan @pajak.go.id."
-6. **URL.** Authentication > URL Configuration. *Site URL*: `https://aklap-djp.github.io/telaah-myintress/`. *Redirect URLs*: alamat itu dan `https://aklap-djp.github.io/telaah-myintress/masuk/`. (Untuk uji lokal tambahkan `http://localhost:8080/telaah-myintress/**`.)
+6. **URL.** Authentication > URL Configuration. *Site URL*: `https://aklap-djp.github.io/telaah-myintress/`. *Redirect URLs*: `https://aklap-djp.github.io/telaah-myintress/masuk/` (Site URL sudah diizinkan dengan sendirinya). (Untuk uji lokal tambahkan `http://localhost:8080/telaah-myintress/**`.)
 7. **SMTP dan template.** Ikuti [SMTP.md](SMTP.md). Setelah SMTP sendiri aktif, Authentication > Emails > Templates: tempel isi berkas di `supabase/templates/` (subjek ada di SMTP.md).
 8. **Batas laju.** Authentication > Rate Limits (sebagian baru bisa diubah setelah SMTP sendiri aktif). Usulan awal:
    - *Emails sent*: 30 per jam (naikkan bila banyak pendaftar bersamaan).
    - *Token verifications*: 15 per 5 menit per IP.
    - *Sign-ups and sign-ins*: 30 per 5 menit per IP.
    - *Token refreshes*: biarkan bawaan.
-9. **Sesi.** Authentication > Sessions: *Detect and revoke compromised refresh tokens* aktif, *Refresh token reuse interval* 10 detik. Project Settings > JWT Keys (atau Authentication > Settings): *Access token expiry* **900** detik.
+9. **Sesi.** Authentication > Sessions: *Detect and revoke compromised refresh tokens* aktif, *Refresh token reuse interval* 10 detik. Di halaman yang sama: *Access token expiry time* **900** detik.
    - *Time-box user sessions* dan *Inactivity timeout* hanya ada di paket Pro. Aklapedia menggantinya: batas 12 jam ditegakkan basis data (`aklap.sesi_sah`, data kosong setelah 12 jam dan portal mengarah ke halaman masuk), keluar otomatis 30 menit tanpa aktivitas dijalankan di peramban (`assets/js/akun.js`).
 10. **CAPTCHA (opsional).** Authentication > Attack Protection > Enable CAPTCHA protection (hCaptcha atau Cloudflare Turnstile, gratis). **Belum dipasang di halaman masuk.** Bila diaktifkan tanpa perubahan kode, pendaftaran dan login akan gagal. Aktifkan hanya bersama perubahan `masuk/masuk.js` (`options.captchaToken`) yang diuji terlebih dulu.
 11. **Kunci untuk frontend.** Project Settings > API Keys > salin *Publishable key* (`sb_publishable_...`) dan Project URL. Isi di `assets/js/config.js` untuk uji lokal, atau sebagai Repository variables untuk deploy ([DEPLOYMENT.md](DEPLOYMENT.md)). Jangan pernah memakai *secret key* (`sb_secret_...`) atau `service_role` di frontend; `supabase-client.js` dan workflow deploy menolaknya.
-12. **Super Admin pertama.** Daftarkan akun Anda sendiri lewat halaman masuk sampai password dibuat. Lalu di SQL Editor (berjalan sebagai pemilik basis data, di luar RLS):
+12. **Super Admin pertama.** Bila SMTP sudah aktif, daftarkan akun Anda lewat halaman masuk sampai password dibuat. Tanpa SMTP sendiri, pengirim bawaan Supabase hanya mengirim ke alamat anggota tim organisasi Supabase, jadi buat akun pertama dari dashboard: Authentication > Users > Add user > Create new user, isi email `@pajak.go.id` Anda, password khusus Aklapedia minimal 15 karakter (jangan password akun kedinasan), centang *Auto Confirm User*. Akun yang dibuat dengan cara ini berstatus `pending`, jadi aktifkan sekaligus beri peran di SQL Editor (berjalan sebagai pemilik basis data, di luar RLS):
 
     ```sql
+    update public.profiles set status = 'active', password_set_at = now() where email = 'nama.anda@pajak.go.id';
     insert into public.user_roles (user_id, role, scope_type, catatan)
     select id, 'super_admin', 'nasional', 'Super Admin pertama, ditetapkan lewat SQL Editor'
-    from auth.users where email = 'nama.anda@pajak.go.id';
+    from public.profiles where email = 'nama.anda@pajak.go.id';
     ```
 
     Setelah itu peran lain diberikan dari portal: menu akun > **Kelola akses** (`admin/`). Super Admin dapat memberi dan mencabut peran beserta cakupannya, serta menonaktifkan atau mengaktifkan kembali akun; Admin AKLAP hanya melihat. Super Admin terakhir tidak bisa dicabut, dan status akun sendiri tidak bisa diubah. Pengguna baru selalu berperan `user` tanpa cakupan data. Domain `@pajak.go.id` tidak pernah memberi hak admin.
