@@ -16,6 +16,7 @@ function siapkan(prop) {
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     CacheService: { getScriptCache: () => ({ get: () => null, put() {} }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => tab.get(n) || null, insertSheet: (n) => { const s = sheet(n); tab.set(n, s); return s; } }) },
+    Utilities: { formatDate: (d, zona, pola) => { const w = new Date(d.getTime() + 7 * 3600e3).toISOString(); return zona === 'Asia/Jakarta' && pola === 'yyyy-MM-dd HH:mm:ss' ? w.slice(0, 10) + ' ' + w.slice(11, 19) : 'pola tidak dikenal'; } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ setMimeType: () => JSON.parse(t) }) }
   };
   vm.createContext(ctx);
@@ -34,6 +35,8 @@ test('A01 versi 2: token wajib, tab Isian v2 tanpa NIP/HP, rumus dinetralkan, ti
   assert.equal(s.rows.length, 2);
   assert.ok(!s.rows[0].some((k) => /NIP|HP/i.test(k)));
   assert.equal(s.rows[1][6], '\'=HYPERLINK("x")');
+  assert.equal(s.rows[1][0], '2026-12-22 08:00:00 WIB', 'waktu isian dalam WIB');
+  assert.match(s.rows[1][14], /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} WIB$/);
   assert.equal(g.kirim(V2).pesan, 'Sudah ada.'); assert.equal(s.rows.length, 2);
   assert.equal(g.kirim({ ...V2, id: 8, email: 'orang@gmail.com' }).ok, false);
 });

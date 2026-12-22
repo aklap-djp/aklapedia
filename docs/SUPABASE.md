@@ -22,7 +22,8 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
    1. `supabase/migrations/20261222090000_aklapedia_inti.sql`
    2. `supabase/migrations/20261222090100_storage.sql`
    3. `supabase/migrations/20261222100000_kelola_akses.sql`
-   4. `supabase/seed/sintetis.sql` (38 satker rekaan kode 99xxxx, 769 baris, 6 LO tanpa nomor)
+   4. `supabase/migrations/20261222120000_izin_service_role.sql`
+   5. `supabase/seed/sintetis.sql` (38 satker rekaan kode 99xxxx, 769 baris, 6 LO tanpa nomor)
 
    Alternatif dengan Supabase CLI: `supabase link --project-ref <ref>` lalu `supabase db push`, dan seed lewat SQL Editor.
 3. **Data API.** Project Settings > Data API. *Exposed schemas* cukup `public` (bawaan). Jangan menambahkan `aklap`.

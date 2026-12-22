@@ -19,6 +19,7 @@
 
 const NAMA_TAB = 'Isian';
 const NAMA_TAB_V2 = 'Isian v2';
+const ZONA = 'Asia/Jakarta';
 const KOLOM_V2 = ['Waktu isian', 'ID isian', 'Kode satker', 'Nama satker', 'Wilayah', 'ID baris', 'Dokumen', 'Uraian', 'Nilai',
   'Catatan penelaah', 'Status', 'Penjelasan', 'Email pengisi', 'Posisi data', 'Diterima Sheet'];
 const STATUS_BOLEH = [
@@ -127,11 +128,11 @@ function terimaV2(d) {
     }
     const nilai = Number(d.nilai);
     sh.appendRow([
-      aman(teks(d.waktu, 40)), id, "'" + kode,
+      waktuWib(d.waktu), id, "'" + kode,
       aman(teks(d.nama_satker, PANJANG_MAKS.teks)), aman(teks(d.wilayah, PANJANG_MAKS.teks)),
       aman(teks(d.id_baris, 20)), aman(teks(d.dokumen, 120)), aman(teks(d.uraian, PANJANG_MAKS.teks)),
       d.nilai !== null && d.nilai !== '' && isFinite(nilai) ? nilai : '',
-      aman(teks(d.catatan, PANJANG_MAKS.teks)), status, aman(penjelasan), aman(email), aman(teks(d.posisi_data, 20)), new Date()
+      aman(teks(d.catatan, PANJANG_MAKS.teks)), status, aman(penjelasan), aman(email), aman(teks(d.posisi_data, 20)), Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd HH:mm:ss') + ' WIB'
     ]);
   } catch (err) {
     return jawab({ ok: false, pesan: 'Server sedang sibuk. Coba kirim lagi.' });
@@ -139,6 +140,13 @@ function terimaV2(d) {
     try { kunciTulis.releaseLock(); } catch (err) { /* tidak apa-apa */ }
   }
   return jawab({ ok: true, pesan: 'Penjelasan tersimpan.' });
+}
+
+/* Waktu isian dari Supabase (UTC, ISO) ditulis dalam WIB. Nilai yang tidak terbaca ditulis apa adanya. */
+function waktuWib(v) {
+  const t = new Date(String(v || ''));
+  if (isNaN(t.getTime())) return aman(teks(v, 40));
+  return Utilities.formatDate(t, ZONA, 'yyyy-MM-dd HH:mm:ss') + ' WIB';
 }
 
 function samaPersis(a, b) {
