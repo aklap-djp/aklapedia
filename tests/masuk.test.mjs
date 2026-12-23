@@ -3,6 +3,7 @@
 // sebenarnya tidak bisa diuji di sini (lihat docs/LAPORAN-QA.md dan docs/CHECKLIST-MANUAL.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { mulai, PW } from './bantu.mjs';
 
 let T;
@@ -37,13 +38,13 @@ test('M02 daftar: domain lain ditolak; OTP, akun pending, buat password, akun ak
   const h = await T.buka('masuk/#daftar'); const a = alat(h);
   assert.equal(a.tampil(), 'l-email');
   a.isi('email-email', 'orang@gmail.com'); await a.kirim('l-email');
-  assert.match(a.pesan(), /@pajak\.go\.id/); assert.equal(a.tampil(), 'l-email');
-  a.isi('email-email', 'orang@pajak.go.id.evil.com'); await a.kirim('l-email');
+  assert.match(a.pesan(), /@kemenkeu\.go\.id/); assert.equal(a.tampil(), 'l-email');
+  a.isi('email-email', 'orang@kemenkeu.go.id.evil.com'); await a.kirim('l-email');
   assert.equal(a.tampil(), 'l-email');
-  const e = 'daftar.satu@pajak.go.id';
-  a.isi('email-email', 'Daftar.Satu@Pajak.go.id'); await a.kirim('l-email');
+  const e = 'daftar.satu@kemenkeu.go.id';
+  a.isi('email-email', 'Daftar.Satu@Kemenkeu.go.id'); await a.kirim('l-email');
   assert.equal(a.tampil(), 'l-kode');
-  assert.match(h.d.getElementById('kode-email').textContent, /^da\*+@pajak\.go\.id$/);
+  assert.match(h.d.getElementById('kode-email').textContent, /^da\*+@kemenkeu\.go\.id$/);
   assert.equal(h.d.getElementById('kode-ulang').disabled, true, 'kirim ulang menunggu 60 detik');
   assert.equal(await status(e), 'pending');
   const kode = h.palsu.st.kotak.at(-1); assert.equal(kode.ke, e); assert.match(kode.kode, /^\d{6}$/);
@@ -75,7 +76,7 @@ test('M02 daftar: domain lain ditolak; OTP, akun pending, buat password, akun ak
 });
 
 test('M03 daftar ulang dengan email yang sudah aktif: tidak membuat akun kedua, diarahkan ke Masuk', async () => {
-  const e = 'sudah.aktif@pajak.go.id';
+  const e = 'sudah.aktif@kemenkeu.go.id';
   await T.akun(e);
   const h = await T.buka('masuk/#daftar'); const a = alat(h);
   a.isi('email-email', e); await a.kirim('l-email');
@@ -87,13 +88,13 @@ test('M03 daftar ulang dengan email yang sudah aktif: tidak membuat akun kedua, 
 });
 
 test('M04 lupa password: pesan sama untuk email terdaftar dan tidak; kode recovery; password lama tidak berlaku; sesi lama dicabut', async () => {
-  const e = 'lupa.satu@pajak.go.id';
+  const e = 'lupa.satu@kemenkeu.go.id';
   const { palsu: lama } = await T.akun(e);
   const h = await T.buka('masuk/#lupa'); const a = alat(h);
-  a.isi('email-email', 'tidak.terdaftar@pajak.go.id'); await a.kirim('l-email');
+  a.isi('email-email', 'tidak.terdaftar@kemenkeu.go.id'); await a.kirim('l-email');
   const p1 = a.pesan(); assert.equal(a.tampil(), 'l-kode');
-  assert.equal(h.palsu.st.kotak.filter((x) => x.ke === 'tidak.terdaftar@pajak.go.id').length, 0);
-  assert.equal((await T.S.db.query("select count(*)::int n from auth.users where email = 'tidak.terdaftar@pajak.go.id'")).rows[0].n, 0, 'lupa password tidak membuat akun');
+  assert.equal(h.palsu.st.kotak.filter((x) => x.ke === 'tidak.terdaftar@kemenkeu.go.id').length, 0);
+  assert.equal((await T.S.db.query("select count(*)::int n from auth.users where email = 'tidak.terdaftar@kemenkeu.go.id'")).rows[0].n, 0, 'lupa password tidak membuat akun');
   h.d.getElementById('kode-ubah').click(); await T.jeda(50);
   a.isi('email-email', e); await a.kirim('l-email');
   assert.equal(a.pesan(), p1, 'tanpa enumerasi akun');
@@ -111,7 +112,7 @@ test('M04 lupa password: pesan sama untuk email terdaftar dan tidak; kode recove
 });
 
 test('M05 akun nonaktif tidak bisa masuk walau password benar', async () => {
-  const e = 'nonaktif.satu@pajak.go.id';
+  const e = 'nonaktif.satu@kemenkeu.go.id';
   const { id } = await T.akun(e);
   await T.S.db.query("update public.profiles set status = 'disabled' where id = $1", [id]);
   const h = await T.buka('masuk/'); const a = alat(h);
@@ -121,11 +122,32 @@ test('M05 akun nonaktif tidak bisa masuk walau password benar', async () => {
 });
 
 test('M06 alamat tujuan setelah masuk hanya di dalam portal', async () => {
-  const e = 'tujuan.satu@pajak.go.id'; await T.akun(e);
+  const e = 'tujuan.satu@kemenkeu.go.id'; await T.akun(e);
   const h = await T.buka('masuk/#hal=hal-library'); const a = alat(h);
   a.isi('masuk-email', e); a.isi('masuk-password', PW); await a.kirim('l-masuk');
   assert.equal(h.pindah.at(-1), '/telaah-myintress/#hal=hal-library');
   const h2 = await T.buka('masuk/#//evil.example'); const a2 = alat(h2);
   a2.isi('masuk-email', e); a2.isi('masuk-password', PW); await a2.kirim('l-masuk');
   assert.equal(h2.pindah.at(-1), '/telaah-myintress/');
+});
+
+test('M07 akun lama @pajak.go.id tetap bisa masuk dan lupa password; pendaftaran baru @pajak.go.id ditolak', async () => {
+  const mig = fs.readFileSync(new URL('../supabase/migrations/20261223090000_domain_kemenkeu.sql', import.meta.url), 'utf8');
+  const e = 'akun.lama@pajak.go.id';
+  await T.S.db.exec(mig.replaceAll('@kemenkeu\\.go\\.id', '@pajak\\.go\\.id'));   // aturan sebelum 23 Des 2026
+  await T.akun(e);
+  await T.S.db.exec(mig);                                     // aturan sekarang
+  const h = await T.buka('masuk/'); const a = alat(h);
+  a.isi('masuk-email', e); a.isi('masuk-password', PW); await a.kirim('l-masuk');
+  assert.match(a.pesan(), /Berhasil masuk/);
+  const h2 = await T.buka('masuk/#lupa'); const b = alat(h2);
+  b.isi('email-email', e); await b.kirim('l-email');
+  assert.equal(b.tampil(), 'l-kode');
+  assert.equal(h2.palsu.st.kotak.at(-1).ke, e); assert.equal(h2.palsu.st.kotak.at(-1).jenis, 'recovery');
+  const h3 = await T.buka('masuk/#daftar'); const c = alat(h3);
+  assert.match(h3.d.querySelector('#l-email .ms-bantu').textContent, /@kemenkeu\.go\.id/);
+  c.isi('email-email', 'pegawai.baru@pajak.go.id'); await c.kirim('l-email');
+  assert.equal(c.tampil(), 'l-email'); assert.match(c.pesan(), /@kemenkeu\.go\.id/);
+  assert.equal((await T.S.db.query("select count(*)::int n from auth.users where email = 'pegawai.baru@pajak.go.id'")).rows[0].n, 0);
+  assert.deepEqual([...h.galat, ...h2.galat, ...h3.galat], []);
 });

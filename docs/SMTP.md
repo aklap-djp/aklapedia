@@ -23,7 +23,7 @@ Dengan Resend atau penyedia lain, alamat email penerima dan isi email (kode OTP)
    - Sender email: `no-reply@<domain terverifikasi>`; Sender name: `Aklapedia`
    - Host `smtp.resend.com`, Port `465`, Username `resend`, Password: API key Resend
    - Minimum interval per user: 60 detik
-5. Kirim uji: daftar dengan akun uji `@pajak.go.id`. Catat hasilnya di [CHECKLIST-MANUAL.md](CHECKLIST-MANUAL.md).
+5. Kirim uji: daftar dengan akun uji `@kemenkeu.go.id`. Catat hasilnya di [CHECKLIST-MANUAL.md](CHECKLIST-MANUAL.md).
 
 ## Langkah dengan SMTP resmi DJP
 

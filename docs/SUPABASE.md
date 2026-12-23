@@ -11,7 +11,7 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
 | Frontend statis | GitHub Pages, jalur `/telaah-myintress/` | `index.html`, `masuk/`, `assets/`. Hanya Project URL dan Publishable key. |
 | Login | Supabase Auth | Daftar dengan kode OTP email, masuk dengan password, lupa password dengan kode. |
 | Data | PostgreSQL Supabase + Row Level Security | Tabel `public.*`; fungsi pembantu di schema `aklap` (tidak dibuka ke Data API). |
-| Pembatas domain | Hook *Before User Created* + trigger `aklap.user_baru` | Hanya `@pajak.go.id` persis. |
+| Pembatas domain | Hook *Before User Created* + trigger `aklap.user_baru` | Pendaftaran baru hanya `@kemenkeu.go.id` persis. Akun `@pajak.go.id` yang sudah ada tetap berlaku. |
 | Email OTP | SMTP sendiri (lihat [SMTP.md](SMTP.md)) | Pengirim bawaan Supabase hanya 2 email per jam, tidak cukup. |
 | Isian ke Google Sheet | Edge Function `sinkron-sheet` + Apps Script bertoken | Lihat [APPS-SCRIPT.md](APPS-SCRIPT.md). |
 
@@ -23,7 +23,8 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
    2. `supabase/migrations/20261222090100_storage.sql`
    3. `supabase/migrations/20261222100000_kelola_akses.sql`
    4. `supabase/migrations/20261222120000_izin_service_role.sql`
-   5. `supabase/seed/sintetis.sql` (38 satker rekaan kode 99xxxx, 769 baris, 6 LO tanpa nomor)
+   5. `supabase/migrations/20261223090000_domain_kemenkeu.sql`
+   6. `supabase/seed/sintetis.sql` (38 satker rekaan kode 99xxxx, 769 baris, 6 LO tanpa nomor)
 
    Alternatif dengan Supabase CLI: `supabase link --project-ref <ref>` lalu `supabase db push`, dan seed lewat SQL Editor.
 3. **Data API.** Project Settings > Data API. *Exposed schemas* cukup `public` (bawaan). Jangan menambahkan `aklap`.
@@ -33,7 +34,7 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
    - *Email OTP Expiration*: **600** detik. *Email OTP Length*: **6**.
    - Provider lain (Google, GitHub, telepon, anonim): nonaktif.
    - *Allow new users to sign up*: aktif (pendaftaran memakai `signInWithOtp`). Pembatasan domain dilakukan hook di langkah 5.
-5. **Hook domain.** Authentication > Hooks > Add hook > *Before User Created* > jenis *Postgres*, schema `public`, fungsi `hook_before_user_created`. Simpan dan aktifkan. Uji dengan mendaftar memakai email non-`@pajak.go.id`: harus ditolak dengan pesan "Gunakan alamat email kedinasan @pajak.go.id."
+5. **Hook domain.** Authentication > Hooks > Add hook > *Before User Created* > jenis *Postgres*, schema `public`, fungsi `hook_before_user_created`. Simpan dan aktifkan. Uji dengan mendaftar memakai email selain `@kemenkeu.go.id` (termasuk `@pajak.go.id`): harus ditolak dengan pesan "Gunakan alamat email kedinasan @kemenkeu.go.id."
 6. **URL.** Authentication > URL Configuration. *Site URL*: `https://aklap-djp.github.io/telaah-myintress/`. *Redirect URLs*: `https://aklap-djp.github.io/telaah-myintress/masuk/` (Site URL sudah diizinkan dengan sendirinya). (Untuk uji lokal tambahkan `http://localhost:8080/telaah-myintress/**`.)
 7. **SMTP dan template.** Ikuti [SMTP.md](SMTP.md). Setelah SMTP sendiri aktif, Authentication > Emails > Templates: tempel isi berkas di `supabase/templates/` (subjek ada di SMTP.md).
 8. **Batas laju.** Authentication > Rate Limits (sebagian baru bisa diubah setelah SMTP sendiri aktif). Usulan awal:
@@ -45,7 +46,7 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
    - *Time-box user sessions* dan *Inactivity timeout* hanya ada di paket Pro. Aklapedia menggantinya: batas 12 jam ditegakkan basis data (`aklap.sesi_sah`, data kosong setelah 12 jam dan portal mengarah ke halaman masuk), keluar otomatis 30 menit tanpa aktivitas dijalankan di peramban (`assets/js/akun.js`).
 10. **CAPTCHA (opsional).** Authentication > Attack Protection > Enable CAPTCHA protection (hCaptcha atau Cloudflare Turnstile, gratis). **Belum dipasang di halaman masuk.** Bila diaktifkan tanpa perubahan kode, pendaftaran dan login akan gagal. Aktifkan hanya bersama perubahan `masuk/masuk.js` (`options.captchaToken`) yang diuji terlebih dulu.
 11. **Kunci untuk frontend.** Project Settings > API Keys > salin *Publishable key* (`sb_publishable_...`) dan Project URL. Isi di `assets/js/config.js` untuk uji lokal, atau sebagai Repository variables untuk deploy ([DEPLOYMENT.md](DEPLOYMENT.md)). Jangan pernah memakai *secret key* (`sb_secret_...`) atau `service_role` di frontend; `supabase-client.js` dan workflow deploy menolaknya.
-12. **Super Admin pertama.** Bila SMTP sudah aktif, daftarkan akun Anda lewat halaman masuk sampai password dibuat. Tanpa SMTP sendiri, pengirim bawaan Supabase hanya mengirim ke alamat anggota tim organisasi Supabase, jadi buat akun pertama dari dashboard: Authentication > Users > Add user > Create new user, isi email `@pajak.go.id` Anda, password khusus Aklapedia minimal 15 karakter (jangan password akun kedinasan), centang *Auto Confirm User*. Akun yang dibuat dengan cara ini berstatus `pending`, jadi aktifkan sekaligus beri peran di SQL Editor (berjalan sebagai pemilik basis data, di luar RLS):
+12. **Super Admin pertama.** Bila SMTP sudah aktif, daftarkan akun Anda lewat halaman masuk sampai password dibuat. Tanpa SMTP sendiri, pengirim bawaan Supabase hanya mengirim ke alamat anggota tim organisasi Supabase, jadi buat akun pertama dari dashboard: Authentication > Users > Add user > Create new user, isi email `@kemenkeu.go.id` Anda, password khusus Aklapedia minimal 15 karakter (jangan password akun kedinasan), centang *Auto Confirm User*. Akun yang dibuat dengan cara ini berstatus `pending`, jadi aktifkan sekaligus beri peran di SQL Editor (berjalan sebagai pemilik basis data, di luar RLS):
 
     ```sql
     update public.profiles set status = 'active', password_set_at = now() where email = 'nama.anda@pajak.go.id';
@@ -90,8 +91,17 @@ Cakupan disimpan di `user_roles.scope_type` dan `scope_kode`. Pengguna tidak bis
 
 Batas paket Free yang perlu diingat: 50.000 pengguna aktif per bulan, basis data 500 MB, storage 1 GB, egress 5 GB per bulan, 500.000 panggilan Edge Function per bulan, log audit Auth 24 jam (audit Aklapedia sendiri ada di `public.audit_logs`), dan **proyek dijeda setelah 7 hari tanpa aktivitas** (lihat [PEMELIHARAAN.md](PEMELIHARAAN.md)).
 
+## Pergantian domain ke @kemenkeu.go.id (proyek yang sudah berjalan)
+
+Keputusan pemilik, 23 Des 2026: pendaftaran baru hanya `@kemenkeu.go.id`, akun `@pajak.go.id` yang sudah ada tetap bisa masuk, lupa password, dan memakai peran serta cakupannya.
+
+1. SQL Editor > New query. Tempel isi `supabase/migrations/20261223090000_domain_kemenkeu.sql`, jalankan. Hook di Authentication > Hooks tidak perlu diubah karena nama fungsinya sama.
+2. Periksa: `select public.hook_before_user_created('{"user":{"email":"uji@pajak.go.id"}}'::jsonb);` harus berisi `error` 403, dan dengan `uji@kemenkeu.go.id` harus `{}`.
+3. Deploy situs (workflow Deploy Pages) agar halaman masuk ikut berubah. Bila situs di-deploy sebelum langkah 1, pendaftaran `@kemenkeu.go.id` ditolak server sampai SQL dijalankan.
+4. Super Admin dengan akun `@pajak.go.id` tetap bisa memakai Kelola akses. Bila nanti akun `@pajak.go.id` ingin dihentikan, buat dulu akun Super Admin `@kemenkeu.go.id`.
+
 ## Hal yang perlu diketahui
 
 - `signInWithOtp` untuk email yang sudah aktif sama dengan login lewat email. Halaman masuk langsung mengeluarkan sesi itu dan meminta login dengan password, tetapi pemegang kotak surat tetap bisa masuk lewat kode. Ini setara dengan "lupa password" dan dapat diterima karena kotak surat kedinasan adalah faktor kepemilikan.
-- Siapa pun bisa memulai pendaftaran untuk alamat `@pajak.go.id` mana pun. Akun berstatus `pending` dan tidak bisa membaca data apa pun sampai pemilik email memasukkan kode dan membuat password. Akun pending lama dapat dibersihkan (PEMELIHARAAN.md).
+- Siapa pun bisa memulai pendaftaran untuk alamat `@kemenkeu.go.id` mana pun. Akun berstatus `pending` dan tidak bisa membaca data apa pun sampai pemilik email memasukkan kode dan membuat password. Akun pending lama dapat dibersihkan (PEMELIHARAAN.md).
 - Access token yang sudah terbit tetap sah sampai kedaluwarsa (15 menit), tetapi RLS menolak data begitu sesinya dicabut, karena `aklap.sesi_sah` memeriksa tabel `auth.sessions`.

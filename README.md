@@ -2,7 +2,7 @@
 
 Portal pengetahuan dan monitoring Akuntansi dan Pelaporan Keuangan DJP, dengan lima modul: Aklap Monitor, Aklap Library, Aklap Journal, Aklap Care, dan Aklap Update. Aklap Insight, Calendar, dan Academy dari brief v2 tidak dipakai (keputusan pemilik, 22 Des 2026).
 
-Versi 2 dengan Supabase (branch `feat/aklapedia-supabase`): frontend statis di GitHub Pages, login dan data di Supabase paket Free (Rp0). Hanya pegawai dengan email `@pajak.go.id` yang sudah memverifikasi email dengan kode OTP dan membuat password yang bisa masuk. Data telaah hanya bisa dibaca lewat Supabase dengan sesi sah, dan Row Level Security di basis data menentukan baris mana yang boleh dibaca. Peran dan cakupan ditetapkan Super Admin; email `@pajak.go.id` tidak memberi hak admin.
+Versi 2 dengan Supabase (branch `feat/aklapedia-supabase`): frontend statis di GitHub Pages, login dan data di Supabase paket Free (Rp0). Pendaftaran baru hanya untuk email `@kemenkeu.go.id` (sejak 23 Des 2026); akun `@pajak.go.id` yang sudah terdaftar tetap bisa masuk. Hanya akun yang sudah memverifikasi email dengan kode OTP dan membuat password yang bisa masuk. Data telaah hanya bisa dibaca lewat Supabase dengan sesi sah, dan Row Level Security di basis data menentukan baris mana yang boleh dibaca. Peran dan cakupan ditetapkan Super Admin; domain email tidak memberi hak admin.
 
 > Status: pengembangan dengan data sintetis. Belum ada proyek Supabase, SMTP, atau deployment produksi. Data lama masih terbuka di `main` dan GitHub Pages: [docs/MIGRASI-DATA.md](docs/MIGRASI-DATA.md).
 
