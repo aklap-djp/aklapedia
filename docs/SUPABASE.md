@@ -24,7 +24,9 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
    3. `supabase/migrations/20261222100000_kelola_akses.sql`
    4. `supabase/migrations/20261222120000_izin_service_role.sql`
    5. `supabase/migrations/20261223090000_domain_kemenkeu.sql`
-   6. `supabase/seed/sintetis.sql` (38 satker rekaan kode 99xxxx, 769 baris, 6 LO tanpa nomor)
+   6. `supabase/migrations/20261223160000_verifikasi.sql` (VER-01, tahap 3 konsolidasi 23 Des). Jalankan setelah disetujui dan sebelum frontend tahap 3 di-deploy. Tanpa tabel ini portal tetap jalan; tombol Verifikasi dan angka Pengungkapan CaLK disembunyikan. Rollback ada di akhir berkas.
+   7. `supabase/migrations/20261223170000_feedback.sql` (FDB-01 Aklap Feedback, tahap 5). Jalankan setelah disetujui. Tanpa tabel ini halaman Aklap Feedback menampilkan "belum aktif" dan formulir dikunci. Rollback ada di akhir berkas.
+   8. `supabase/seed/sintetis.sql` (38 satker rekaan kode 99xxxx, 769 baris, 6 LO tanpa nomor)
 
    Alternatif dengan Supabase CLI: `supabase link --project-ref <ref>` lalu `supabase db push`, dan seed lewat SQL Editor.
 3. **Data API.** Project Settings > Data API. *Exposed schemas* cukup `public` (bawaan). Jangan menambahkan `aklap`.

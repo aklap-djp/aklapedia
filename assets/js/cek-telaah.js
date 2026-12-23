@@ -1,23 +1,18 @@
-/* Cek Telaah: kartu kerja satker (LO, Ingat Satker Saya) dan checklist kesiapan LK. Semua angka dari MI_DATA. */
+/* Cek Telaah: kartu LO pendamping, checklist kesiapan LK (tidak untuk satker satu cakupan, MON-01), dan saringan
+   Perlu Tindak Lanjut / Menunggu Verifikasi dari Beranda. "Ingat Satker Saya" dihapus (paket 23 Des). Semua angka dari MI_DATA. */
 (() => {
-  const kerja = document.getElementById('sk-kerja'), cek = document.getElementById('sk-cek'), saya = document.getElementById('sk-saya');
+  const kerja = document.getElementById('sk-kerja'), cek = document.getElementById('sk-cek');
   if (!kerja || !cek) return;
-  const { el, satkerSaya } = window.AK, fmt = (n) => Number(n).toLocaleString('id-ID');
+  const { el } = window.AK, fmt = (n) => Number(n).toLocaleString('id-ID');
   const rekap = () => (window.MI_DATA || {}).rekap || [], cari = (k) => rekap().find((r) => r.kode_satker === k);
   const tombol = (teks, klik, kelas = 'mi-btn2') => { const b = el('button', kelas, teks); b.type = 'button'; b.addEventListener('click', klik); return b; };
   const buka = (k) => { window.dash.setParams({ satker: k, jenis: null, saring: null }); window.miKe('hal-satker'); };
 
-  const gambarSaya = () => {
-    const s = cari(satkerSaya.baca()); if (!saya) return; saya.hidden = !s; if (!s) return;
-    saya.replaceChildren(el('span', '', 'Satker saya:'), tombol(s.nama_satker, () => buka(s.kode_satker)), tombol('Hapus', () => { satkerSaya.hapus(); gambar(); }, 'mi-lihat'));
-  };
   const gambarKerja = (r) => {
-    const o = window.AK.loDari(r.kode_satker), a = el('div', 'sk-lo'), b = el('div', 'sk-ingat'), ingat = satkerSaya.baca() === r.kode_satker;
+    const o = window.AK.loDari(r.kode_satker), a = el('div', 'sk-lo');
     a.append(el('span', 'sk-label', 'Liaison Officer (LO)'));
     if (o) a.append(el('b', '', o.nama), el('span', 'sk-ket', o.hp ? window.AK.hpRapi(o.hp) : 'Nomor WhatsApp belum tersedia'), el('span', 'sk-ket', 'Mendampingi ' + o.unit.map((u) => u.nama).join(', '))); else a.append(el('span', 'sk-ket', 'LO belum dipetakan untuk satker ini.'));
-    const kabar = el('span', 'sk-ket', ingat ? 'Satker ini diingat di peramban ini. Hanya kode satkernya yang disimpan.' : 'Buka lebih cepat pada kunjungan berikutnya. Hanya kode satker yang disimpan di peramban ini.');
-    b.append(el('span', 'sk-label', 'Satker saya'), tombol(ingat ? 'Berhenti mengingat satker ini' : 'Ingat satker saya', () => { if (ingat) satkerSaya.hapus(); else if (!satkerSaya.simpan(r.kode_satker)) { kabar.textContent = 'Tidak bisa disimpan di peramban ini.'; return; } gambar(); const x = kerja.querySelector('.sk-ingat button'); if (x) x.focus(); }), kabar);
-    kerja.replaceChildren(a, b);
+    kerja.replaceChildren(a);
   };
 
   /* ---------- Checklist ---------- */
@@ -50,7 +45,31 @@
     }));
     cek.replaceChildren(kepala, ul);
   };
-  const gambar = () => { gambarSaya(); const r = cari(window.dash.params().satker); if (r) { gambarKerja(r); gambarCek(r); } };
+  const gambar = () => { const r = cari(window.dash.params().satker); if (r) { gambarKerja(r); cek.hidden = !!window.AK.satkerTunggal(); if (!cek.hidden) gambarCek(r); } };
   window.AK.bukaSatker = buka;
-  let kunci = null; window.dash.onData(() => { const k = window.dash.params().satker || ''; if (k !== kunci) { kunci = k; gambar(); } else gambarSaya(); });
+
+  /* ---------- Saringan tindak lanjut ---------- */
+  const TL = () => window.AK.terkirim || { status: 'gagal' }, labelTL = (k) => window.AK.TL_LABEL[k];
+  const cocokTL = (k) => { const f = window.AK.saringTL(k); return ((window.MI_DATA || {}).rincian || []).filter(f); };
+  window.dash.draw('s-tl', (w) => {
+    const k = window.dash.params().tl; w.hidden = !labelTL(k); if (w.hidden) return;
+    const ket = TL().status === 'ok' ? `Saringan: ${labelTL(k)}` : TL().status === 'memuat' ? 'Memuat status tindak lanjut…' : `Status tindak lanjut belum tersedia, jadi saringan ${labelTL(k)} tidak diterapkan.`;
+    w.replaceChildren(el('span', '', ket), tombol('Hapus saringan', () => window.dash.setParams({ tl: null }), 'mi-lihat'));
+  });
+  window.dash.draw('tl-satker', (w) => {
+    const p = window.dash.params(); w.hidden = !labelTL(p.tl) || !!cari(p.satker); if (w.hidden) return;
+    if (TL().status !== 'ok') { w.replaceChildren(el('p', 'mi-note', TL().status === 'memuat' ? 'Memuat status tindak lanjut…' : 'Status tindak lanjut belum tersedia. Pilih satker di atas.')); return; }
+    const per = new Map(); cocokTL(p.tl).forEach((x) => per.set(x.kode_satker, (per.get(x.kode_satker) || 0) + 1));
+    const ul = el('ul', 'ak-tl-list');
+    ul.append(...[...per].map(([k, n]) => [cari(k), n]).filter(([r]) => r).sort((a, b) => b[1] - a[1] || a[0].nama_satker.localeCompare(b[0].nama_satker, 'id')).map(([r, n]) => {
+      const li = el('li'); li.append(tombol(`${r.nama_satker} (${r.kode_satker})`, () => buka2(r.kode_satker), 'sk-tautan'), el('span', 'mi-pill', `${fmt(n)} baris`)); return li;
+    }));
+    w.replaceChildren(el('h3', '', `${labelTL(p.tl)}: ${fmt(per.size)} satker`), per.size ? ul : el('p', 'mi-note', 'Tidak ada baris dengan status ini.'));
+  });
+  const buka2 = (k) => { window.dash.setParams({ satker: k, jenis: null, saring: null }); window.miKe('hal-satker'); };
+
+  /* Satker satu cakupan (MON-01): tanpa pencarian satker lain dan tanpa Monitoring LO; langsung melihat miliknya sendiri. */
+  if (window.AK.satkerTunggal()) document.querySelector('.mi-app')?.classList.add('ak-satu');
+  const otomatis = () => { const t = window.AK.satkerTunggal(), p = window.dash.params(); if (t && !p.satker && p.hal === 'hal-satker') window.dash.setParams({ satker: t.kode_satker }); };
+  let kunci = null; window.dash.onData(() => { otomatis(); const k = window.dash.params().satker || ''; if (k !== kunci) { kunci = k; gambar(); } });
 })();

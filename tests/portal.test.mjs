@@ -29,7 +29,7 @@ test('P02 akun nasional: Beranda dan enam modul (termasuk Aklap Studio), data sa
   const { w, d, galat, pindah } = await T.buka('', palsu);
   assert.deepEqual(pindah, []);
   const menu = [...d.querySelectorAll('#ak-nav .ak-menu-label')].map((x) => x.textContent);
-  assert.deepEqual(menu, ['Beranda', 'Aklap Monitor', 'Aklap Studio', 'Aklap Library', 'Aklap Journal', 'Aklap Care', 'Aklap Update']);
+  assert.deepEqual(menu, ['Beranda', 'Aklap Monitor', 'Aklap Studio', 'Aklap Library', 'Aklap Journal', 'Aklap Care', 'Aklap Feedback', 'Aklap Update']);
   assert.deepEqual(terlihat(d), ['hal-home'], 'halaman awal setelah masuk: Beranda (Ruang Kerja)');
   assert.match(d.getElementById('depan').textContent, /Ruang Kerja[\s\S]*Aklap Monitor[\s\S]*Aklap Studio/);
   assert.deepEqual(json(w.MI_META), fx.meta);
@@ -41,7 +41,7 @@ test('P02 akun nasional: Beranda dan enam modul (termasuk Aklap Studio), data sa
   for (const h of w.AK.semuaHal) {
     await ke(w, '#hal=' + h);
     assert.deepEqual(terlihat(d), [h], h);
-    if (h === 'hal-lk') assert.equal(d.getElementById('lk-frame').getAttribute('src'), 'assets/studio/lk.html', 'Aklap Studio dimuat saat dibuka');
+    if (h === 'hal-lk') assert.equal(d.getElementById('lk-frame').getAttribute('src'), 'assets/studio/lk.html?tertanam=1', 'Aklap Studio dimuat saat dibuka');
     else assert.ok(d.getElementById(h).textContent.trim().length > 40, h + ' kosong');
   }
   for (const h of ['hal-insight', 'hal-calendar', 'hal-academy']) assert.equal(d.getElementById(h), null, h + ' sudah dihapus');

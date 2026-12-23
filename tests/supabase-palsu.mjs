@@ -21,11 +21,17 @@ export function buatPalsu(S, opsi = {}) {
     limit(n) { this.l = ` limit ${n}`; return this; }
     insert(obj) { this.ins = obj; return this; }
     delete() { this.hapus = true; return this; }
+    update(obj) { this.upd = obj; return this; }
     then(ok, no) { return this.run().then(ok, no); }
     async run() {
       if (this.hapus) {
         if (!this.w.length) return { data: null, error: err('DELETE requires a WHERE clause', 400) };
         return jalan((tx) => tx.query(`delete from public.${id(this.t)} where ${this.w.join(' and ')}`, this.p).then(() => null));
+      }
+      if (this.upd) {
+        if (!this.w.length) return { data: null, error: err('UPDATE requires a WHERE clause', 400) };
+        const k = Object.keys(this.upd), n = this.p.length;
+        return jalan((tx) => tx.query(`update public.${id(this.t)} set ${k.map((x, i) => `${id(x)} = $${n + i + 1}`).join(', ')} where ${this.w.join(' and ')}`, [...this.p, ...k.map((x) => this.upd[x])]).then(() => null));
       }
       if (this.ins) {
         const k = Object.keys(this.ins);

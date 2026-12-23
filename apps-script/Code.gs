@@ -3,7 +3,7 @@
  *
  * Dua jalur:
  * - Versi 2 (Aklapedia + Supabase): kiriman dari Edge Function sinkron-sheet, wajib membawa token yang sama dengan
- *   Script Property AKLAP_TOKEN. Pengisi sudah login dengan akun @pajak.go.id; satker dan pengisi ditetapkan server.
+ *   Script Property AKLAP_TOKEN. Pengisi sudah login dengan akun @kemenkeu.go.id (akun lama @pajak.go.id tetap diterima); satker dan pengisi ditetapkan server.
  *   Ditulis ke tab "Isian v2" tanpa NIP dan nomor HP.
  * - Lama (situs MyIntress di branch main): kiriman langsung dari peramban, tanpa login. Tetap diterima selama masa
  *   peralihan. Matikan dengan Script Property TERIMA_LAMA = tidak setelah portal baru dipakai (docs/APPS-SCRIPT.md).
@@ -46,7 +46,7 @@ function doPost(e) {
   if (d.versi === 2) return terimaV2(d);
   const prop = PropertiesService.getScriptProperties();
   if (String(prop.getProperty('TERIMA_LAMA') || 'ya').toLowerCase() === 'tidak') {
-    return jawab({ ok: false, pesan: 'Isian sekarang lewat portal Aklapedia. Silakan masuk dengan akun @pajak.go.id.' });
+    return jawab({ ok: false, pesan: 'Isian sekarang lewat portal Aklapedia. Silakan masuk dengan akun @kemenkeu.go.id.' });
   }
 
   // Jebakan bot: kolom tersembunyi ini harus kosong.
@@ -113,7 +113,7 @@ function terimaV2(d) {
   const status = teks(d.status, 40);
   const penjelasan = teks(d.penjelasan, PANJANG_MAKS.penjelasan);
   const email = teks(d.email, 120).toLowerCase();
-  if (!(id > 0) || !/^\d{6}$/.test(kode) || STATUS_BOLEH.indexOf(status) < 0 || penjelasan.length < 10 || !/@pajak\.go\.id$/.test(email)) {
+  if (!(id > 0) || !/^\d{6}$/.test(kode) || STATUS_BOLEH.indexOf(status) < 0 || penjelasan.length < 10 || !/@(kemenkeu|pajak)\.go\.id$/.test(email)) {
     return jawab({ ok: false, pesan: 'Isian tidak lengkap.' });
   }
   const kunciTulis = LockService.getScriptLock();

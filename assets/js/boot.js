@@ -74,7 +74,7 @@
     const st = await sb.rpc('status_akun');
     if (st.error || st.data !== 'active') { await sb.auth.signOut({ scope: 'local' }); keMasuk(st.data === 'pending' ? 'belumaktif' : 'habis'); return; }
     try { await muatData(); } catch (e) { galat('Data telaah gagal dimuat. Muat ulang halaman ini. Jika masih gagal, hubungi admin Aklapedia.'); return; }
-    window.AK_PENGGUNA = { email: u.user.email };
+    window.AK_PENGGUNA = { email: u.user.email, id: u.user.id };
     try { for (const s of skrip) { await muatSkrip(s); if (/konten\.js$/.test(s)) gabungKabar(); } } catch (e) { galat('Sebagian tampilan gagal dimuat. Muat ulang halaman ini.'); return; }
     document.documentElement.classList.remove('ak-memuat');
     document.dispatchEvent(new Event('DOMContentLoaded'));

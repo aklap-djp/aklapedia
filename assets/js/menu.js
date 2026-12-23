@@ -17,5 +17,6 @@ window.AK_MENU = [
   ] },
   { id: 'journal', label: 'Aklap Journal', ikon: 'jurnal', ket: 'Panduan dan simulasi jurnal', anak: [{ hal: 'hal-journal', label: 'Aklap Journal' }] },
   { id: 'care', label: 'Aklap Care', ikon: 'headset', ket: 'Narahubung satker', anak: [{ hal: 'hal-care', label: 'Aklap Care' }] },
+  { id: 'feedback', label: 'Aklap Feedback', ikon: 'chat', ket: 'Usulkan perbaikan', anak: [{ hal: 'hal-feedback', label: 'Aklap Feedback' }] },
   { id: 'update', label: 'Aklap Update', ikon: 'megafon', ket: 'Pengumuman dan informasi terkini', anak: [{ hal: 'hal-update', label: 'Aklap Update' }] }
 ];

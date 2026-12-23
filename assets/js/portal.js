@@ -179,5 +179,20 @@
   };
   const kabarTerbaru = (n) => terbitan(KONTEN['hal-update'] || {}).filter((x) => !berakhir(x)).slice(0, n);
 
-  window.AK = { satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini };
+  /* ---------- Saringan tindak lanjut (HOME-01, MON-01). Perlu Tindak Lanjut = baris rincian dalam cakupan yang belum punya
+     penjelasan satker pada posisi data ini. Menunggu Verifikasi = penjelasan sudah terkirim; verifikasi penelaah belum ada
+     di aplikasi, jadi semua jawaban terkirim dihitung menunggu. Bila status gagal dimuat, saringan tidak diterapkan. ---------- */
+  const TL_LABEL = { perlu: 'Perlu Tindak Lanjut', tunggu: 'Menunggu Verifikasi', calk: 'Pengungkapan CaLK', riwayat: 'Riwayat terverifikasi' };
+  const statusBaris = (id) => { const t = window.AK.terkirim, b = t && t.baris && t.baris.get(id); return b ? b.status : t && t.ids && t.ids.has(id) ? 'tunggu' : ''; };
+  const saringTL = (kode) => {
+    const t = window.AK.terkirim;
+    if (!TL_LABEL[kode] || !t || t.status !== 'ok') return () => true;
+    if ((kode === 'calk' || kode === 'riwayat') && !t.verifikasi) return () => false;
+    return { perlu: (x) => ['', 'kembali'].includes(statusBaris(x.id)), tunggu: (x) => statusBaris(x.id) === 'tunggu', riwayat: (x) => statusBaris(x.id) === 'diterima',
+      calk: (x) => { const b = t.baris.get(x.id); return !!(b && b.kep && b.kep.perlu_calk); } }[kode];
+  };
+  /* Satker satu cakupan: data yang boleh dibaca (RLS) hanya berisi satu satker. */
+  const satkerTunggal = () => { const r = (window.MI_DATA || {}).rekap || []; return r.length === 1 ? r[0] : null; };
+
+  window.AK = { satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini, TL_LABEL, saringTL, statusBaris, satkerTunggal };
 })();

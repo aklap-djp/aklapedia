@@ -1,20 +1,23 @@
+/* Beranda Ruang Kerja (HOME-01, paket 23 Des): dua kartu besar dan lima kartu kecil.
+   Kartu Monitor: tiga angka yang masing-masing membuka saringan berbeda, plus Buka Monitor (ringkasan, saringan pintasan dihapus).
+   Angka gagal muat atau belum punya sumber tidak pernah ditampilkan sebagai nol. Panel Satker saya dan Kabar terbaru dihapus
+   (berita lewat Aklap Update; Ingat Satker Saya tidak dipakai lagi). */
 (()=>{
- const root=document.getElementById('depan'),{svg,el,satkerSaya,teksPosisi}=window.AK;
+ const root=document.getElementById('depan'),{svg,el,teksPosisi}=window.AK;
  const icon=(k)=>svg(k).outerHTML;
  const arrow='<svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
  const tabs=Object.fromEntries(window.AK_MENU.map(m=>[m.id,m.anak[0].hal]));
  const link=k=>'href="#hal='+tabs[k]+'" data-ke="'+tabs[k]+'"';
+ const fmt=n=>Number(n).toLocaleString('id-ID');
  const boxes=[
- ['library','Aklap Library','Regulasi, istilah, dan kamus troubleshooting'],
- ['journal','Aklap Journal','Panduan dan simulasi jurnal per akun'],
- ['care','Aklap Care','Konsultasi dengan LO pendamping satker'],
- ['update','Aklap Update','Pengumuman dan informasi terbaru']
+ ['library','Aklap Library','Troubleshooting dan regulasi'],
+ ['journal','Aklap Journal','Panduan jurnal per akun'],
+ ['care','Aklap Care','Konsultasi dengan LO'],
+ ['feedback','Aklap Feedback','Usulkan perbaikan'],
+ ['update','Aklap Update','Kabar dan pengumuman']
  ];
  const box=([k,title,body])=>`<a class="z-box z-${k}" ${link(k)}><div><span>${icon(window.AK_MENU.find(m=>m.id===k).ikon)}</span>${icon('keluar')}</div><h3>${title}</h3><p>${body}</p></a>`;
- root.innerHTML=`
- <header class="z-intro"><h1>Ruang Kerja</h1><p>Portal Akuntansi dan Pelaporan Keuangan DJP</p></header>
- <nav aria-label="Ruang kerja" class="z-pair">
- <a class="z-main z-monitor" ${link('monitor')}><div class="z-main-copy"><h2>Aklap Monitor</h2><b>Monitoring dan Telaah Akun</b><p>Pantau Outstanding Issue dan status rekonsiliasi satker Anda.</p><span>Buka Monitor ${arrow}</span></div><svg viewBox="0 0 310 264" fill="none" aria-hidden="true" class="z-art">
+ const ART_M=`<svg viewBox="0 0 310 264" fill="none" aria-hidden="true" class="z-art">
 <defs>
 <linearGradient id="mface" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#d0e0ff"/></linearGradient>
 <linearGradient id="mglass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9fbff"/><stop offset="1" stop-color="#7fc1ff"/></linearGradient>
@@ -37,9 +40,8 @@
 </g>
 <path d="m219 190 37 34" stroke="#0a1a61" stroke-width="20" stroke-linecap="round"/><path d="m219 187 37 34" stroke="#ffb920" stroke-width="18" stroke-linecap="round"/><path d="m225 188 31 28" stroke="#ffe88c" stroke-width="5" stroke-linecap="round"/>
 <circle cx="195" cy="166" r="39" fill="#111f74"/><circle cx="193" cy="162" r="38" fill="#fff3ac"/><circle cx="193" cy="163" r="34" fill="url(#mglass)" stroke="#ffc02b" stroke-width="7"/><path d="M173 158q3-14 18-16" stroke="white" stroke-width="5" stroke-linecap="round"/><path d="m181 166 9 9 17-21" stroke="#1941b2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-</a>
- <a class="z-main z-studio" ${link('lk')}><div class="z-main-copy"><h2>Aklap Studio</h2><b>Studio Laporan Keuangan</b><p>Susun, periksa, dan ekspor laporan keuangan dari data MyIntress.</p><span>Buka Studio ${arrow}</span></div><svg class="z-art" viewBox="60 -30 320 285" fill="none" aria-hidden="true">
+</svg>`;
+ const ART_S=`<svg class="z-art" viewBox="60 -30 320 285" fill="none" aria-hidden="true">
 <defs>
 <linearGradient id="paper" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c3d6ff"/></linearGradient>
 <linearGradient id="cover" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#879aff"/><stop offset="1" stop-color="#5151c8"/></linearGradient>
@@ -66,12 +68,18 @@
 <g fill="#acc3ff"><use href="#row" x="11" y="40"/><use href="#row" x="11" y="54"/><use href="#row" x="11" y="68"/><use href="#row" x="11" y="82"/></g>
 <rect x="59" y="40" width="11" height="8" rx="2" fill="#f688bb"/><rect x="59" y="54" width="11" height="8" rx="2" fill="#92abff"/><rect x="59" y="68" width="11" height="22" rx="3" fill="#ffc141"/></g>
 <circle cx="136" cy="163" r="25" fill="#d78018"/><circle cx="134" cy="160" r="25" fill="#ffbf23" stroke="#ffe17a" stroke-width="3"/><path d="m123 160 8 8 14-17" stroke="#203882" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-</a>
- </nav>
- <div class="z-pair z-groups"><section><h2>Pusat Pengetahuan</h2><div>${boxes.slice(0,2).map(box).join('')}</div></section><section><h2>Informasi &amp; Layanan</h2><div>${boxes.slice(2).map(box).join('')}</div></section></div>
- <div class="z-pair z-lower"><section class="z-panel" id="z-sat"></section><section class="z-panel"><div class="z-between"><h2>${icon('megafon')} Kabar terbaru</h2><a ${link('update')}>Lihat semua ${icon('kanan')}</a></div><div id="z-news"></div></section></div>`;
- const news=document.getElementById('z-news'),sat=document.getElementById('z-sat');
+</svg>`;
+ root.innerHTML=`
+ <header class="z-intro"><div><h1>Ruang Kerja</h1><p id="z-unit"></p></div><p class="z-posisi" id="z-posisi"></p></header>
+ <div class="z-pair">
+ <section class="z-main z-monitor" aria-labelledby="z-mon-h"><div class="z-main-copy"><h2 id="z-mon-h">Aklap Monitor</h2><b>Monitoring dan Telaah Akun</b>
+  <div class="z-stats" role="group" aria-label="Ringkasan tindak lanjut"></div>
+  <a class="z-cta" ${link('monitor')} id="z-buka-monitor">Buka Monitor ${arrow}</a></div>${ART_M}</section>
+ <section class="z-main z-studio" aria-labelledby="z-std-h"><div class="z-main-copy"><h2 id="z-std-h">Aklap Studio</h2><b>Studio Laporan Keuangan</b>
+  <p class="z-draf" id="z-draf"></p>
+  <a class="z-cta" ${link('lk')} id="z-studio-aksi">Mulai Penyusunan ${arrow}</a></div>${ART_S}</section>
+ </div>
+ <div class="z-pair z-groups"><section><h2>Pusat Pengetahuan</h2><div>${boxes.slice(0,2).map(box).join('')}</div></section><section><h2>Informasi &amp; Layanan</h2><div>${boxes.slice(2).map(box).join('')}</div></section></div>`;
  const menu=document.getElementById('ak-nav');
  for(const [k,label] of [['monitor','Ruang Kerja'],['library','Pusat Pengetahuan'],['care','Informasi & Layanan']]){
  const li=menu.querySelector('[data-modul="'+k+'"]').parentNode;
@@ -81,28 +89,40 @@
  stamp.innerHTML='<svg viewBox="0 0 24 24" class="mi-ic" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>';
  stamp.append(new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));stamp.hidden=document.getElementById('hal-home').hidden;
  document.querySelector('.mi-tema-btn').before(stamp);
- const choices=()=>window.MI_DATA?.rekap||[];
+
+ /* Buka Monitor: ringkasan, saringan pintasan dihapus, cakupan pengguna tetap (dari RLS). */
+ document.getElementById('z-buka-monitor').addEventListener('click',()=>window.dash.setParams({tl:null}));
+
+ const unit=()=>{
+  const t=window.AK.satkerTunggal(),a=window.AK_AKSES||{};
+  if(t)return t.nama_satker+' · '+t.kode_satker;
+  if(a.status==='nasional')return 'Cakupan nasional';
+  const w=[...new Set(((window.MI_DATA||{}).rekap||[]).map(r=>r.wilayah))];
+  return w.length===1?w[0]:w.length?fmt(((window.MI_DATA||{}).rekap||[]).length)+' satker dalam cakupan Anda':'Belum ada cakupan data';
+ };
+ /* Tiga sasaran berbeda. Perlu Tindak Lanjut dan Menunggu Verifikasi menghitung baris rincian dalam cakupan
+    (lihat AK.saringTL). Pengungkapan CaLK belum punya sumber data (VER-01/LK-04), jadi tampil nonaktif. */
+ const stat=(kode,label,n,ket)=>{
+  const b=el('button','z-stat');b.type='button';
+  const angka=el('span','z-stat-n',n==null?'–':fmt(n)),teks=el('span','z-stat-l',label);
+  b.append(angka,teks);
+  if(n==null||n===0){b.disabled=true;b.title=ket;b.setAttribute('aria-label',`${label}: ${ket}`)}
+  else{b.setAttribute('aria-label',`${fmt(n)} baris ${label.toLowerCase()}`);b.onclick=()=>{window.dash.setParams({tl:kode,satker:(window.AK.satkerTunggal()||{}).kode_satker||null,jenis:null,saring:null});window.miKe('hal-satker')}}
+  if(n!=null&&!b.disabled)b.dataset.tl=kode;
+  return b;
+ };
  function draw(){
-  const selected=choices().find(s=>s.kode_satker===satkerSaya.baca());
-  sat.innerHTML='<h2><svg class="mi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V4l10-2v19m0-13h4v13M9 7h2m-2 4h2m-2 4h2"/></svg>Satker saya</h2>';
-  if(selected){
-    const remove=el('button','z-remove','Lupakan satker');remove.onclick=()=>{satkerSaya.hapus();draw()};
-    const go=el('button','z-go',selected.nama_satker);go.onclick=()=>window.AK.bukaSatker(selected.kode_satker);
-    sat.append(go,el('p','',selected.kode_satker+' · '+selected.wilayah),remove)
-  }else{
-    sat.insertAdjacentHTML('beforeend','<p>Cari satker untuk melihat hasil telaah akun.</p><form class="z-search">'+icon('cari')+'<input type="search" placeholder="Nama atau kode satker" aria-label="Nama atau kode satker" autocomplete="off"><button aria-label="Buka hasil pencarian">'+arrow+'</button></form><div class="z-match" hidden></div>');
-    const f=sat.querySelector('form'),i=f.querySelector('input'),r=sat.querySelector('.z-match');
-    function search(go=false){let q=i.value.trim().toLowerCase();r.hidden=!q;if(!q){i.focus();return}
-    let hits=choices().filter(x=>(x.kode_satker+' '+x.nama_satker).toLowerCase().includes(q)).slice(0,6);r.replaceChildren();
-    if(go&&hits.length===1){window.AK.bukaSatker(hits[0].kode_satker);return}
-    if(!hits.length)r.textContent='Satker tidak ditemukan. Coba nama atau kode lain.';
-    hits.forEach(x=>{const a=el('button','',x.kode_satker+' · '+x.nama_satker);a.onclick=()=>window.AK.bukaSatker(x.kode_satker);r.append(a)})}
-    i.oninput=()=>search();f.onsubmit=e=>{e.preventDefault();search(true)};i.onkeydown=e=>{if(e.key==='Escape')r.hidden=true}
-  }
-  news.replaceChildren();
-  const posts=window.AK.kabarTerbaru(2);
-  for(const post of posts){let a=window.AK.tautanKabar(post),wrapper=el('div','z-item');wrapper.append(el('small','',[post.kategori,window.AK.tglPanjang(post.terbit)].filter(Boolean).join(' · ')),a);news.append(wrapper)}
-  if(!posts.length)news.append(el('p','','Belum ada pengumuman baru.'));
+  document.getElementById('z-unit').textContent=unit();
+  document.getElementById('z-posisi').textContent=(window.MI_META||{}).posisi?'Data Monitor per '+teksPosisi.panjang:'Data Monitor belum tersedia';
+  const wadah=root.querySelector('.z-stats'),t=window.AK.terkirim||{status:'gagal'},rin=(window.MI_DATA||{}).rincian;
+  let perlu=null,tunggu=null,calk=null,ket=t.status==='memuat'?'Memuat…':'Data belum tersedia';
+  if(t.status==='ok'&&Array.isArray(rin)){perlu=rin.filter(window.AK.saringTL('perlu')).length;tunggu=rin.filter(window.AK.saringTL('tunggu')).length;if(t.verifikasi)calk=rin.filter(window.AK.saringTL('calk')).length}
+  wadah.replaceChildren(
+   stat('perlu','Perlu Tindak Lanjut',perlu,perlu===0?'Tidak ada baris yang perlu ditindaklanjuti':ket),
+   stat('tunggu','Menunggu Verifikasi',tunggu,tunggu===0?'Belum ada penjelasan yang dikirim':ket),
+   stat('calk','Pengungkapan CaLK',calk,calk===0?'Belum ada transaksi yang ditandai penelaah untuk pengungkapan':t.status==='ok'?'Data belum tersedia. Verifikasi penelaah belum aktif di basis data.':ket));
+  /* Studio: draf disimpan sebagai berkas JSON di perangkat pengguna, jadi Beranda tidak bisa membaca progres. Tidak ada persen fiktif. */
+  document.getElementById('z-draf').textContent='Belum ada draf terbuka. Draf tersimpan sebagai berkas di perangkat Anda dan dibuka dari dalam Studio.';
  }
- let prev=false;window.dash.onData(()=>{let on=!document.getElementById('hal-home').hidden;if(on&&!prev)draw();prev=on});draw()
+ let prev=false;window.dash.onData(()=>{let on=!document.getElementById('hal-home').hidden;if(on)draw();prev=on});draw()
 })();
