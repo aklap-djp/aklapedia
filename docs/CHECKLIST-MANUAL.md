@@ -1,11 +1,11 @@
 # Checklist uji manual (proyek Supabase uji, data sintetis)
 
-Uji otomatis memakai tiruan Supabase Auth. Hal di bawah hanya bisa dipastikan pada proyek Supabase sungguhan dengan SMTP aktif. Gunakan akun uji `@pajak.go.id` yang disetujui. Isi kolom Hasil dengan LULUS, GAGAL, atau catatan.
+Uji otomatis memakai tiruan Supabase Auth. Hal di bawah hanya bisa dipastikan pada proyek Supabase sungguhan dengan SMTP aktif. Gunakan akun uji `@kemenkeu.go.id` yang disetujui. Isi kolom Hasil dengan LULUS, GAGAL, atau catatan.
 
 | No | Langkah | Harapan | Hasil |
 |---|---|---|---|
-| K01 | Daftar dengan `nama@gmail.com` dan `nama@pajak.go.id.contoh.com` | Ditolak, tidak ada email terkirim, tidak ada baris di Authentication > Users | |
-| K02 | Daftar dengan email uji `@pajak.go.id` | Email kode 6 angka datang, templat Aklapedia, tanpa tautan | |
+| K01 | Daftar dengan `nama@gmail.com`, `nama@pajak.go.id`, dan `nama@kemenkeu.go.id.contoh.com` | Ditolak, tidak ada email terkirim, tidak ada baris di Authentication > Users | |
+| K02 | Daftar dengan email uji `@kemenkeu.go.id` | Email kode 6 angka datang, templat Aklapedia, tanpa tautan | |
 | K03 | Kode salah, lalu kode benar | Salah ditolak; benar membuka langkah Buat password | |
 | K04 | Kode lebih dari 10 menit | Ditolak sebagai kedaluwarsa | |
 | K05 | Kirim ulang sebelum 60 detik (lewat konsol peramban) | Ditolak batas waktu | |

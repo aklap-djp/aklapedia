@@ -10,7 +10,7 @@ test.after(async () => { await T.tutup(); });
 const ketik = async (w, inp, teks) => { inp.value = teks; inp.dispatchEvent(new w.Event('input', { bubbles: true })); await T.jeda(40); };
 
 test('V01 CARE-01: draf satker A tidak terbawa ke satker B; WhatsApp nonaktif selama mencari', async () => {
-  const { palsu } = await T.akun('nasional.dua@pajak.go.id', [['admin_aklap', 'nasional']]);
+  const { palsu } = await T.akun('nasional.dua@kemenkeu.go.id', [['admin_aklap', 'nasional']]);
   const { w, d, galat } = await T.buka('#hal=hal-care', palsu);
   const q = (id) => d.getElementById('care-' + id), R = w.MI_DATA.rekap;
   const A = R[3], B = R.find((r) => w.AK.loDari(r.kode_satker) && w.AK.loDari(A.kode_satker) && w.AK.loDari(r.kode_satker).nama !== w.AK.loDari(A.kode_satker).nama);
@@ -31,7 +31,7 @@ test('V01 CARE-01: draf satker A tidak terbawa ke satker B; WhatsApp nonaktif se
 });
 
 test('V02 MON-02: status Rekap dan rincian TDK dicocokkan; kelengkapan rincian', async () => {
-  const { palsu } = await T.akun('nasional.tiga@pajak.go.id', [['admin_aklap', 'nasional']]);
+  const { palsu } = await T.akun('nasional.tiga@kemenkeu.go.id', [['admin_aklap', 'nasional']]);
   const { w, d, galat } = await T.buka('', palsu);
   const D = w.MI_DATA, r = D.rekap.find((x) => Number(x.TDK) === 0 && x.status_rekon.startsWith('Rekon selesai'));
   assert.equal(w.AK.rekon(r.kode_satker).hasil, 'hanya-rekap');

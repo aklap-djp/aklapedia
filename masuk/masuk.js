@@ -2,7 +2,8 @@
    - Daftar   : signInWithOtp (kode 6 angka ke email) -> verifyOtp -> updateUser({ password }) -> keluar -> masuk
    - Masuk    : signInWithPassword (tanpa OTP)
    - Lupa     : resetPasswordForEmail (kode di email) -> verifyOtp type recovery -> updateUser({ password }) -> keluar dari semua sesi
-   Domain @pajak.go.id ditegakkan di server oleh hook "Before User Created" dan trigger basis data; akun baru berstatus
+   Pendaftaran baru hanya @kemenkeu.go.id, ditegakkan di server oleh hook "Before User Created" dan trigger basis data.
+   Akun @pajak.go.id yang terdaftar sebelum 23 Des 2026 tetap bisa masuk dan lupa password. Akun baru berstatus
    pending sampai password dibuat, dan RLS menolak semua data untuk akun pending. Pemeriksaan di sini hanya untuk tampilan. */
 (() => {
   const C = window.AKLAP_CONFIG || {}, sb = window.akSupabase;
@@ -10,7 +11,11 @@
   const $ = (id) => document.getElementById(id);
   const app = $('ms-app'), pesan = $('ms-pesan');
   const langkah = ['l-masuk', 'l-email', 'l-kode', 'l-password', 'l-selesai'];
-  const RE_EMAIL = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@pajak\.go\.id$/i;
+  const LOKAL = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*";
+  const RE_DAFTAR = new RegExp('^' + LOKAL + '@kemenkeu\\.go\\.id$', 'i');           // pendaftaran baru
+  const RE_AKUN = new RegExp('^' + LOKAL + '@(kemenkeu|pajak)\\.go\\.id$', 'i');      // masuk dan lupa password (akun lama @pajak.go.id)
+  const PESAN_DAFTAR = 'Gunakan alamat email kedinasan @kemenkeu.go.id yang valid.';
+  const PESAN_AKUN = 'Gunakan alamat email akun Aklapedia Anda (@kemenkeu.go.id, atau @pajak.go.id untuk akun lama).';
   const MIN = C.passwordMin || 15;
   let alur = null, email = '', hitung = null;
 
@@ -42,7 +47,7 @@
     const m = String((e && (e.message || e.code)) || '');
     const s = e && e.status;
     if (s === 429 || /rate limit|after \d+ seconds|too many/i.test(m)) { const d = /(\d+) seconds?/.exec(m); return d ? `Tunggu ${d[1]} detik sebelum mencoba lagi.` : 'Terlalu banyak percobaan. Silakan coba lagi nanti.'; }
-    if (/pajak\.go\.id|domain/i.test(m)) return 'Gunakan alamat email kedinasan @pajak.go.id yang valid.';
+    if (/kemenkeu\.go\.id|pajak\.go\.id|domain/i.test(m)) return PESAN_DAFTAR;
     if (/fetch|network|Failed to/i.test(m) && !s) return 'Tidak dapat terhubung ke layanan login. Periksa jaringan, lalu coba lagi.';
     return umum;
   };
@@ -50,8 +55,8 @@
   if (!sb) { $('ms-konfig').hidden = false; document.querySelectorAll('form button[type=submit]').forEach((b) => { b.disabled = true; }); }
 
   const TEKS = {
-    register: { email: { judul: 'Daftar akun', ket: 'Kami akan mengirim kode verifikasi 6 angka ke email kedinasan Anda.' }, password: { judul: 'Buat password', tombol: 'Aktifkan akun' }, selesai: { judul: 'Akun aktif', ket: 'Silakan masuk dengan email dan password Aklapedia Anda. Berikutnya tidak perlu kode lagi.' } },
-    reset: { email: { judul: 'Lupa password', ket: 'Masukkan email akun Anda. Kami akan mengirim kode untuk mengatur ulang password.' }, password: { judul: 'Password baru', tombol: 'Simpan password baru' }, selesai: { judul: 'Password diperbarui', ket: 'Semua sesi lama sudah dikeluarkan. Silakan masuk dengan password baru.' } }
+    register: { email: { judul: 'Daftar akun', ket: 'Kami akan mengirim kode verifikasi 6 angka ke email kedinasan Anda.', bantu: 'Pendaftaran baru hanya untuk alamat yang berakhiran tepat @kemenkeu.go.id.' }, password: { judul: 'Buat password', tombol: 'Aktifkan akun' }, selesai: { judul: 'Akun aktif', ket: 'Silakan masuk dengan email dan password Aklapedia Anda. Berikutnya tidak perlu kode lagi.' } },
+    reset: { email: { judul: 'Lupa password', ket: 'Masukkan email akun Anda. Kami akan mengirim kode untuk mengatur ulang password.', bantu: 'Akun lama dengan alamat @pajak.go.id tetap bisa dipakai.' }, password: { judul: 'Password baru', tombol: 'Simpan password baru' }, selesai: { judul: 'Password diperbarui', ket: 'Semua sesi lama sudah dikeluarkan. Silakan masuk dengan password baru.' } }
   };
 
   const mulaiHitung = (detik) => {
@@ -86,7 +91,7 @@
     e.preventDefault(); const f = e.currentTarget;
     const em = f.elements.email.value.trim().toLowerCase(), pw = f.elements.password.value;
     if (!em || !pw) return tulis('Isi email dan password.', 'gagal');
-    if (!RE_EMAIL.test(em)) return tulis('Gunakan alamat email kedinasan @pajak.go.id yang valid.', 'gagal');
+    if (!RE_AKUN.test(em)) return tulis(PESAN_AKUN, 'gagal');
     sibuk(f, true); tulis('Memeriksa…');
     const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
     f.elements.password.value = '';
@@ -105,12 +110,12 @@
   $('l-email').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.currentTarget;
     const em = f.elements.email.value.trim().toLowerCase();
-    if (!RE_EMAIL.test(em)) return tulis('Gunakan alamat email kedinasan @pajak.go.id yang valid.', 'gagal');
+    if (alur === 'register' ? !RE_DAFTAR.test(em) : !RE_AKUN.test(em)) return tulis(alur === 'register' ? PESAN_DAFTAR : PESAN_AKUN, 'gagal');
     email = em; sibuk(f, true); tulis('Mengirim…');
     const { error } = await kirimKode();
     sibuk(f, false);
     // Galat selain batas waktu dan domain disembunyikan agar status akun tidak terbaca.
-    if (error && (error.status === 429 || /seconds|rate|domain|pajak/i.test(error.message || ''))) return tulis(terjemah(error, PESAN_START), 'gagal');
+    if (error && (error.status === 429 || /seconds|rate|domain|pajak|kemenkeu/i.test(error.message || ''))) return tulis(terjemah(error, PESAN_START), 'gagal');
     $('kode-email').textContent = samar(email); $('kode-menit').textContent = C.otpMenit || 10;
     $('kode-otp').value = ''; tulis(PESAN_START);
     tampil('l-kode'); mulaiHitung(C.kirimUlangDetik || 60);

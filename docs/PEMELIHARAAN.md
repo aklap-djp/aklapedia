@@ -22,14 +22,14 @@ Cara biasa: portal > menu akun > **Kelola akses** (hanya Super Admin dapat mengu
 ```sql
 -- beri cakupan satker
 insert into public.user_roles (user_id, role, scope_type, scope_kode, approved_by, catatan)
-select u.id, 'user', 'satker', '990001', (select id from auth.users where email = 'super.admin@pajak.go.id'), 'permintaan nota dinas ...'
-from auth.users u where u.email = 'pengguna@pajak.go.id';
+select u.id, 'user', 'satker', '990001', (select id from auth.users where email = 'super.admin@kemenkeu.go.id'), 'permintaan nota dinas ...'
+from auth.users u where u.email = 'pengguna@kemenkeu.go.id';
 
 -- cabut
-delete from public.user_roles where user_id = (select id from auth.users where email = 'pengguna@pajak.go.id') and scope_kode = '990001';
+delete from public.user_roles where user_id = (select id from auth.users where email = 'pengguna@kemenkeu.go.id') and scope_kode = '990001';
 
 -- nonaktifkan akun (semua data langsung tertutup)
-update public.profiles set status = 'disabled' where email = 'pengguna@pajak.go.id';
+update public.profiles set status = 'disabled' where email = 'pengguna@kemenkeu.go.id';
 ```
 
 Setiap perubahan peran tercatat di `public.audit_logs`.

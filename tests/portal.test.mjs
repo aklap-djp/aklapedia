@@ -25,7 +25,7 @@ test('P01 tanpa sesi: portal tidak memuat data dan mengarah ke halaman masuk (al
 });
 
 test('P02 akun nasional: Beranda dan enam modul (termasuk Aklap Studio), data sama dengan seed, angka KPI, semua halaman tampil', async () => {
-  const { palsu } = await T.akun('nasional.satu@pajak.go.id', [['admin_aklap', 'nasional']]);
+  const { palsu } = await T.akun('nasional.satu@kemenkeu.go.id', [['admin_aklap', 'nasional']]);
   const { w, d, galat, pindah } = await T.buka('', palsu);
   assert.deepEqual(pindah, []);
   const menu = [...d.querySelectorAll('#ak-nav .ak-menu-label')].map((x) => x.textContent);
@@ -45,7 +45,7 @@ test('P02 akun nasional: Beranda dan enam modul (termasuk Aklap Studio), data sa
     else assert.ok(d.getElementById(h).textContent.trim().length > 40, h + ' kosong');
   }
   for (const h of ['hal-insight', 'hal-calendar', 'hal-academy']) assert.equal(d.getElementById(h), null, h + ' sudah dihapus');
-  assert.equal(d.querySelector('.ak-akun-email').textContent, 'nasional.satu@pajak.go.id');
+  assert.equal(d.querySelector('.ak-akun-email').textContent, 'nasional.satu@kemenkeu.go.id');
   assert.match(d.getElementById('ak-akun-menu').textContent, /Admin AKLAP[\s\S]*Nasional/);
   assert.equal(w.AK_LO.daftar.length, 6);
   assert.deepEqual(galat, []);
@@ -53,14 +53,14 @@ test('P02 akun nasional: Beranda dan enam modul (termasuk Aklap Studio), data sa
 
 test('P03 cakupan satker dan kanwil: hanya baris dalam cakupan; tanpa cakupan muncul pemberitahuan', async () => {
   const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-' && fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
-  const a = await T.buka('', (await T.akun('satker.satu@pajak.go.id', [['user', 'satker', sk.kode_satker]])).palsu);
+  const a = await T.buka('', (await T.akun('satker.satu@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]])).palsu);
   assert.deepEqual(json(a.w.MI_DATA.rekap.map((r) => r.kode_satker)), [sk.kode_satker]);
   assert.ok(a.w.MI_DATA.rincian.every((r) => r.kode_satker === sk.kode_satker));
   assert.deepEqual(a.galat, []);
-  const b = await T.buka('', (await T.akun('kanwil.satu@pajak.go.id', [['lo', 'kanwil', sk.kode_kanwil]])).palsu);
+  const b = await T.buka('', (await T.akun('kanwil.satu@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil]])).palsu);
   const harap = fx.data.rekap.filter((r) => r.kode_kanwil === sk.kode_kanwil).map((r) => r.kode_satker).sort();
   assert.deepEqual(json(b.w.MI_DATA.rekap.map((r) => r.kode_satker)).sort(), harap);
-  const c = await T.buka('', (await T.akun('belum.akses@pajak.go.id')).palsu);
+  const c = await T.buka('', (await T.akun('belum.akses@kemenkeu.go.id')).palsu);
   assert.equal(c.w.MI_DATA.rekap.length, 0); assert.equal(c.w.MI_DATA.rincian.length, 0);
   assert.match(c.d.querySelector('.ak-akses-belum').textContent, /belum ditetapkan/);
   assert.equal(c.w.AK_LO.daftar.length, 6, 'direktori LO tetap terbaca akun aktif');
@@ -69,14 +69,14 @@ test('P03 cakupan satker dan kanwil: hanya baris dalam cakupan; tanpa cakupan mu
 
 test('P04 isian Telaah Akun: tersimpan lewat RLS, satker dan pengisi diisi server, di luar cakupan ditolak', async () => {
   const sk = fx.data.rekap.find((r) => fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
-  const { id, palsu } = await T.akun('isian.satu@pajak.go.id', [['user', 'satker', sk.kode_satker]]);
+  const { id, palsu } = await T.akun('isian.satu@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
   const { w, d, galat } = await T.buka('', palsu);
   await ke(w, `#hal=hal-satker&satker=${sk.kode_satker}&jenis=Telaah%20Akun`);
   const tombol = d.querySelector('.mi-isi-btn'); assert.ok(tombol, 'tombol isian');
   tombol.click();
   const f = d.getElementById('mi-form-isi');
   assert.ok(!f.elements.nip && !f.elements.hp && !f.elements.nama, 'NIP/HP/nama tidak diminta');
-  assert.equal(d.getElementById('mi-isi-pengisi').textContent, 'isian.satu@pajak.go.id');
+  assert.equal(d.getElementById('mi-isi-pengisi').textContent, 'isian.satu@kemenkeu.go.id');
   f.elements.status.value = 'Akan diperbaiki'; f.elements.penjelasan.value = 'Akan dikoreksi lewat jurnal penyesuaian bulan ini.';
   f.dispatchEvent(new w.Event('submit', { cancelable: true }));
   await T.jeda(400);
@@ -92,7 +92,7 @@ test('P04 isian Telaah Akun: tersimpan lewat RLS, satker dan pengisi diisi serve
 });
 
 test('P05 Keluar: sesi dicabut, data dibersihkan, diarahkan ke halaman masuk', async () => {
-  const { palsu } = await T.akun('keluar.satu@pajak.go.id', [['user', 'nasional']]);
+  const { palsu } = await T.akun('keluar.satu@kemenkeu.go.id', [['user', 'nasional']]);
   const { w, d, pindah } = await T.buka('', palsu);
   d.querySelector('.ak-akun-btn').click();
   d.querySelector('.ak-akun-keluar').click();
@@ -104,15 +104,15 @@ test('P05 Keluar: sesi dicabut, data dibersihkan, diarahkan ke halaman masuk', a
 
 test('P06 akun pending (password belum dibuat) dikeluarkan oleh penjaga portal', async () => {
   const p = T.buatPalsu();
-  await p.klien.auth.signInWithOtp({ email: 'pending.satu@pajak.go.id', options: { shouldCreateUser: true } });
-  await p.klien.auth.verifyOtp({ email: 'pending.satu@pajak.go.id', token: p.st.kotak.at(-1).kode, type: 'email' });
+  await p.klien.auth.signInWithOtp({ email: 'pending.satu@kemenkeu.go.id', options: { shouldCreateUser: true } });
+  await p.klien.auth.verifyOtp({ email: 'pending.satu@kemenkeu.go.id', token: p.st.kotak.at(-1).kode, type: 'email' });
   const { w, pindah } = await T.buka('', p);
   assert.match(pindah[0] || '', /masuk\/\?belumaktif=1/);
   assert.equal(w.MI_DATA, undefined);
 });
 
 test('P09 sesi lebih dari 12 jam: data kosong di RLS, status expired, portal mengarah ke halaman masuk', async () => {
-  const { id, palsu } = await T.akun('lama.satu@pajak.go.id', [['user', 'nasional']]);
+  const { id, palsu } = await T.akun('lama.satu@kemenkeu.go.id', [['user', 'nasional']]);
   await T.S.db.query("update auth.sessions set created_at = now() - interval '13 hours' where user_id = $1", [id]);
   assert.equal((await palsu.klien.from('telaah_rekap').select('kode_satker')).data.length, 0);
   assert.equal((await palsu.klien.rpc('status_akun')).data, 'expired');
@@ -144,7 +144,7 @@ test('P08 kesetaraan data asli (opsional, lokal): seed dari folder privat, porta
   const T2 = await mulai({ berkasSeed: sql });
   try {
     const src = JSON.parse(fs.readFileSync(path.join(dir, 'mi-data.json'), 'utf8'));
-    const { palsu } = await T2.akun('kesetaraan@pajak.go.id', [['admin_aklap', 'nasional']]);
+    const { palsu } = await T2.akun('kesetaraan@kemenkeu.go.id', [['admin_aklap', 'nasional']]);
     const { w, d, galat } = await T2.buka('', palsu);
     assert.deepEqual(json(w.MI_DATA), src.data); assert.deepEqual(json(w.MI_META), src.meta);
     const angka = (id) => Number(d.querySelector(`[data-draw="${id}"]`).textContent.replace(/\D/g, ''));
