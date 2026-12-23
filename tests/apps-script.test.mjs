@@ -52,3 +52,10 @@ test('A03 jalur lama: tetap jalan selama peralihan, berhenti bila TERIMA_LAMA = 
   const r = siapkan({ TERIMA_LAMA: 'tidak' }).kirim(lama);
   assert.equal(r.ok, false); assert.match(r.pesan, /Aklapedia/);
 });
+
+test('A04 domain 23 Des: isian dari akun @kemenkeu.go.id diterima, akun lama @pajak.go.id tetap diterima, domain lain ditolak', () => {
+  const g = siapkan({ AKLAP_TOKEN: TOKEN });
+  assert.equal(g.kirim({ ...V2, id: 21, email: 'pegawai.baru@kemenkeu.go.id' }).ok, true);
+  assert.equal(g.kirim({ ...V2, id: 22, email: 'akun.lama@pajak.go.id' }).ok, true);
+  for (const e of ['a@sub.kemenkeu.go.id.evil.example', 'a@evilkemenkeu.go.id', 'a@gmail.com']) assert.equal(g.kirim({ ...V2, id: 23, email: e }).ok, false, e);
+});

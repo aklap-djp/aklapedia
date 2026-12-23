@@ -79,3 +79,62 @@ test('T25 A dan B dalam satu batch ditolak dan draf tidak berubah', async () => 
   assert.equal(s.nilai('nr.kbp.c'), '12.000');
   assert.equal(s.nilai('lo.bbj.c'), '1.000');
 });
+
+test('S40 LK-03: lampiran tambahan yang dipilih wajib diunggah; ekspor final terblokir, simpan dan pratinjau tetap bisa', async () => {
+  const s = await buka(), { w, d, jeda, tombol } = s;
+  const ekspor = async () => { d.querySelector('#bar [data-ui="export"]').click(); await jeda(); };
+  const tutup = async () => { d.getElementById('close').click(); await jeda(); };
+  const cek = d.querySelector('input[data-c="l.2"]'); cek.checked = true; cek.dispatchEvent(new w.Event('change', { bubbles: true })); await jeda();
+  const st = () => d.querySelector('[data-lamp="2"] .lamp-st').textContent;
+  assert.equal(st(), 'Dipilih · unggah berkas');
+  await ekspor();
+  assert.equal(d.getElementById('bDoc').disabled, true); assert.equal(d.getElementById('printBtn').disabled, true);
+  assert.match(d.getElementById('lampBlok').textContent, /1 lampiran dipilih belum diunggah[\s\S]*Kertas Kerja Telaah/);
+  assert.equal(d.getElementById('bSave').disabled, false, 'simpan draf tetap bisa');
+  await tutup();
+  // Unggah berkas fiktif.
+  const inp = d.querySelector('[data-lamp="2"] input[type=file]');
+  Object.defineProperty(inp, 'files', { value: [new w.File(['%PDF-1.4 fiktif'], 'kertas-kerja-fiktif.pdf', { type: 'application/pdf' })], configurable: true });
+  inp.dispatchEvent(new w.Event('change')); await jeda();
+  assert.match(st(), /^Diunggah · kertas-kerja-fiktif\.pdf/);
+  await ekspor();
+  assert.equal(d.getElementById('bDoc').disabled, false); assert.equal(d.getElementById('lampBlok'), null);
+  await tutup();
+  // Simpan draf: JSON hanya memuat nama berkas. Buka ulang: perlu ditautkan ulang dan ekspor kembali terblokir.
+  let json = '';
+  w.URL.createObjectURL = (b) => { const r = new w.FileReader(); r.onload = () => { json = r.result; }; r.readAsText(b); return 'blob:uji'; }; w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = function () {};
+  d.getElementById('bSave').click(); await jeda(100);
+  const draf = JSON.parse(json);
+  assert.deepEqual(draf.lampFile['2'], { nama: 'kertas-kerja-fiktif.pdf', ukuran: 15, tipe: 'application/pdf' });
+  assert.doesNotMatch(json, /PDF-1\.4/, 'isi berkas tidak masuk draf');
+  if (!w.Blob.prototype.text) w.Blob.prototype.text = function () { return new Promise((r) => { const fr = new w.FileReader(); fr.onload = () => r(fr.result); fr.readAsText(this); }); };
+  const fo = d.getElementById('fOpen');
+  Object.defineProperty(fo, 'files', { value: [new w.File([json], 'draf.json', { type: 'application/json' })], configurable: true });
+  fo.dispatchEvent(new w.Event('change'));
+  let ya; for (let i = 0; i < 40 && !(ya = tombol(/^\s*Buka draf/)); i++) await jeda(40);
+  assert.ok(ya, 'konfirmasi buka draf: ' + d.getElementById('msg').textContent); ya.click(); await jeda(150);
+  assert.match(st(), /^Perlu ditautkan ulang · kertas-kerja-fiktif\.pdf/);
+  await ekspor(); assert.equal(d.getElementById('bHtml').disabled, true); await tutup();
+  // Batalkan pilihan: tidak lagi wajib.
+  const c2 = d.querySelector('input[data-c="l.2"]'); c2.checked = false; c2.dispatchEvent(new w.Event('change', { bubbles: true })); await jeda();
+  assert.equal(st(), 'Tidak disertakan');
+  await ekspor(); assert.equal(d.getElementById('bDoc').disabled, false);
+});
+
+test('S41 LK-05: di dalam portal (bingkai) menu bagian tidak tampil berdampingan; dibuka lewat tombol Bagian LK', async () => {
+  const dom = new JSDOM(HTML, {
+    runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://uji.invalid/assets/studio/lk.html?tertanam=1',
+    beforeParse(w) {
+      w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+      w.HTMLElement.prototype.scrollIntoView = function () {}; w.scrollTo = () => {}; w.console.error = () => {};
+    }
+  });
+  const d = dom.window.document; await new Promise((r) => setTimeout(r, 300));
+  assert.equal(d.body.classList.contains('embed'), true);
+  const t = d.getElementById('toggle'); assert.match(t.textContent, /Bagian LK/); assert.equal(t.getAttribute('aria-label'), 'Bagian LK');
+  t.click(); assert.equal(d.body.classList.contains('opened'), true, 'daftar bagian terbuka');
+  // Di luar bingkai menu samping tetap seperti semula.
+  const s = await buka(); assert.equal(s.d.body.classList.contains('embed'), false);
+  dom.window.close();
+});

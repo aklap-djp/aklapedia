@@ -990,7 +990,7 @@ const MAN=['Angka LRA, Neraca, LO, dan LPE sama dengan cetakan SAKTI/MonSAKTI.',
 
 /* ---------- state ---------- */
 const DEF_ID={per:'',kmn:'KEMENTERIAN KEUANGAN REPUBLIK INDONESIA',es1:'DIREKTORAT JENDERAL PAJAK',kanwil:'',nama:'',kode:'',ba:'015',alamat:'',telp:'',kota:'',ta:String(new Date().getFullYear()),jenis:'Tahunan (Unaudited)',tgllap:'',kpa:'',nip:'',jab:'Kepala Kantor',unit:''};
-function blank(){const t={};for(const k in DT)t[k]=DT[k].def.map(r=>({...r}));const c={};LAMP.forEach((_,i)=>c['l.'+i]=false);return{sample:false,id:{...DEF_ID},n:{},t,x:{},c,cov:null,src:{},konflik:[]}}
+function blank(){const t={};for(const k in DT)t[k]=DT[k].def.map(r=>({...r}));const c={};LAMP.forEach((_,i)=>c['l.'+i]=false);return{sample:false,id:{...DEF_ID},n:{},t,x:{},c,cov:null,src:{},konflik:[],lampFile:{},ungkap:{}}}
 function sample(){
  const s=blank();s.sample=true;
  Object.assign(s.id,{kanwil:'Kantor Wilayah DJP Contoh',nama:'KPP Pratama Contoh',kode:'999999',alamat:'Jalan Merdeka Nomor 10, Kota Contoh 12345',telp:'(021) 555 0100',kota:'Kota Contoh',ta:'2026',jenis:'Tahunan (Unaudited)',tgllap:'2027-02-10',unit:'KP2KP Contoh',nip:'000000000000000000',kpa:'Nama KPA Contoh'});
@@ -1044,7 +1044,7 @@ function sample(){
  return s}
 
 let S;const KEY='template-lk-uakpa-v1';
-function norm(o){const b=blank();o=o||{};return{sample:!!o.sample,id:{...b.id,...(o.id||{}),kmn:DEF_ID.kmn,es1:DEF_ID.es1,ba:DEF_ID.ba},n:{...(o.n||{})},t:{...b.t,...(o.t||{})},x:{...(o.x||{})},c:{...b.c,...(o.c||{})},history:Array.isArray(o.history)?o.history.filter(r=>r&&r.file):[],alerts:Array.isArray(o.alerts)?o.alerts.map(String):[],origin:o.origin||null,derived:{...o.derived},cov:okCov(o.cov),src:Object.fromEntries(Object.entries(o.src&&typeof o.src==='object'?o.src:{}).filter(([k,v])=>typeof k==='string'&&['tb','lo','man'].includes(v))),konflik:Array.isArray(o.konflik)?o.konflik.filter(x=>x&&typeof x.k==='string'&&Number.isFinite(x.baru)):[]}}
+function norm(o){const b=blank();o=o||{};return{sample:!!o.sample,id:{...b.id,...(o.id||{}),kmn:DEF_ID.kmn,es1:DEF_ID.es1,ba:DEF_ID.ba},n:{...(o.n||{})},t:{...b.t,...(o.t||{})},x:{...(o.x||{})},c:{...b.c,...(o.c||{})},history:Array.isArray(o.history)?o.history.filter(r=>r&&r.file):[],alerts:Array.isArray(o.alerts)?o.alerts.map(String):[],origin:o.origin||null,derived:{...o.derived},cov:okCov(o.cov),src:Object.fromEntries(Object.entries(o.src&&typeof o.src==='object'?o.src:{}).filter(([k,v])=>typeof k==='string'&&['tb','lo','man'].includes(v))),konflik:Array.isArray(o.konflik)?o.konflik.filter(x=>x&&typeof x.k==='string'&&Number.isFinite(x.baru)):[],lampFile:Object.fromEntries(Object.entries(o.lampFile&&typeof o.lampFile==='object'?o.lampFile:{}).filter(([k,v])=>/^\d+$/.test(k)&&v&&typeof v.nama==='string').map(([k,v])=>[k,{nama:String(v.nama).slice(0,200),ukuran:+v.ukuran||0,tipe:String(v.tipe||'').slice(0,100)}])),ungkap:Object.fromEntries(Object.entries(o.ungkap&&typeof o.ungkap==='object'?o.ungkap:{}).filter(([k,v])=>/^\d+@/.test(k)&&v&&typeof v.tujuan==='string').map(([k,v])=>[k,{baris:String(v.baris||''),tujuan:String(v.tujuan),label:String(v.label||''),waktu:String(v.waktu||'')}]))}}
 function okCov(v){return v&&typeof v.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v.src)&&v.w>0&&v.h>0?{src:v.src,w:+v.w,h:+v.h}:null}
 function renderCov(){const c=S.cov,im=document.getElementById('covImg'),df=document.getElementById('covDef');if(!im)return;
  im.classList.toggle('hide',!c);df.classList.toggle('hide',!!c);const img=im.querySelector('img');if(c)img.src=c.src;else img.removeAttribute('src');
@@ -1764,5 +1764,138 @@ document.addEventListener('drop',e=>{if(!hasFiles(e)&&!(e.dataTransfer?.files||[
 document.querySelectorAll('[data-face]').forEach(e=>e.innerHTML=face(e.dataset.face));
 document.querySelectorAll('[data-rows]').forEach(e=>e.innerHTML=rowsHtml(e.dataset.rows));
 document.querySelectorAll('[data-oh]').forEach(e=>{if(STATIC_OH.has(e.dataset.oh))e.innerHTML=OH[e.dataset.oh]()});
-S=sample();fill();showPage('home');}
+S=sample();fill();showPage('home');
+/* ===== Tahap 4 konsolidasi 23 Des (LK-03, LK-05). Tambahan terpisah dari kode utama Studio. =====
+   LK-05: di dalam portal (bingkai), menu bagian Studio tidak tampil berdampingan dengan menu Aklapedia; dibuka lewat
+   satu tombol "Bagian LK", dengan nama halaman aktif di sebelahnya dan Simpan Draf, Pratinjau, Ekspor di kanan.
+   LK-03: lampiran tambahan yang dipilih wajib diunggah. Berkas dibaca lokal di perangkat dan tidak dikirim ke jaringan.
+   Draf JSON hanya menyimpan nama dan ukuran berkas; setelah draf dibuka ulang, berkas perlu ditautkan ulang.
+   Simpan draf dan pratinjau tetap bisa; ekspor final (Word, HTML, cetak) diblokir selama ada lampiran dipilih tanpa berkas. */
+(()=>{
+ /* ---------- LK-05: satu navigasi saat tertanam di portal ---------- */
+ let tertanam=/[?&]tertanam=1\b/.test(location.search);try{tertanam=tertanam||window.self!==window.top}catch(e){tertanam=true}
+ if(tertanam){document.body.classList.add('embed');const t=$('toggle');t.setAttribute('aria-label','Bagian LK');t.insertAdjacentHTML('beforeend','<span>Bagian LK</span>')}
+ const css=document.createElement('style');css.textContent=`
+ .embed #rail{display:none;width:235px;z-index:13}.embed.opened #rail{display:flex}.embed #stage{margin-left:0}
+ .embed #toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:700}
+ .embed .crumb{font-size:0}.embed .crumb b{font-size:14px}
+ .lamp-baris{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px 28px;font-size:12.5px}
+ .lamp-st{padding:2px 9px;border-radius:99px;background:#eef2fb;color:#3a4a6b}.lamp-st.wajib{background:#fff2c7;color:#7a4f00}.lamp-st.ok{background:#e3f4ec;color:#08735d}
+ .lamp-baris button{padding:4px 10px;font-size:12px;min-height:30px}
+ #lampBlok{background:#fff2c7;color:#5d3d00;border-radius:12px;padding:12px 14px;margin:0 0 8px;font-size:13px}#lampBlok ul{margin:6px 0;padding-left:18px}
+ #exportOptions button[disabled]{opacity:.5;cursor:not-allowed}`;document.head.append(css);
+
+ /* ---------- LK-03: lampiran tambahan wajib unggah ---------- */
+ const FILES=new Map();
+ const meta=()=>(S.lampFile??={});
+ const kb=n=>n<1024*1024?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
+ const kurang=()=>LAMP.map((l,i)=>[l,i]).filter(([,i])=>S.c['l.'+i]&&!FILES.has(i));
+ const BATAS=20*1024*1024;
+ function baris(i){
+  const inp=document.querySelector(`input[data-c="l.${i}"]`);if(!inp)return;
+  const lbl=inp.closest('label');let w=lbl.nextElementSibling;
+  if(!w||!w.classList.contains('lamp-baris')){w=document.createElement('div');w.className='lamp-baris noexp';w.dataset.lamp=i;lbl.after(w)}
+  const dipilih=!!S.c['l.'+i],f=FILES.get(i),m=meta()[i];
+  const st=document.createElement('span');st.className='lamp-st';
+  if(!dipilih)st.textContent=f?'Tidak disertakan · berkas tetap tersimpan sementara':'Tidak disertakan';
+  else if(f){st.textContent='Diunggah · '+f.name+' ('+kb(f.size)+')';st.classList.add('ok')}
+  else if(m){st.textContent='Perlu ditautkan ulang · '+m.nama;st.classList.add('wajib')}
+  else{st.textContent='Dipilih · unggah berkas';st.classList.add('wajib')}
+  const b=(t,fn)=>{const x=document.createElement('button');x.type='button';x.textContent=t;x.onclick=fn;return x};
+  const pilih=document.createElement('input');pilih.type='file';pilih.hidden=true;pilih.accept='.pdf,.xlsx,.xls,.docx,.doc,.jpg,.jpeg,.png';pilih.dataset.lampFile=i;
+  pilih.onchange=()=>{const x=pilih.files&&pilih.files[0];if(!x)return;if(x.size>BATAS){msg('Berkas lebih dari 20 MB. Kecilkan dulu sebelum dilampirkan.');return}
+   FILES.set(i,x);meta()[i]={nama:x.name,ukuran:x.size,tipe:x.type||''};if(!S.c['l.'+i]){S.c['l.'+i]=true;inp.checked=true}touch();refresh()};
+  const aksi=[];
+  if(dipilih&&!f)aksi.push(b(m?'Tautkan ulang':'Unggah',()=>pilih.click()));
+  if(f){aksi.push(b('Lihat',()=>{const u=URL.createObjectURL(f);window.open(u,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(u),60000)}),b('Ganti',()=>pilih.click()),b('Hapus',()=>{FILES.delete(i);delete meta()[i];touch();refresh()}))}
+  w.replaceChildren(st,...aksi,pilih);
+ }
+ const gambarLamp=()=>LAMP.forEach((_,i)=>baris(i));
+ window.akLampiran={berkas:()=>new Map(FILES),kurang:()=>kurang().map(([l])=>l)};
+
+ /* Ekspor final diblokir bila ada lampiran dipilih tanpa berkas. Pratinjau dan simpan draf tetap bisa. */
+ const FINAL=['bDoc','bHtml','printBtn'];
+ function jagaEkspor(){
+  const k=kurang(),box=$('exportOptions');let n=$('lampBlok');
+  FINAL.forEach(id=>{$(id).disabled=k.length>0});
+  if(!k.length){if(n)n.remove();return}
+  if(!n){n=document.createElement('div');n.id='lampBlok';n.setAttribute('role','alert');box.prepend(n)}
+  n.innerHTML='';const p=document.createElement('p');p.style.margin='0';p.textContent=`Ekspor final belum bisa: ${k.length} lampiran dipilih belum diunggah. Simpan draf dan pratinjau tetap bisa.`;
+  const ul=document.createElement('ul');k.forEach(([l])=>{const li=document.createElement('li');li.textContent=l;ul.append(li)});
+  const go=document.createElement('button');go.type='button';go.textContent='Buka bagian Lampiran';go.onclick=()=>{shut();showPage('lampiran')};
+  n.append(p,ul,go);
+ }
+ const panelAsli=panel;
+ panel=function(kind,...r){const h=panelAsli.call(this,kind,...r);if(kind==='export')jagaEkspor();return h};
+ const printAsli=printReport;
+ printReport=function(){if(kurang().length){panel('export');return}return printAsli.apply(this,arguments)};
+ $('printBtn').onclick=printReport;
+ const refreshAsli=refresh;
+ refresh=function(){const h=refreshAsli.apply(this,arguments);try{gambarLamp();if(!$('exportOptions').hidden)jagaEkspor()}catch(e){}return h};
+ /* Draf yang dibuka ulang: berkas tidak ikut di JSON, jadi hapus berkas lama di memori. */
+ const swapAsli=swapDraft;
+ swapDraft=function(o,...r){FILES.clear();return swapAsli.call(this,o,...r)};
+ gambarLamp();
+})();
+
+/* ===== LK-05: pengungkapan CaLK dari keputusan penelaah di Aklap Monitor =====
+   Hanya saat Studio dibuka di dalam portal (asal sama). Dibaca dari keputusan penelaah yang sah dan terbaru
+   (portal: AK.terkirim, sudah dibatasi RLS) untuk satker yang sama dengan identitas Studio dan tahun data yang sama.
+   Pengguna memeriksa tujuan bagian F, isi dan nominal sebelum menambahkan. Penanda keputusan disimpan di draf agar
+   tidak disisipkan dua kali. Bila keputusan berubah, usulan muncul lagi untuk ditinjau; teks yang sudah ada tidak dihapus. */
+(()=>{
+ const TUJUAN=[['f.lain','F.11 Pengungkapan Lain-lain'],['f.out','F.6 Outstanding'],['f.bmn','F.7 Barang Milik Negara'],['f.ll','F.4 Perbedaan LRA dan LO'],['f.ksn','F.10 Kejadian setelah tanggal neraca']].filter(([k])=>document.querySelector(`textarea[data-x="${k}"]`));
+ const rp=v=>v==null||v===''?'':'Rp'+new Intl.NumberFormat('id-ID').format(+v);
+ const usulan=()=>{
+  let P;try{P=window.parent;if(!P||P===window||!P.AK||!P.AK.terkirim||!P.AK.terkirim.verifikasi)return[]}catch(e){return[]}
+  const kode=String(S.id.kode||''),ta=String(S.id.ta||''),posisi=String((P.MI_META||{}).posisi||'');
+  if(!/^\d{6}$/.test(kode)||!ta||!posisi.startsWith(ta))return[];
+  const rin=new Map(((P.MI_DATA||{}).rincian||[]).map(r=>[r.id,r]));
+  return[...P.AK.terkirim.baris.entries()].filter(([id,b])=>b.kep&&b.kep.perlu_calk&&rin.has(id)&&rin.get(id).kode_satker===kode)
+   .map(([id,b])=>{const r=rin.get(id);return{kunci:b.kep.tindak_lanjut_id+'@'+b.kep.created_at,baris:id,r,kep:b.kep,kirim:b.kirim}});
+ };
+ const sudah=()=>(S.ungkap??={});
+ const belum=()=>usulan().filter(u=>!sudah()[u.kunci]);
+ const draf=u=>`Pada ${u.r.tanggal||'periode laporan'} terdapat transaksi ${u.r.jenis} dokumen ${u.r.dokumen||'-'} (${u.r.uraian||'tanpa uraian'})${u.r.nilai!=null?' senilai '+rp(u.r.nilai):''} yang belum dikoreksi sampai tanggal pelaporan.${u.kep.catatan?' Catatan penelaah: '+u.kep.catatan+'.':''} Penjelasan satker: ${u.kirim.penjelasan||'-'}`;
+ function lencana(){
+  const n=belum().length,b=document.querySelector('#index [data-to="calk"]');if(!b)return;
+  let s=b.querySelector('.ungkap-n');if(!n){if(s)s.remove();return}
+  if(!s){s=document.createElement('span');s.className='ungkap-n';b.append(s)}
+  s.textContent=n;s.setAttribute('aria-label',n+' transaksi perlu ditinjau untuk pengungkapan');
+ }
+ function kotak(){
+  const body=$('calk').querySelector('.body');let k=$('ungkapBox');const U=belum();
+  if(!U.length){if(k)k.remove();return}
+  if(!k){k=document.createElement('div');k.id='ungkapBox';k.className='noexp';body.prepend(k)}
+  if(k.dataset.buka==='1')return gambarDaftar(k,U);
+  k.innerHTML='';const p=document.createElement('p');p.textContent=`${U.length} transaksi perlu ditinjau untuk pengungkapan, ditandai penelaah di Aklap Monitor.`;
+  const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='Tinjau Pengungkapan';b.onclick=()=>{k.dataset.buka='1';gambarDaftar(k,belum())};
+  k.append(p,b);
+ }
+ function gambarDaftar(k,U){
+  k.innerHTML='';const h=document.createElement('p');h.innerHTML='<b>Tinjau Pengungkapan</b>. Periksa tujuan bagian, isi dan nominal sebelum menambahkan. Penyebab dan kebijakan tetap diisi atau disetujui manusia.';k.append(h);
+  U.forEach(u=>{
+   const w=document.createElement('div');w.className='ungkap-item';w.dataset.kunci=u.kunci;
+   const t=document.createElement('p');t.className='ungkap-ref';t.textContent=`${u.r.jenis} · ${u.r.dokumen||'-'} · ${rp(u.r.nilai)} · keputusan ${u.kep.keputusan} ${String(u.kep.created_at).slice(0,10)}`;
+   const ganti=Object.entries(sudah()).find(([kk,v])=>v.baris===u.baris&&kk!==u.kunci);
+   if(ganti){const g=document.createElement('p');g.className='ungkap-ubah';g.textContent='Keputusan penelaah berubah sejak usulan sebelumnya ditambahkan ke '+ganti[1].label+'. Tinjau teks yang sudah ada; teks itu tidak dihapus.';w.append(g)}
+   const ta=document.createElement('textarea');ta.value=draf(u);ta.setAttribute('aria-label','Draf pengungkapan');
+   const sel=document.createElement('select');TUJUAN.forEach(([v,l])=>sel.append(new Option(l,v)));sel.setAttribute('aria-label','Bagian tujuan');
+   const add=document.createElement('button');add.type='button';add.className='primary';add.textContent='Tambahkan ke CaLK';
+   add.onclick=()=>{if(sudah()[u.kunci])return;const x=sel.value,l=sel.options[sel.selectedIndex].text,teks=ta.value.trim();if(!teks)return;
+    S.x[x]=(S.x[x]?S.x[x].replace(/\s+$/,'')+'\n\n':'')+teks;sudah()[u.kunci]={baris:u.baris,tujuan:x,label:l,waktu:new Date().toISOString()};
+    const e=document.querySelector(`textarea[data-x="${x}"]`);if(e){e.value=S.x[x];grow(e)}touch();refresh();msg('Ditambahkan ke '+l+'.')};
+   w.append(t,ta,sel,add);k.append(w);
+  });
+  const tutup=document.createElement('button');tutup.type='button';tutup.textContent='Tutup';tutup.onclick=()=>{k.dataset.buka='';kotak()};k.append(tutup);
+ }
+ const css=document.createElement('style');css.textContent=`.ungkap-n{margin-left:auto;background:#ffcf4b;color:#3b2a00;border-radius:99px;font-size:11px;font-weight:800;padding:1px 8px}
+ #ungkapBox{background:#fff7dd;border:1px solid #f0d58a;border-radius:14px;padding:14px 16px;margin:0 0 16px}#ungkapBox p{margin:0 0 8px}
+ .ungkap-item{border-top:1px solid #f0d58a;padding-top:10px;margin-top:10px}.ungkap-ref{font-size:12.5px;color:#5d4a10}.ungkap-ubah{color:#8a3b00;font-weight:650}
+ .ungkap-item select{margin:0 8px 8px 0}`;document.head.append(css);
+ const rf=refresh;refresh=function(){const h=rf.apply(this,arguments);try{lencana();kotak()}catch(e){}return h};
+ window.akUngkap={usulan:()=>usulan().length,belum:()=>belum().length};
+ lencana();kotak();
+})();
+}
 </script></body></html>

@@ -2,7 +2,7 @@
 (() => {
   const section = document.getElementById('hal-lk'), frame = document.getElementById('lk-frame');
   if (!section || !frame) return;
-  const pasang = () => { if (!section.hidden && !frame.getAttribute('src')) frame.setAttribute('src', 'assets/studio/lk.html'); };
+  const pasang = () => { if (!section.hidden && !frame.getAttribute('src')) frame.setAttribute('src', 'assets/studio/lk.html?tertanam=1'); };
   new MutationObserver(pasang).observe(section, { attributes: true, attributeFilter: ['hidden'] });
   pasang();
 })();

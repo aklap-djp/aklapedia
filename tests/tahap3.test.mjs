@@ -73,3 +73,33 @@ test('V11 tabel keputusan belum ada (migration belum dijalankan): angka tetap, C
   assert.equal(d.querySelector('.ak-verif-btn'), null);
   assert.deepEqual(galat, []);
 });
+
+test('S50 LK-05: keputusan penelaah "perlu CaLK" muncul di Studio satker yang sama, ditambahkan sekali ke bagian F yang dipilih', async () => {
+  const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-' && fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
+  const ta = fx.data.rincian.find((x) => x.kode_satker === sk.kode_satker && x.jenis === 'Telaah Akun');
+  const satker = await T.akun('studio.satker@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
+  const lo = await T.akun('studio.lo@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil]]);
+  await satker.palsu.klien.from('tindak_lanjut').insert({ id_baris: ta.id, status: 'Akan diperbaiki', penjelasan: 'Koreksi dijadwalkan tahun depan.' });
+  const id = (await T.S.db.query('select id from public.tindak_lanjut where id_baris = $1 order by id desc limit 1', [ta.id])).rows[0].id;
+  await lo.palsu.klien.from('tindak_lanjut_keputusan').insert({ tindak_lanjut_id: id, keputusan: 'diterima', perlu_calk: true });
+  const s = await T.buka('#hal=hal-lk', satker.palsu);
+  const fr = s.d.getElementById('lk-frame');
+  for (let i = 0; i < 60 && !(fr.contentWindow && fr.contentWindow.akUngkap); i++) await T.jeda(100);
+  const fw = fr.contentWindow, fd = fw.document; assert.ok(fw.akUngkap, 'Studio termuat');
+  fw.Element.prototype.scrollIntoView = function () {}; fw.scrollTo = () => {}; // jsdom tidak punya tata letak
+  const isi = (k, v) => { const e = fd.querySelector(`[data-i="${k}"]`); e.value = v; e.dispatchEvent(new fw.Event('input', { bubbles: true })); e.dispatchEvent(new fw.Event('change', { bubbles: true })); };
+  isi('kode', '123456'); await T.jeda(80);
+  assert.equal(fw.akUngkap.belum(), 0, 'satker lain tidak menerima usulan');
+  isi('kode', sk.kode_satker); isi('ta', '2026'); await T.jeda(900);
+  assert.equal(fw.akUngkap.belum(), 1);
+  assert.equal(fd.querySelector('#index [data-to="calk"] .ungkap-n').textContent, '1');
+  fd.querySelector('#index [data-to="calk"]').click(); await T.jeda(80);
+  const box = fd.getElementById('ungkapBox'); assert.match(box.textContent, /1 transaksi perlu ditinjau untuk pengungkapan/);
+  box.querySelector('button').click(); await T.jeda(50);
+  const item = fd.querySelector('.ungkap-item'); assert.match(item.querySelector('textarea').value, new RegExp(ta.dokumen.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')));
+  item.querySelector('select').value = 'f.lain'; item.querySelector('button.primary').click(); await T.jeda(80);
+  assert.match(fd.querySelector('textarea[data-x="f.lain"]').value, /Koreksi dijadwalkan tahun depan/);
+  assert.equal(fw.akUngkap.belum(), 0); assert.equal(fd.getElementById('ungkapBox'), null, 'tanpa pemberitahuan bila kosong');
+  assert.equal(fd.querySelector('#index [data-to="calk"] .ungkap-n'), null);
+  assert.deepEqual(s.galat, []);
+});
