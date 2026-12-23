@@ -3,11 +3,12 @@
   const D = window.AK_JURNAL, akar = document.getElementById('aj');
   if (!D || !akar) return;
   const { el, svg } = window.AK;
-  const UTAMA = ['212112', '219211', '114112'];
   const nama = (k) => D.kamus_akun[k] || '';
   const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const pangkat = (k) => { const i = UTAMA.indexOf(k); return i < 0 ? UTAMA.length : i; };
-  const GRUP = D.jurnal.slice().sort((a, b) => pangkat(a.akun) - pangkat(b.akun) || a.akun.localeCompare(b.akun));
+  /* JRN-01: tanpa akun prioritas. Kode enam digit (teks bernol depan) diurutkan menaik, termasuk akun baru dan hasil pencarian. */
+  const urutKode = (a, b) => String(a).padStart(6, '0').localeCompare(String(b).padStart(6, '0'), 'en', { numeric: true });
+  const GRUP = D.jurnal.slice().sort((a, b) => urutKode(a.akun, b.akun));
+  const TOTAL = GRUP.reduce((n, g) => n + g.baris.length, 0);
 
   /* ---------- Pencarian. Angka dicocokkan dengan kode debit/kredit saja; kata pendek seperti "air" harus kata utuh. ---------- */
   const st = { q: '', tab: null };
@@ -25,7 +26,7 @@
   const sel = (label, isi, kelas) => { const td = el('td', kelas || ''); td.dataset.l = label; td.append(isi); return td; };
 
   /* ---------- Jurnal Manual ---------- */
-  const buka = new Set([GRUP[0].akun]);
+  const buka = new Set(); // Saat pertama masuk semua akun tertutup.
   const kelompok = ({ g, baris }) => {
     const d = el('details', 'aj-akun'), s = el('summary'), t = el('table', 'aj-tabel'), tb = el('tbody'), cari = !!st.q.trim();
     d.dataset.akun = g.akun; d.open = cari || buka.has(g.akun);
@@ -82,7 +83,8 @@
     const tab = st.tab || (!nm && t.length ? 'telusur' : 'manual');
     tb.forEach((b, i) => { const on = TAB[i][0] === tab; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; b.querySelector('.reg-n').textContent = i ? t.length : nm; });
     isi.setAttribute('aria-labelledby', 'aj-tab-' + tab);
-    info.textContent = (tab === 'manual' ? D.catatan_manual : D.catatan_penelusuran) + (cari && tab === 'telusur' && !nm ? ' Tidak ada jurnal manual untuk pencarian ini.' : '');
+    const ringkas = tab !== 'manual' ? '' : cari ? `${m.length} akun · ${nm} jurnal cocok. ` : `${GRUP.length} akun · ${TOTAL} jurnal. `;
+    info.textContent = ringkas + (tab === 'manual' ? D.catatan_manual : D.catatan_penelusuran) + (cari && tab === 'telusur' && !nm ? ' Tidak ada jurnal manual untuk pencarian ini.' : '');
     semua.hidden = cari || tab !== 'manual'; semua.textContent = GRUP.every((g) => buka.has(g.akun)) ? 'Tutup semua' : 'Buka semua';
     if (tab === 'manual' ? nm : t.length) { daftar.replaceChildren(...(tab === 'manual' ? m.map(kelompok) : t.map(telusur))); return; }
     const k = el('div', 'ak-kosong'), aksi = el('div', 'mi-alat'), n = tab === 'manual' ? t.length : nm;

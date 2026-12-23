@@ -990,7 +990,7 @@ const MAN=['Angka LRA, Neraca, LO, dan LPE sama dengan cetakan SAKTI/MonSAKTI.',
 
 /* ---------- state ---------- */
 const DEF_ID={per:'',kmn:'KEMENTERIAN KEUANGAN REPUBLIK INDONESIA',es1:'DIREKTORAT JENDERAL PAJAK',kanwil:'',nama:'',kode:'',ba:'015',alamat:'',telp:'',kota:'',ta:String(new Date().getFullYear()),jenis:'Tahunan (Unaudited)',tgllap:'',kpa:'',nip:'',jab:'Kepala Kantor',unit:''};
-function blank(){const t={};for(const k in DT)t[k]=DT[k].def.map(r=>({...r}));const c={};LAMP.forEach((_,i)=>c['l.'+i]=false);return{sample:false,id:{...DEF_ID},n:{},t,x:{},c,cov:null}}
+function blank(){const t={};for(const k in DT)t[k]=DT[k].def.map(r=>({...r}));const c={};LAMP.forEach((_,i)=>c['l.'+i]=false);return{sample:false,id:{...DEF_ID},n:{},t,x:{},c,cov:null,src:{},konflik:[]}}
 function sample(){
  const s=blank();s.sample=true;
  Object.assign(s.id,{kanwil:'Kantor Wilayah DJP Contoh',nama:'KPP Pratama Contoh',kode:'999999',alamat:'Jalan Merdeka Nomor 10, Kota Contoh 12345',telp:'(021) 555 0100',kota:'Kota Contoh',ta:'2026',jenis:'Tahunan (Unaudited)',tgllap:'2027-02-10',unit:'KP2KP Contoh',nip:'000000000000000000',kpa:'Nama KPA Contoh'});
@@ -1044,7 +1044,7 @@ function sample(){
  return s}
 
 let S;const KEY='template-lk-uakpa-v1';
-function norm(o){const b=blank();o=o||{};return{sample:!!o.sample,id:{...b.id,...(o.id||{}),kmn:DEF_ID.kmn,es1:DEF_ID.es1,ba:DEF_ID.ba},n:{...(o.n||{})},t:{...b.t,...(o.t||{})},x:{...(o.x||{})},c:{...b.c,...(o.c||{})},history:Array.isArray(o.history)?o.history.filter(r=>r&&r.file):[],alerts:Array.isArray(o.alerts)?o.alerts.map(String):[],origin:o.origin||null,derived:{...o.derived},cov:okCov(o.cov)}}
+function norm(o){const b=blank();o=o||{};return{sample:!!o.sample,id:{...b.id,...(o.id||{}),kmn:DEF_ID.kmn,es1:DEF_ID.es1,ba:DEF_ID.ba},n:{...(o.n||{})},t:{...b.t,...(o.t||{})},x:{...(o.x||{})},c:{...b.c,...(o.c||{})},history:Array.isArray(o.history)?o.history.filter(r=>r&&r.file):[],alerts:Array.isArray(o.alerts)?o.alerts.map(String):[],origin:o.origin||null,derived:{...o.derived},cov:okCov(o.cov),src:Object.fromEntries(Object.entries(o.src&&typeof o.src==='object'?o.src:{}).filter(([k,v])=>typeof k==='string'&&['tb','lo','man'].includes(v))),konflik:Array.isArray(o.konflik)?o.konflik.filter(x=>x&&typeof x.k==='string'&&Number.isFinite(x.baru)):[]}}
 function okCov(v){return v&&typeof v.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v.src)&&v.w>0&&v.h>0?{src:v.src,w:+v.w,h:+v.h}:null}
 function renderCov(){const c=S.cov,im=document.getElementById('covImg'),df=document.getElementById('covDef');if(!im)return;
  im.classList.toggle('hide',!c);df.classList.toggle('hide',!!c);const img=im.querySelector('img');if(c)img.src=c.src;else img.removeAttribute('src');
@@ -1402,7 +1402,7 @@ let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(refresh,120)};
 /* ---------- events ---------- */
 document.addEventListener('input',e=>{const t=e.target;
  if(t.matches('[data-i]')){S.id[t.dataset.i]=t.value;later()}
- else if(t.matches('input.num[data-k]')){const v=parse(t.value);if(v==null)delete S.n[t.dataset.k];else S.n[t.dataset.k]=t.hasAttribute('data-neg')?Math.abs(v):v;later()}
+ else if(t.matches('input.num[data-k]')){const v=parse(t.value);if(v==null)delete S.n[t.dataset.k];else S.n[t.dataset.k]=t.hasAttribute('data-neg')?Math.abs(v):v;(S.src??={})[t.dataset.k]='man';S.konflik=(S.konflik||[]).filter(x=>x.k!==t.dataset.k);later()}
  else if(t.matches('[data-tk]')){const [id,i,k]=t.dataset.tk.split('|');rowsOf(id)[i][k]=t.classList.contains('num')?parse(t.value):t.value;later()}
  else if(t.matches('textarea[data-x]')){S.x[t.dataset.x]=t.value;grow(t);later()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('input[data-c]')){S.c[t.dataset.c]=t.checked;refresh()}else if(t.matches('select[data-i],input[type=date][data-i]')){S.id[t.dataset.i]=t.value;refresh()}});
@@ -1709,29 +1709,39 @@ async function importFiles(files){
  const ouf=reps.find(r=>r.kind==='out');
  if(ouf){const x=pOUT(ouf.rows);if(x.out.length){S.t.out=x.out;notes.push(`${KIND.out} ${BLN[ouf.per?.m-1]||''} ${ouf.per?.y||''}: ${x.out.length} rincian output beserta pagu, realisasi, target, dan capaiannya terisi.`.replace(/\s+:/,':'))}else warn.push(`${ouf.f}: rincian output tidak terbaca.`);
   if(lra){const bel=['bp','bb','bm'].reduce((t,k)=>t+(S.n[`lra.${k}.a`]||0),0);if(bel&&Math.abs(bel-x.pg)>1)warn.push(`Total pagu di laporan output (${rp(x.pg)}) berbeda ${rp(Math.abs(bel-x.pg))} dengan anggaran belanja di LRA. Periksa apakah keduanya ditarik pada periode yang sama.`)}}
+ const SRC=(S.src??={}),konf=[];
+ const turun=(t,c,o)=>FACES[t].forEach(r=>{if((r.t!=='i'&&r.t!=='n')||(t==='nr'&&r.k==='ek'))return;const k=`${t}.${r.k}.${c}`,baru=r.t==='n'?Math.abs(o[r.k]||0):(o[r.k]||0),lama=S.n[k],asal=SRC[k];
+  if(lama==null||asal==='tb'||near(lama,baru)){S.n[k]=baru;SRC[k]='tb';return}
+  konf.push({k,t,c,l:r.l,lama,baru,asal:asal||'lama'})});
  const lof=reps.find(r=>r.kind==='lo');let loX=null;
- if(lof){loX=pLO(lof.rows);for(let c of ['c','p'])for(let row of FACES.lo){if(!['i','n'].includes(row.t))continue;let k='lo.'+row.k+'.'+c,v=loX[c][row.k];if(v==null)delete S.n[k];else S.n[k]=row.t==='n'?Math.abs(v):v}if(loX.slo&&!near(loX.slo.c,fv('lo','slo','c')))warn.push('Surplus/defisit LO hasil pemetaan berbeda dari berkas sumber.');warn.push(...loX.warn);notes.push(`${KIND.lo} per ${perTxt(lof.per)}: tahun ini dan tahun lalu terisi.`)}
- const ekOf=c=>{(S.derived??={})[c]=true;S.n[`nr.ek.${c}`]=0;S.n[`nr.ek.${c}`]=fv('nr','aset',c)-fv('nr','kwj',c)};
+ if(lof){loX=pLO(lof.rows);for(let c of ['c','p'])for(let row of FACES.lo){if(!['i','n'].includes(row.t))continue;let k='lo.'+row.k+'.'+c,v=loX[c][row.k];if(v==null){delete S.n[k];delete SRC[k]}else{S.n[k]=row.t==='n'?Math.abs(v):v;SRC[k]='lo'}}if(loX.slo&&!near(loX.slo.c,fv('lo','slo','c')))warn.push('Surplus/defisit LO hasil pemetaan berbeda dari berkas sumber.');warn.push(...loX.warn);notes.push(`${KIND.lo} per ${perTxt(lof.per)}: tahun ini dan tahun lalu terisi.`)}
+ const ekOf=c=>{const k=`nr.ek.${c}`;if(SRC[k]==='man'&&S.n[k]!=null){const baru=fv('nr','aset',c)-fv('nr','kwj',c);if(!near(S.n[k],baru))konf.push({k,t:'nr',c,l:'Ekuitas',lama:S.n[k],baru,asal:'man'});return}(S.derived??={})[c]=true;S.n[k]=0;S.n[k]=fv('nr','aset',c)-fv('nr','kwj',c);SRC[k]='tb'};
  const rowsBy=(id,list,slot)=>{const rows=rowsOf(id);rows.forEach(r=>delete r[slot]);list.forEach(x=>{let r=rows.find(y=>y.k===x.k)||rows.find(y=>!y.k&&(y.u||'').toLowerCase()===x.nm.toLowerCase());if(!r){r={u:x.nm};rows.push(r)}r.k=x.k;r[slot]=(r[slot]||0)+x.b})};
- if(tbC){const x=fromTB(pTB(tbC.rows));setFace('nr','c',x.nr);ekOf('c');setFace('lpe','c',x.lpe);
-  if(!lof&&!S.history?.some(r=>r.kind==='lo')&&!Object.keys(S.n).some(k=>k.startsWith('lo.')&&k.endsWith('.c'))){setFace('lo','c',x.lo);notes.push('Laporan Operasional tahun ini dihitung dari Neraca Percobaan, karena file LO tidak ada.')}
-  else{const a=x.lo.pph+x.lo.ppn+x.lo.pbb+x.lo.plj+x.lo.pnbp,b=fv('lo','po','c');if(Math.abs(a-b)>1)warn.push(`Pendapatan di file LO berbeda ${rp(Math.abs(a-b))} dengan Neraca Percobaan. Periksa apakah keduanya ditarik pada tanggal yang sama.`)}
+ if(tbC){const x=fromTB(pTB(tbC.rows));turun('nr','c',x.nr);ekOf('c');turun('lpe','c',x.lpe);
+  if(!lof){turun('lo','c',x.lo);notes.push('Laporan Operasional tahun ini dihitung dari Neraca Percobaan. Pos yang pernah diisi manual atau dari berkas Laporan Operasional tidak ditimpa.')}
+  else{const a=x.lo.pph+x.lo.ppn+x.lo.pbb+x.lo.plj+x.lo.pnbp,b=fv('lo','po','c');if(Math.abs(a-b)>1)warn.push(`Pendapatan di berkas Laporan Operasional berbeda ${rp(Math.abs(a-b))} dengan Neraca Percobaan. Periksa apakah keduanya ditarik pada tanggal yang sama.`)}
   rowsBy('ppj',x.ppj,'c');rowsBy('prs',x.prs,'c');
   warn.push(...x.warn);notes.push(`${KIND.tb} per ${perTxt(tbC.per)}: Neraca, LPE, rincian piutang per jenis pajak, dan rincian persediaan terisi.`)}
- if(tbP){const x=fromTB(pTB(tbP.rows));setFace('nr','p',x.nr);ekOf('p');
+ if(tbP){const x=fromTB(pTB(tbP.rows));turun('nr','p',x.nr);ekOf('p');
   rowsBy('ppj',x.ppj,'p');rowsBy('prs',x.prs,'p');
   const AT=[['131','Tanah'],['132','Peralatan dan Mesin'],['133','Gedung dan Bangunan'],['134','Jalan, Irigasi, dan Jaringan'],['135','Aset Tetap Lainnya'],['136','Konstruksi Dalam Pengerjaan']];
   const sumP=p=>x.at.filter(y=>y.k.startsWith(p)).reduce((s,y)=>s+y.b,0);
   AT.forEach(([p,u])=>{const r=rowsOf('mat').find(y=>y.u===u);if(r)r.a=sumP(p)});
   [['1371','Peralatan dan Mesin'],['1372','Gedung dan Bangunan'],['1373','Jalan, Irigasi, dan Jaringan'],['1374','Aset Tetap Lainnya']].forEach(([p,u])=>{const r=rowsOf('akm').find(y=>y.u===u);if(r)r.a=-sumP(p)});
   warn.push(...x.warn.map(w=>w+' (31 Desember tahun lalu)'));notes.push(`${KIND.tb} per ${perTxt(tbP.per)}: kolom tahun lalu di Neraca serta saldo awal aset tetap terisi.`)}
- if(tbS){const x=fromTB(pTB(tbS.rows));setFace('lpe','p',x.lpe);if(!lof&&!S.history?.some(r=>r.kind==='lo')&&!Object.keys(S.n).some(k=>k.startsWith('lo.')&&k.endsWith('.p')))setFace('lo','p',x.lo);
+ if(tbS){const x=fromTB(pTB(tbS.rows));turun('lpe','p',x.lpe);if(!lof)turun('lo','p',x.lo);
   if(!yearEnd)notes.push(`${KIND.tb} per ${perTxt(tbS.per)}: kolom tahun lalu di LPE terisi.`);else notes[notes.length-1]=notes[notes.length-1].replace('di Neraca serta','di Neraca dan LPE serta')}
 
+ const ASAL={man:'diisi manual',lo:'dari berkas Laporan Operasional',lama:'asal belum diketahui'},KOL={c:'tahun ini',p:'tahun lalu'};
+ konf.forEach(x=>warn.push(`${x.l} (${KOL[x.c]}): nilai di draf ${rp(x.lama)} dipertahankan karena ${ASAL[x.asal]}. Hasil Neraca Percobaan ${rp(x.baru)}.`));
+ S.konflik=[...(S.konflik||[]).filter(x=>!konf.some(y=>y.k===x.k)),...konf];
  S.sample=false;S.origin={date:iso(per),code:S.id.kode};
  S.history=[...(S.history||[]),...reps.map(r=>({file:r.f,label:KIND[r.kind],date:r.per?perTxt(r.per):String(per.y),kind:r.kind}))];
  S.alerts=[...new Set([...(S.alerts||[]),...warn])];touch();fill();offerUndo(prev);
  $('dfoot').replaceChildren();act('Tutup',shut);act('Periksa angka',()=>{shut();showPage('periksa')},'primary');
+ if(konf.length){const b=act(`Pakai hasil Neraca Percobaan (${konf.length} pos)`,()=>{const prev2=JSON.stringify(S);konf.forEach(x=>{S.n[x.k]=x.baru;SRC[x.k]='tb'});S.konflik=(S.konflik||[]).filter(x=>!konf.some(y=>y.k===x.k));
+  ['c','p'].forEach(c=>{if(konf.some(x=>x.t==='nr'&&x.c===c)&&SRC[`nr.ek.${c}`]!=='man')S.n[`nr.ek.${c}`]=fv('nr','aset',c)-fv('nr','kwj',c)});
+  touch();fill();offerUndo(prev2);b.remove();res.insertAdjacentHTML('beforeend',`<p class="ok">Hasil Neraca Percobaan dipakai untuk ${konf.length} pos.</p>`)});}
  res.innerHTML=`<ul>${notes.map(n=>`<li class="ok">${esc(n)}</li>`).join('')}${warn.map(w=>`<li class="bad">${esc(w)}</li>`).join('')}</ul><p class="msg" style="margin-top:10px">Mutasi aset tetap, kualitas piutang, rincian belanja, dan penjelasan penyebab tetap diisi manual. Cek hasilnya di bagian Pemeriksaan.</p>`;
 
  }
