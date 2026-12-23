@@ -115,12 +115,12 @@
   document.getElementById('z-unit').textContent=unit();
   document.getElementById('z-posisi').textContent=(window.MI_META||{}).posisi?'Data Monitor per '+teksPosisi.panjang:'Data Monitor belum tersedia';
   const wadah=root.querySelector('.z-stats'),t=window.AK.terkirim||{status:'gagal'},rin=(window.MI_DATA||{}).rincian;
-  let perlu=null,tunggu=null,ket=t.status==='memuat'?'Memuat…':'Data belum tersedia';
-  if(t.status==='ok'&&Array.isArray(rin)){perlu=rin.filter(window.AK.saringTL('perlu')).length;tunggu=rin.filter(window.AK.saringTL('tunggu')).length}
+  let perlu=null,tunggu=null,calk=null,ket=t.status==='memuat'?'Memuat…':'Data belum tersedia';
+  if(t.status==='ok'&&Array.isArray(rin)){perlu=rin.filter(window.AK.saringTL('perlu')).length;tunggu=rin.filter(window.AK.saringTL('tunggu')).length;if(t.verifikasi)calk=rin.filter(window.AK.saringTL('calk')).length}
   wadah.replaceChildren(
    stat('perlu','Perlu Tindak Lanjut',perlu,perlu===0?'Tidak ada baris yang perlu ditindaklanjuti':ket),
    stat('tunggu','Menunggu Verifikasi',tunggu,tunggu===0?'Belum ada penjelasan yang dikirim':ket),
-   stat('calk','Pengungkapan CaLK',null,'Data belum tersedia. Penandaan pengungkapan oleh Aklap belum ada di aplikasi.'));
+   stat('calk','Pengungkapan CaLK',calk,calk===0?'Belum ada transaksi yang ditandai penelaah untuk pengungkapan':t.status==='ok'?'Data belum tersedia. Verifikasi penelaah belum aktif di basis data.':ket));
   /* Studio: draf disimpan sebagai berkas JSON di perangkat pengguna, jadi Beranda tidak bisa membaca progres. Tidak ada persen fiktif. */
   document.getElementById('z-draf').textContent='Belum ada draf terbuka. Draf tersimpan sebagai berkas di perangkat Anda dan dibuka dari dalam Studio.';
  }

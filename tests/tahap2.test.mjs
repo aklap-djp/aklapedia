@@ -27,7 +27,8 @@ test('H01 Beranda satker: identitas, tiga angka dengan sasaran berbeda, nol/tanp
   assert.deepEqual(st.map((b) => b.querySelector('.z-stat-l').textContent), ['Perlu Tindak Lanjut', 'Menunggu Verifikasi', 'Pengungkapan CaLK']);
   assert.equal(st[0].querySelector('.z-stat-n').textContent, String(rin.length - 1));
   assert.equal(st[1].querySelector('.z-stat-n').textContent, '1');
-  assert.equal(st[2].disabled, true); assert.equal(st[2].querySelector('.z-stat-n').textContent, '–'); assert.match(st[2].getAttribute('aria-label'), /Data belum tersedia/);
+  // Pengungkapan CaLK: nol tetap terlihat tetapi nonaktif dan dijelaskan (VER-01 aktif di basis data uji).
+  assert.equal(st[2].disabled, true); assert.equal(st[2].querySelector('.z-stat-n').textContent, '0'); assert.match(st[2].getAttribute('aria-label'), /Belum ada transaksi/);
   assert.equal(d.getElementById('z-sat'), null, 'panel Satker saya dihapus'); assert.equal(d.getElementById('z-news'), null, 'panel kabar dihapus');
   assert.doesNotMatch(d.getElementById('depan').textContent, /\d+%/, 'tanpa persen fiktif');
   assert.match(d.getElementById('z-draf').textContent, /Belum ada draf terbuka/);
@@ -141,7 +142,7 @@ test('M02 Ringkasan satker satu cakupan: tiga kartu, tabel per jenis dengan sari
   assert.equal(jenis().length, harap.length);
   ms.querySelector('[data-f="tunggu"]').click(); await T.jeda(30);
   assert.deepEqual(jenis(), ['Telaah Akun']);
-  assert.equal(d.getElementById('ak-ms').querySelector('[data-f="calk"]').disabled, true);
+  assert.equal(d.getElementById('ak-ms').querySelector('[data-f="calk"]').disabled, false, 'aktif karena verifikasi tersedia');
   d.getElementById('ak-ms').querySelector('.ak-ms-tabel tbody button').click(); await T.jeda(150);
   const p = w.dash.params(); assert.equal(p.hal, 'hal-satker'); assert.equal(p.jenis, 'Telaah Akun'); assert.equal(p.tl, 'tunggu');
   const b = await T.buka('#hal=beranda', (await T.akun('ringkas.kanwil@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil === '-' ? fx.data.rekap.find((r) => r.kode_kanwil !== '-').kode_kanwil : sk.kode_kanwil]])).palsu);

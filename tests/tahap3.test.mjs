@@ -1,0 +1,75 @@
+// Tahap 3 paket konsolidasi 23 Des: VER-01 di tampilan. Satker mengirim, LO mengembalikan dengan alasan, satker kirim ulang,
+// LO menerima dengan tanda CaLK. Angka Beranda mengikuti keputusan. Data sintetis, basis data PGlite dengan RLS sungguhan.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { mulai, ROOT } from './bantu.mjs';
+
+let T;
+const fx = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sintetis/mi-data.json'), 'utf8'));
+test.before(async () => { T = await mulai(); });
+test.after(async () => { await T.tutup(); });
+const angka = (d) => [...d.querySelectorAll('.z-stat .z-stat-n')].map((x) => x.textContent);
+
+test('V10 alur verifikasi: kembalikan dengan alasan, kirim ulang, terima dengan CaLK', async () => {
+  const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-' && fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
+  const rin = fx.data.rincian.filter((x) => x.kode_satker === sk.kode_satker), ta = rin.find((x) => x.jenis === 'Telaah Akun');
+  const satker = await T.akun('verif.satker@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
+  const lo = await T.akun('verif.lo@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil]]);
+  await satker.palsu.klien.from('tindak_lanjut').insert({ id_baris: ta.id, status: 'Akan diperbaiki', penjelasan: 'Kiriman pertama untuk diverifikasi.' });
+
+  // Satker: satu baris menunggu verifikasi.
+  let s = await T.buka('#hal=hal-home', satker.palsu); await T.jeda(200);
+  assert.deepEqual(angka(s.d), [String(rin.length - 1), '1', '0']);
+
+  // LO: tombol Verifikasi di baris, alasan wajib saat dikembalikan.
+  const l = await T.buka(`#hal=hal-satker&satker=${sk.kode_satker}&jenis=Telaah%20Akun`, lo.palsu); await T.jeda(250);
+  const btn = l.d.querySelector(`.ak-verif-btn[data-id-baris="${ta.id}"]`); assert.ok(btn, 'tombol Verifikasi');
+  btn.click();
+  const dlg = l.d.getElementById('ak-verif-dlg'), f = dlg.querySelector('form');
+  dlg.querySelector('input[value="dikembalikan"]').checked = true; f.elements.catatan.value = 'kurang';
+  f.dispatchEvent(new l.w.Event('submit', { cancelable: true })); await T.jeda(100);
+  assert.match(l.d.getElementById('ak-verif-pesan').textContent, /minimal 10 karakter/);
+  f.elements.catatan.value = 'Lampirkan risalah lelang dan nomor SP2D koreksi.';
+  f.dispatchEvent(new l.w.Event('submit', { cancelable: true })); await T.jeda(300);
+  assert.match(l.d.getElementById('ak-verif-pesan').textContent, /tersimpan/);
+
+  // Satker: kembali ke Perlu Tindak Lanjut dan melihat alasannya.
+  s = await T.buka(`#hal=hal-home`, satker.palsu); await T.jeda(200);
+  assert.deepEqual(angka(s.d), [String(rin.length), '0', '0']);
+  s.w.location.hash = `#hal=hal-satker&satker=${sk.kode_satker}&jenis=Telaah%20Akun`; await T.jeda(250);
+  assert.match(s.d.querySelector('[data-draw="tabel-rincian"]').textContent, /Dikembalikan penelaah[\s\S]*Alasan: Lampirkan risalah lelang/);
+  assert.match(s.d.querySelector(`.mi-isi-btn[data-id-baris="${ta.id}"]`).textContent, /Perbaiki dan kirim ulang/);
+
+  // Kirim ulang, lalu LO menerima dengan tanda CaLK.
+  await satker.palsu.klien.from('tindak_lanjut').insert({ id_baris: ta.id, status: 'Sudah diperbaiki', penjelasan: 'Kiriman ulang dengan risalah lelang.' });
+  const l2 = await T.buka(`#hal=hal-satker&satker=${sk.kode_satker}&jenis=Telaah%20Akun`, lo.palsu); await T.jeda(250);
+  l2.d.querySelector(`.ak-verif-btn[data-id-baris="${ta.id}"]`).click();
+  const f2 = l2.d.getElementById('ak-verif-dlg').querySelector('form');
+  l2.d.querySelector('#ak-verif-dlg input[value="diterima"]').checked = true; f2.elements.perlu_calk.checked = true;
+  f2.dispatchEvent(new l2.w.Event('submit', { cancelable: true })); await T.jeda(300);
+  s = await T.buka('#hal=hal-home', satker.palsu); await T.jeda(200);
+  assert.deepEqual(angka(s.d), [String(rin.length - 1), '0', '1']);
+  s.d.querySelectorAll('.z-stat')[2].click(); await T.jeda(200);
+  assert.equal(s.w.dash.params().tl, 'calk');
+  assert.equal([...s.d.querySelectorAll('[data-draw="tabel-rincian"] tr')].filter((tr) => tr.querySelector('td:not([colspan])')).length, 1);
+  // Satker tidak mendapat tombol Verifikasi.
+  assert.equal(s.d.querySelector('.ak-verif-btn'), null);
+  assert.deepEqual([...s.galat, ...l.galat, ...l2.galat], []);
+});
+
+test('V11 tabel keputusan belum ada (migration belum dijalankan): angka tetap, CaLK "Data belum tersedia", tanpa tombol Verifikasi', async () => {
+  const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-' && fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
+  const lo = await T.akun('verif.lama@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil]]);
+  const asli = lo.palsu.klien.from.bind(lo.palsu.klien);
+  lo.palsu.klien.from = (t) => (t === 'tindak_lanjut_keputusan'
+    ? { select: () => ({ eq: async () => ({ data: null, error: { message: 'relation "public.tindak_lanjut_keputusan" does not exist' } }) }) } : asli(t));
+  const { w, d, galat } = await T.buka('#hal=hal-home', lo.palsu); await T.jeda(200);
+  assert.equal(w.AK.terkirim.status, 'ok'); assert.equal(w.AK.terkirim.verifikasi, false);
+  const st = d.querySelectorAll('.z-stat');
+  assert.equal(st[2].disabled, true); assert.match(st[2].getAttribute('aria-label'), /Data belum tersedia/);
+  assert.notEqual(st[0].querySelector('.z-stat-n').textContent, '–');
+  assert.equal(d.querySelector('.ak-verif-btn'), null);
+  assert.deepEqual(galat, []);
+});

@@ -362,21 +362,93 @@
   const MI_FORM_URL = SB ? 'supabase' : '';
   const terkirim = new Set();
   const sudahKirim = (r) => terkirim.has(r.id);
-  /* Dipakai juga oleh Beranda dan saringan Perlu Tindak Lanjut / Menunggu Verifikasi. status: memuat, ok, gagal. */
-  const TL = window.AK.terkirim = { status: SB && window.MI_META && window.MI_META.posisi ? 'memuat' : 'gagal', ids: terkirim };
-  if (TL.status === 'memuat') SB.from('tindak_lanjut').select('id_baris').eq('posisi_data', window.MI_META.posisi).then(({ data, error }) => {
-    if (error) { TL.status = 'gagal'; dash.refresh(); return; }
-    (data || []).forEach((x) => terkirim.add(x.id_baris));
-    TL.status = 'ok'; dash.refresh();
-    document.querySelectorAll('.mi-isi-btn[data-id-baris]').forEach((b) => { if (terkirim.has(b.dataset.idBaris)) { b.classList.add('mi-terkirim'); b.textContent = 'Penjelasan terkirim · kirim ulang'; } });
-  }, () => { TL.status = 'gagal'; dash.refresh(); });
+  /* Dipakai juga oleh Beranda dan saringan Perlu Tindak Lanjut / Menunggu Verifikasi / Pengungkapan CaLK.
+     status: memuat, ok, gagal. VER-01: per baris, kiriman terakhir dan keputusan penelaah sesudahnya menentukan
+     tunggu (belum diputus), kembali (dikembalikan, kembali ke Perlu Tindak Lanjut) atau diterima (Riwayat).
+     verifikasi = false bila tabel keputusan belum ada di basis data (migration 20261223160000 belum dijalankan). */
+  const TL = window.AK.terkirim = { status: SB && window.MI_META && window.MI_META.posisi ? 'memuat' : 'gagal', ids: terkirim, baris: new Map(), verifikasi: false };
+  const susunTL = (kirim, kep) => {
+    TL.baris = new Map();
+    kirim.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).forEach((x) => { terkirim.add(x.id_baris); TL.baris.set(x.id_baris, { kirim: x, kep: null, status: 'tunggu' }); });
+    kep.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).forEach((k) => {
+      const b = TL.baris.get(k.id_baris); if (!b || k.tindak_lanjut_id !== b.kirim.id) return;
+      b.kep = k; b.status = k.keputusan === 'diterima' ? 'diterima' : 'kembali';
+    });
+  };
+  const muatTL = async () => {
+    try {
+      const p = window.MI_META.posisi;
+      const [a, k] = await Promise.all([
+        SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at').eq('posisi_data', p),
+        SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at').eq('posisi_data', p)
+      ]);
+      if (a.error) { TL.status = 'gagal'; dash.refresh(); return; }
+      TL.verifikasi = !k.error;
+      susunTL(a.data || [], k.error ? [] : (k.data || []));
+      TL.status = 'ok';
+    } catch (e) { TL.status = 'gagal'; }
+    dash.refresh();
+  };
+  window.AK.muatTL = muatTL;
+  if (TL.status === 'memuat') muatTL();
+  /* VER-01: status kiriman di baris, alasan pengembalian untuk satker, dan tombol Verifikasi untuk penelaah dalam cakupan.
+     RLS dan trigger di basis data yang menentukan siapa boleh memutus; tombol hanya kemudahan tampilan. */
+  const PENELAAH = ['lo', 'admin_aklap', 'super_admin'];
+  const penelaah = () => ((window.AK_AKSES || {}).peran || []).some((p) => PENELAAH.includes(p));
+  const statusVerif = (r) => {
+    const b = TL.baris.get(r.id); if (!b) return null;
+    const w = document.createElement('div'); w.className = 'ak-verif ak-verif-' + b.status;
+    const teks = { tunggu: TL.verifikasi ? 'Menunggu verifikasi' : 'Penjelasan terkirim', kembali: 'Dikembalikan penelaah', diterima: 'Diterima penelaah' }[b.status];
+    const p = document.createElement('span'); p.className = 'mi-pill'; p.textContent = teks + (b.kep && b.kep.perlu_calk ? ' · perlu pengungkapan CaLK' : ''); w.append(p);
+    if (b.status === 'kembali' && b.kep.catatan) { const c = document.createElement('p'); c.className = 'ak-verif-alasan'; c.textContent = 'Alasan: ' + b.kep.catatan; w.append(c); }
+    if (TL.verifikasi && b.status === 'tunggu' && penelaah()) {
+      const v = document.createElement('button'); v.type = 'button'; v.className = 'mi-konsul ak-verif-btn'; v.textContent = 'Verifikasi'; v.dataset.idBaris = r.id;
+      v.addEventListener('click', (ev) => { ev.stopPropagation(); bukaVerif(r, b); }); w.append(v);
+    }
+    return w;
+  };
+  const bukaVerif = (r, b) => {
+    let dlg = document.getElementById('ak-verif-dlg');
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.id = 'ak-verif-dlg'; dlg.className = 'mi-dialog'; dlg.setAttribute('aria-labelledby', 'ak-verif-h');
+      dlg.innerHTML = '<form method="dialog" novalidate><h2 id="ak-verif-h">Verifikasi penjelasan</h2><p class="mi-dialog-ket" id="ak-verif-ket"></p>'
+        + '<fieldset class="ak-verif-pilih"><legend>Keputusan</legend><label><input type="radio" name="keputusan" value="diterima"> Terima</label><label><input type="radio" name="keputusan" value="dikembalikan"> Kembalikan untuk diperbaiki</label></fieldset>'
+        + '<label>Catatan penelaah <span class="mi-note">(wajib bila dikembalikan, minimal 10 karakter)</span><textarea name="catatan" maxlength="2000"></textarea></label>'
+        + '<label class="ak-verif-calk"><input type="checkbox" name="perlu_calk"> Perlu diungkapkan di CaLK</label>'
+        + '<p class="mi-dialog-pesan" id="ak-verif-pesan" role="status"></p><div class="mi-dialog-aksi"><button type="button" class="mi-btn2" id="ak-verif-batal">Batal</button><button type="submit" class="mi-btn-utama" id="ak-verif-kirim">Simpan keputusan</button></div></form>';
+      document.body.append(dlg);
+      const tutup = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
+      dlg.querySelector('#ak-verif-batal').addEventListener('click', tutup);
+      dlg.querySelector('form').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const f = ev.target.elements, pesan = document.getElementById('ak-verif-pesan'), kirim = document.getElementById('ak-verif-kirim'), x = dlg._aktif;
+        const salah = (t) => { pesan.textContent = t; pesan.className = 'mi-dialog-pesan mi-gagal'; };
+        if (!f.keputusan.value) return salah('Pilih keputusan.');
+        if (f.keputusan.value === 'dikembalikan' && f.catatan.value.trim().length < 10) return salah('Tuliskan alasan pengembalian minimal 10 karakter.');
+        kirim.disabled = true; pesan.textContent = 'Menyimpan…'; pesan.className = 'mi-dialog-pesan';
+        const isi = { tindak_lanjut_id: x.kirim.id, keputusan: f.keputusan.value, catatan: f.catatan.value.trim() || null, perlu_calk: f.perlu_calk.checked };
+        let error = null;
+        try { ({ error } = await SB.from('tindak_lanjut_keputusan').insert(isi)); } catch (e) { error = e; }
+        kirim.disabled = false;
+        if (error) return salah(/row-level|permission/i.test(error.message || '') ? 'Anda tidak berwenang memverifikasi baris ini.' : /sendiri/.test(error.message || '') ? 'Penelaah tidak boleh memutus kirimannya sendiri.' : 'Keputusan gagal disimpan. Coba lagi.');
+        pesan.textContent = 'Keputusan tersimpan.'; pesan.className = 'mi-dialog-pesan mi-berhasil';
+        await muatTL(); setTimeout(tutup, 900);
+      });
+    }
+    dlg._aktif = b;
+    const f = dlg.querySelector('form').elements;
+    f.catatan.value = ''; f.perlu_calk.checked = false; [...dlg.querySelectorAll('input[name=keputusan]')].forEach((i) => { i.checked = false; });
+    document.getElementById('ak-verif-pesan').textContent = '';
+    document.getElementById('ak-verif-ket').textContent = `${r.kode_satker} · ${r.dokumen || ''} · Status satker: ${b.kirim.status}. Penjelasan: ${b.kirim.penjelasan || '(tidak terbaca)'}`;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  };
   let isiAktif = null;
   const isiBtn = (r) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.idBaris = r.id;
     b.className = 'mi-isi-btn' + (sudahKirim(r) ? ' mi-terkirim' : '');
-    b.textContent = sudahKirim(r) ? 'Penjelasan terkirim · kirim ulang' : 'Isi penjelasan';
+    b.textContent = (TL.baris.get(r.id) || {}).status === 'kembali' ? 'Perbaiki dan kirim ulang' : sudahKirim(r) ? 'Penjelasan terkirim · kirim ulang' : 'Isi penjelasan';
     b.addEventListener('click', (ev) => { ev.stopPropagation(); bukaIsian(r, b); });
     return b;
   };
@@ -439,7 +511,7 @@
       kirim.disabled = false;
       if (!hasil) return salah('Gagal mengirim. Periksa koneksi, lalu coba lagi, atau hubungi narahubung di Aklap Care.');
       if (!hasil.ok) return salah(hasil.pesan || 'Kiriman ditolak. Periksa isian Anda.');
-      terkirim.add(r.id); dash.refresh();
+      terkirim.add(r.id); muatTL();
       if (tombol) { tombol.classList.add('mi-terkirim'); tombol.textContent = 'Penjelasan terkirim · kirim ulang'; }
       pesan.textContent = hasil.pesan || 'Terima kasih, penjelasan sudah diterima Bagian Keuangan.';
       pesan.className = 'mi-dialog-pesan mi-berhasil';
@@ -612,7 +684,7 @@
           if (aktif) b.setAttribute('aria-pressed', aktif(r) ? 'true' : 'false');
           td.append(b);
         } else td.textContent = v == null || v === '' ? '' : num ? fmt(v) : v;
-        if (field === 'tindakan' && MI_FORM_URL && r.jenis === 'Telaah Akun') { td.append(document.createElement('br'), isiBtn(r)); }
+        if (field === 'tindakan' && MI_FORM_URL && r.jenis === 'Telaah Akun') { td.append(document.createElement('br'), isiBtn(r)); const v2 = statusVerif(r); if (v2) td.append(v2); }
         if (field === 'uraian') { const w = document.createElement('div'); w.className = 'mi-aksi-baris'; w.append(panduanBtn(r), konsulBtn(r)); td.append(w); }
         const kelas = [num ? 'mi-num' : '', cls || ''].filter(Boolean).join(' ');
         if (kelas) td.className = kelas;

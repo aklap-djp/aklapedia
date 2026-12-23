@@ -224,3 +224,7 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 .ak-ms-teks{display:grid;gap:2px}.ak-ms-judul{font-size:13px;font-weight:650;color:var(--ak-muted)}.ak-ms-nilai{font-size:26px;font-weight:800;line-height:1.15}.ak-ms-ket{font-size:12.5px;color:var(--ak-muted)}
 .ak-ms-dasar,.ak-ms-def{font-size:13px}.ak-ms-def summary{cursor:pointer;color:var(--ak-muted)}
 @media(max-width:840px){.ak-ms-kartu3{grid-template-columns:minmax(0,1fr)}}
+
+/* VER-01 */
+.ak-verif{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.ak-verif-kembali .mi-pill{background:var(--ak-warning-bg);color:var(--ak-warning)}.ak-verif-diterima .mi-pill{background:var(--ak-ok-bg);color:var(--ak-ok)}
+.ak-verif-alasan{flex-basis:100%;margin:0;font-size:12.5px}.ak-verif-pilih{display:flex;gap:16px;border:0;padding:0}.ak-verif-calk{display:flex;gap:8px;align-items:center}

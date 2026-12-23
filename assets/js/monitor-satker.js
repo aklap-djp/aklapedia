@@ -21,8 +21,8 @@
   const per = () => {
     const rin = ((window.MI_DATA || {}).rincian || []), t = window.AK.terkirim || { status: 'gagal' }, ok = t.status === 'ok';
     return (window.miJenis || []).map(([j, f]) => {
-      const b = rin.filter((x) => x.jenis === j), tunggu = ok ? b.filter((x) => t.ids.has(x.id)).length : null;
-      return { j, f, jumlah: Number(S[j]) || 0, baris: b.length, perlu: ok ? b.length - tunggu : null, tunggu };
+      const b = rin.filter((x) => x.jenis === j), n = (k) => (ok ? b.filter(window.AK.saringTL(k)).length : null);
+      return { j, f, jumlah: Number(S[j]) || 0, baris: b.length, perlu: n('perlu'), tunggu: n('tunggu'), calk: ok && t.verifikasi ? n('calk') : null };
     }).filter((x) => x.jumlah > 0 || x.baris > 0);
   };
 
@@ -51,17 +51,17 @@
     [['', 'Semua'], ['perlu', 'Perlu Tindak Lanjut'], ['tunggu', 'Menunggu Verifikasi'], ['calk', 'Pengungkapan CaLK']].forEach(([k, l]) => {
       const b = tombol(l, () => { st.f = k; gambar(); akar.querySelector(`.ak-ms-tabel [data-f="${k}"]`)?.focus(); }, 'ak-pil'); b.dataset.f = k;
       b.setAttribute('aria-pressed', st.f === k ? 'true' : 'false');
-      if (k === 'calk' || ((k === 'perlu' || k === 'tunggu') && !ok)) { b.disabled = true; b.title = k === 'calk' ? 'Data belum tersedia. Penandaan pengungkapan oleh Aklap belum ada di aplikasi.' : 'Status tindak lanjut belum tersedia'; }
+      if ((k === 'calk' && !(ok && (window.AK.terkirim || {}).verifikasi)) || ((k === 'perlu' || k === 'tunggu') && !ok)) { b.disabled = true; b.title = k === 'calk' ? 'Data belum tersedia. Penandaan pengungkapan oleh Aklap belum ada di aplikasi.' : 'Status tindak lanjut belum tersedia'; }
       pils.append(b);
     });
-    const pilih = P.filter((x) => !st.f || (st.f === 'perlu' ? x.perlu > 0 : st.f === 'tunggu' ? x.tunggu > 0 : false))
+    const pilih = P.filter((x) => !st.f || (st.f === 'perlu' ? x.perlu > 0 : st.f === 'tunggu' ? x.tunggu > 0 : x.calk > 0))
       .sort((a, b) => (b.perlu || 0) - (a.perlu || 0) || (window.miJenis.findIndex(([j]) => j === a.j) - window.miJenis.findIndex(([j]) => j === b.j)));
     const w = el('div', 'mi-tablewrap'), t = el('table', 'mi-table'), th = el('thead'), tr = el('tr'), tb = el('tbody');
     ['Jenis', 'Jumlah (Rekap)', 'Status', ''].forEach((k, i) => { const c = el('th', i === 1 ? 'mi-num' : '', k); c.scope = 'col'; tr.append(c); }); th.append(tr); t.append(th, tb); w.append(t);
     tb.append(...(pilih.length ? pilih.map((x) => {
-      const r = el('tr'), st2 = !ok ? 'Status tindak lanjut belum tersedia' : [x.perlu ? `${fmt(x.perlu)} perlu tindak lanjut` : '', x.tunggu ? `${fmt(x.tunggu)} menunggu verifikasi` : '', !x.baris ? 'Rincian belum tersedia' : ''].filter(Boolean).join(' · ');
+      const r = el('tr'), st2 = !ok ? 'Status tindak lanjut belum tersedia' : [x.perlu ? `${fmt(x.perlu)} perlu tindak lanjut` : '', x.tunggu ? `${fmt(x.tunggu)} menunggu verifikasi` : '', x.calk ? `${fmt(x.calk)} pengungkapan CaLK` : '', !x.baris ? 'Rincian belum tersedia' : ''].filter(Boolean).join(' · ');
       const c1 = el('td'); c1.append(el('b', '', x.j), el('span', 'mi-note', ' ' + x.f));
-      const buka = tombol('Buka', () => { window.dash.setParams({ satker: S.kode_satker, jenis: x.j, saring: null, tl: st.f === 'perlu' || st.f === 'tunggu' ? st.f : null }); window.miKe('hal-satker'); }, 'mi-lihat');
+      const buka = tombol('Buka', () => { window.dash.setParams({ satker: S.kode_satker, jenis: x.j, saring: null, tl: st.f || null }); window.miKe('hal-satker'); }, 'mi-lihat');
       buka.setAttribute('aria-label', `Buka rincian ${x.j}`);
       const c4 = el('td'); c4.append(buka);
       r.append(c1, el('td', 'mi-num', fmt(x.jumlah)), el('td', '', st2), c4); return r;
