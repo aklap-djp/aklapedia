@@ -56,7 +56,7 @@ test('M02 daftar: domain lain ditolak; OTP, akun pending, buat password, akun ak
   assert.equal((await h.palsu.klien.from('telaah_rekap').select('kode_satker')).data.length, 0);
   assert.equal((await h.palsu.klien.from('care_contacts').select('nama')).data.length, 0);
   a.isi('pw-baru', 'pendek'); a.isi('pw-konfirmasi', 'pendek'); await a.kirim('l-password');
-  assert.match(a.pesan(), /minimal 15/);
+  assert.match(a.pesan(), /minimal 8/);
   a.isi('pw-baru', PW); a.isi('pw-konfirmasi', PW + 'x'); await a.kirim('l-password');
   assert.match(a.pesan(), /tidak sama/);
   a.isi('pw-baru', PW); a.isi('pw-konfirmasi', PW); await a.kirim('l-password');

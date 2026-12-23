@@ -11,5 +11,5 @@ window.AKLAP_CONFIG = {
   sesiMaksJam: 12,          // batas absolut juga ditegakkan di basis data (aklap.sesi_sah)
   otpMenit: 10,
   kirimUlangDetik: 60,
-  passwordMin: 15
+  passwordMin: 8
 };

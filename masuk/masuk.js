@@ -16,7 +16,7 @@
   const RE_AKUN = new RegExp('^' + LOKAL + '@(kemenkeu|pajak)\\.go\\.id$', 'i');      // masuk dan lupa password (akun lama @pajak.go.id)
   const PESAN_DAFTAR = 'Gunakan alamat email kedinasan @kemenkeu.go.id yang valid.';
   const PESAN_AKUN = 'Gunakan alamat email akun Aklapedia Anda (@kemenkeu.go.id, atau @pajak.go.id untuk akun lama).';
-  const MIN = C.passwordMin || 15;
+  const MIN = C.passwordMin || 8;
   let alur = null, email = '', hitung = null;
 
   const tema = (g) => { app.classList.toggle('mi-gelap', g); $('ms-tema').setAttribute('aria-pressed', g ? 'true' : 'false'); try { localStorage.setItem('mi-tema', g ? 'gelap' : 'terang'); } catch (e) { /* tidak tersedia */ } };
