@@ -13,7 +13,7 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const BASE = '/telaah-myintress/';
 export const PW = 'kuda lari kencang di sawah hijau';
 const TIPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const CONFIG_UJI = `window.AKLAP_CONFIG = { supabaseUrl: 'https://ujiaklapedia.supabase.co', supabaseKey: 'sb_publishable_uji', siteUrl: 'http://127.0.0.1/telaah-myintress/', domain: 'pajak.go.id', idleMenit: 30, sesiMaksJam: 12, otpMenit: 10, kirimUlangDetik: 60, passwordMin: 15 };`;
+const CONFIG_UJI = `window.AKLAP_CONFIG = { supabaseUrl: 'https://ujiaklapedia.supabase.co', supabaseKey: 'sb_publishable_uji', siteUrl: 'http://127.0.0.1/telaah-myintress/', domain: 'pajak.go.id', idleMenit: 30, sesiMaksJam: 12, otpMenit: 10, kirimUlangDetik: 60, passwordMin: 8 };`;
 
 export async function mulai(opsi = {}) {
   const S = await siapkan(opsi);

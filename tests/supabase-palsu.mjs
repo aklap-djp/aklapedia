@@ -5,7 +5,7 @@ const id = (s) => '"' + String(s).replace(/"/g, '""') + '"';
 export function buatPalsu(S, opsi = {}) {
   // Akun, password, dan kode dibagi semua klien (seperti server Auth); sesi dan pendengar milik satu klien (satu tab).
   S.authPalsu ||= { kotak: [], pw: new Map(), kode: new Map() };
-  const st = { ...S.authPalsu, sesi: null, cb: [], minPw: opsi.minPw || 15 };
+  const st = { ...S.authPalsu, sesi: null, cb: [], minPw: opsi.minPw || 8 };
   const err = (message, status = 400) => ({ message, status });
   const kodeBaru = () => String(Math.floor(100000 + Math.random() * 900000));
   const userDari = async (email) => (await S.db.query('select id, email from auth.users where email = $1', [email])).rows[0];

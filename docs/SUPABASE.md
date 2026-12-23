@@ -30,7 +30,7 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
 3. **Data API.** Project Settings > Data API. *Exposed schemas* cukup `public` (bawaan). Jangan menambahkan `aklap`.
 4. **Provider email.** Authentication > Sign In / Providers > Email:
    - Enable Email provider: aktif. *Confirm email*: aktif. *Secure email change*: aktif.
-   - *Minimum password length*: **15**. *Password requirements*: biarkan tanpa syarat karakter (frasa panjang lebih mudah diingat).
+   - *Minimum password length*: **8** (diubah dari 15 atas keputusan pemilik, 23 Des 2026). *Password requirements*: biarkan tanpa syarat karakter (frasa panjang lebih mudah diingat).
    - *Email OTP Expiration*: **600** detik. *Email OTP Length*: **6**.
    - Provider lain (Google, GitHub, telepon, anonim): nonaktif.
    - *Allow new users to sign up*: aktif (pendaftaran memakai `signInWithOtp`). Pembatasan domain dilakukan hook di langkah 5.
@@ -46,7 +46,7 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
    - *Time-box user sessions* dan *Inactivity timeout* hanya ada di paket Pro. Aklapedia menggantinya: batas 12 jam ditegakkan basis data (`aklap.sesi_sah`, data kosong setelah 12 jam dan portal mengarah ke halaman masuk), keluar otomatis 30 menit tanpa aktivitas dijalankan di peramban (`assets/js/akun.js`).
 10. **CAPTCHA (opsional).** Authentication > Attack Protection > Enable CAPTCHA protection (hCaptcha atau Cloudflare Turnstile, gratis). **Belum dipasang di halaman masuk.** Bila diaktifkan tanpa perubahan kode, pendaftaran dan login akan gagal. Aktifkan hanya bersama perubahan `masuk/masuk.js` (`options.captchaToken`) yang diuji terlebih dulu.
 11. **Kunci untuk frontend.** Project Settings > API Keys > salin *Publishable key* (`sb_publishable_...`) dan Project URL. Isi di `assets/js/config.js` untuk uji lokal, atau sebagai Repository variables untuk deploy ([DEPLOYMENT.md](DEPLOYMENT.md)). Jangan pernah memakai *secret key* (`sb_secret_...`) atau `service_role` di frontend; `supabase-client.js` dan workflow deploy menolaknya.
-12. **Super Admin pertama.** Bila SMTP sudah aktif, daftarkan akun Anda lewat halaman masuk sampai password dibuat. Tanpa SMTP sendiri, pengirim bawaan Supabase hanya mengirim ke alamat anggota tim organisasi Supabase, jadi buat akun pertama dari dashboard: Authentication > Users > Add user > Create new user, isi email `@kemenkeu.go.id` Anda, password khusus Aklapedia minimal 15 karakter (jangan password akun kedinasan), centang *Auto Confirm User*. Akun yang dibuat dengan cara ini berstatus `pending`, jadi aktifkan sekaligus beri peran di SQL Editor (berjalan sebagai pemilik basis data, di luar RLS):
+12. **Super Admin pertama.** Bila SMTP sudah aktif, daftarkan akun Anda lewat halaman masuk sampai password dibuat. Tanpa SMTP sendiri, pengirim bawaan Supabase hanya mengirim ke alamat anggota tim organisasi Supabase, jadi buat akun pertama dari dashboard: Authentication > Users > Add user > Create new user, isi email `@kemenkeu.go.id` Anda, password khusus Aklapedia minimal 8 karakter (jangan password akun kedinasan), centang *Auto Confirm User*. Akun yang dibuat dengan cara ini berstatus `pending`, jadi aktifkan sekaligus beri peran di SQL Editor (berjalan sebagai pemilik basis data, di luar RLS):
 
     ```sql
     update public.profiles set status = 'active', password_set_at = now() where email = 'nama.anda@pajak.go.id';
@@ -79,7 +79,7 @@ Cakupan disimpan di `user_roles.scope_type` dan `scope_kode`. Pengguna tidak bis
 | Kirim ulang setelah 60 detik | ada (tetap, per pengguna) | tombol kirim ulang juga menunggu 60 detik |
 | Maksimal 5 percobaan per kode | **tidak ada** | Supabase membatasi verifikasi per IP (*Token verifications*). Diusulkan 15 per 5 menit. |
 | OTP sekali pakai | ada (bawaan) | |
-| Password minimal 15 | ada | setelan + pemeriksaan di halaman masuk |
+| Password minimal 8 | ada | setelan + pemeriksaan di halaman masuk |
 | Tolak password bocor (HaveIBeenPwned) | **Pro** | tidak aktif |
 | Sesi idle 30 menit | **Pro** | di peramban (`akun.js`); bukan pengaman server |
 | Sesi maksimal 12 jam | **Pro** | ditegakkan RLS (`aklap.sesi_sah`) dan halaman keluar otomatis |
