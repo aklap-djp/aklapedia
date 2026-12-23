@@ -125,9 +125,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #depan .z-main h2{font-size:clamp(23px,2.05vw,34px);letter-spacing:-1px;color:#fff;font-weight:800}
 .z-main b{font-size:clamp(12px,1vw,16px);font-weight:680;margin:6px 0 8px;color:#ffdb71}
 #depan .z-main p{font-size:clamp(12px,.99vw,15px);color:#f4f7ff;max-width:34ch;margin:0 0 22px}
-.z-main span{display:inline-flex;align-items:center;gap:12px;background:#ffcc45;border-radius:10px;font-size:13px;line-height:1.3;padding:12px 17px;color:#142956;font-weight:770;margin-top:auto}
-.z-studio span{background:#fff;color:#3e2e9c}
-.z-main span .mi-ic{width:17px;height:17px;transition:transform .2s}
+.z-main .z-cta{display:inline-flex;align-items:center;gap:12px;background:#ffcc45;border-radius:10px;font-size:13px;line-height:1.3;padding:12px 17px;color:#142956;font-weight:770;margin-top:auto}
+.z-studio .z-cta{background:#fff;color:#3e2e9c}
+.z-main .z-cta .mi-ic{width:17px;height:17px;transition:transform .2s}
 .z-art{width:46%;position:absolute;right:-1%;top:50%;transform:translateY(-50%);max-height:96%;z-index:0;pointer-events:none}
 .z-studio .z-art{width:48%;right:-2%}
 .z-groups section>div{gap:15px;margin-top:14px;grid-auto-rows:1fr}
@@ -164,10 +164,51 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .z-match{color:var(--ak-muted);font-size:13px;margin-top:8px}
 .mi-app .z-match button{display:block;padding:10px 0;width:100%;text-align:left;border-top:1px solid var(--ak-border-2);font-size:13px;color:var(--ak-ink)}
 .mi-app .z-match button:hover{color:var(--ak-blue);background:var(--ak-surface-alt)}
-@media(hover:hover){.z-main:hover,.z-box:hover{transform:translateY(-3px);box-shadow:0 8px 23px #243b8118}.z-main:hover span .mi-ic{transform:translateX(3px)}#depan .z-panel a:hover,.z-go:hover{text-decoration:underline}}
-@media(max-width:1200px){.mi-app{--ak-side-w:220px}.mi-main{padding:20px}.z-pair{gap:15px}.z-groups section>div{gap:11px}.z-main{padding:21px;min-height:230px}.z-main-copy{width:64%}.z-art{width:42%}.z-studio .z-art{width:44%}.z-panel{padding:18px}.z-main span{padding:10px 12px}.z-nav-head{letter-spacing:1px}}
+@media(hover:hover){.z-box:hover{transform:translateY(-3px);box-shadow:0 8px 23px #243b8118}.z-main .z-cta:hover .mi-ic{transform:translateX(3px)}#depan .z-panel a:hover,.z-go:hover{text-decoration:underline}}
+@media(max-width:1200px){.mi-app{--ak-side-w:220px}.mi-main{padding:20px}.z-pair{gap:15px}.z-groups section>div{gap:11px}.z-main{padding:21px;min-height:230px}.z-main-copy{width:64%}.z-art{width:42%}.z-studio .z-art{width:44%}.z-panel{padding:18px}.z-main .z-cta{padding:10px 12px}.z-nav-head{letter-spacing:1px}}
 @media(max-width:1023px){.mi-app,.mi-app.mi-ciut{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:840px){.z-groups,.z-lower{grid-template-columns:minmax(0,1fr);gap:20px}.z-main-copy{width:72%}.z-art,.z-studio .z-art{width:39%;top:65%}.z-main{padding:17px}.z-groups section>div{margin-top:12px}}
-@media(max-width:700px){.mi-main{padding:18px 15px}.mi-top{padding:0 9px;gap:5px;min-height:56px}.ak-top-nama{font-size:14px}.z-stamp{font-size:11px;padding-right:9px}.z-stamp .mi-ic{display:none}#depan{gap:18px}#depan .z-intro p{font-size:12px}.z-pair{grid-template-columns:minmax(0,1fr)}.z-main{min-height:194px;padding:20px;border-radius:17px}.z-main-copy{width:63%}.z-art,.z-studio .z-art{top:50%;width:42%}.z-pair:not(.z-groups){gap:12px}.z-box{padding:14px}#depan .z-main h2{font-size:22px}#depan .z-main p{margin-bottom:17px;font-size:12px}.z-main b{font-size:11.5px;margin:4px 0 6px}.z-main span{font-size:12px}.z-box span{width:37px;height:37px}#depan .z-box h3{font-size:14px}#depan .z-box p{font-size:12px}#depan h2{font-size:17px}.z-panel{padding:16px}}
+@media(max-width:700px){.mi-main{padding:18px 15px}.mi-top{padding:0 9px;gap:5px;min-height:56px}.ak-top-nama{font-size:14px}.z-stamp{font-size:11px;padding-right:9px}.z-stamp .mi-ic{display:none}#depan{gap:18px}#depan .z-intro p{font-size:12px}.z-pair{grid-template-columns:minmax(0,1fr)}.z-main{min-height:194px;padding:20px;border-radius:17px}.z-main-copy{width:63%}.z-art,.z-studio .z-art{top:50%;width:42%}.z-pair:not(.z-groups){gap:12px}.z-box{padding:14px}#depan .z-main h2{font-size:22px}#depan .z-main p{margin-bottom:17px;font-size:12px}.z-main b{font-size:11.5px;margin:4px 0 6px}.z-main .z-cta{font-size:12px}.z-box span{width:37px;height:37px}#depan .z-box h3{font-size:14px}#depan .z-box p{font-size:12px}#depan h2{font-size:17px}.z-panel{padding:16px}}
 @media(max-width:369px){.z-stamp{display:none}.z-main-copy{width:69%}.z-art,.z-studio .z-art{width:35%}.z-box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.z-main,.z-box,.z-main span .mi-ic{transition:none}}
+@media(prefers-reduced-motion:reduce){.z-main,.z-box,.z-main .z-cta .mi-ic{transition:none}}
+
+/* HOME-01 (23 Des): identitas unit, posisi data, tiga angka yang masing-masing bisa ditekan, status draf Studio. */
+#depan .z-intro{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#depan .z-intro .z-posisi{font-size:13px}
+.z-stats{display:flex;margin:6px 0 20px;max-width:100%}
+.z-stat{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:44px;padding:6px 16px 6px 0;margin-right:16px;border:0;border-right:1px solid #ffffff40;border-radius:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.z-stat:last-child{border-right:0;margin-right:0}
+.z-stat-n{font-size:clamp(30px,3vw,46px);font-weight:800;line-height:1;letter-spacing:-1px}
+.z-stat-l{font-size:12.5px;font-weight:650;line-height:1.25;max-width:11ch}
+.z-stat:not(:disabled):hover .z-stat-l{text-decoration:underline}
+.z-stat:focus-visible{outline:3px solid #ffdb71;outline-offset:4px;border-radius:6px}
+.z-stat:disabled{cursor:default;opacity:.62}
+#depan .z-main .z-draf{margin:6px 0 20px}
+@media(max-width:700px){.z-stats{margin:4px 0 14px}.z-stat{padding-right:10px;margin-right:10px}.z-stat-l{font-size:11.5px}}
+.ak-tl-chip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0;padding:8px 12px;border-radius:10px;background:var(--ak-surface-alt);font-size:13px}
+.ak-tl-daftar{margin-top:16px;text-align:left}.ak-tl-daftar h3{font-size:15px;margin:0 0 8px}
+.ak-tl-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}.ak-tl-list li{display:flex;justify-content:space-between;gap:10px;align-items:center}
+/* LO-01: dialog Buat Pesan Pengingat */
+.lom-dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;border:1px solid var(--ak-border);border-radius:16px;padding:20px;background:var(--ak-surface);color:inherit}
+.lom-dialog form{display:grid;gap:10px}.lom-dialog h2{font-size:18px;margin:0}
+.lom-field{display:grid;gap:4px;font-size:13px;font-weight:650}.lom-dialog .lom-pesan{width:100%;font:inherit;font-size:13px}
+
+/* UI-01: tema per pengguna. Cobalt & Violet = tampilan bawaan (tanpa variabel). Tema lain mengisi --z-mon, --z-std, --z-aksen. */
+.mi-app[data-skema] .z-monitor{background:radial-gradient(ellipse 58% 125% at 95% 30%,color-mix(in srgb,var(--z-mon) 70%,#fff),transparent),linear-gradient(123deg,color-mix(in srgb,var(--z-mon) 70%,#000),var(--z-mon))}
+.mi-app[data-skema] .z-studio{background:radial-gradient(ellipse 56% 130% at 100% 108%,color-mix(in srgb,var(--z-std) 60%,#fff),transparent),linear-gradient(123deg,color-mix(in srgb,var(--z-std) 70%,#000),var(--z-std))}
+.mi-app[data-skema] .z-main b{color:var(--z-aksen)}
+.mi-app[data-skema] .z-monitor .z-cta{background:var(--z-aksen)}
+.mi-app[data-motif=tanpa] .z-main:before{display:none}
+.ak-skema-btn{display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 12px}
+.ak-skema{width:min(560px,calc(100vw - 24px));border:1px solid var(--ak-border);border-radius:16px;padding:20px;background:var(--ak-surface);color:inherit}
+.ak-skema form{display:grid;gap:14px}.ak-skema h2{font-size:18px;margin:0}
+.ak-skema-daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ak-skema-opsi{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid var(--ak-border);border-radius:10px;cursor:pointer;font-size:13px}
+.ak-skema-opsi:has(input:checked){border-color:var(--ak-ink);box-shadow:inset 0 0 0 1px var(--ak-ink)}
+.ak-skema-opsi:focus-within{outline:3px solid var(--ak-gold);outline-offset:2px}
+.ak-skema-warna{display:inline-flex}.ak-skema-warna i{width:12px;height:22px;display:block}.ak-skema-warna i:first-child{border-radius:6px 0 0 6px}.ak-skema-warna i:last-child{border-radius:0 6px 6px 0}
+.ak-skema-mix{display:flex;flex-wrap:wrap;gap:10px;border:1px solid var(--ak-border);border-radius:10px;padding:10px}.ak-skema-mix label{display:grid;gap:4px;font-size:12px}
+@media(max-width:700px){.ak-skema-btn span{display:none}.ak-skema-btn{padding:0 9px}}
+
+/* MON-01: satker satu cakupan */
+.ak-satu .mi-top-cari,.ak-satu .ak-cari-lain,.ak-satu #ak-subnav [data-ke="hal-lo"],.ak-satu #satker-kosong{display:none!important}

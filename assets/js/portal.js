@@ -179,5 +179,17 @@
   };
   const kabarTerbaru = (n) => terbitan(KONTEN['hal-update'] || {}).filter((x) => !berakhir(x)).slice(0, n);
 
-  window.AK = { satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini };
+  /* ---------- Saringan tindak lanjut (HOME-01, MON-01). Perlu Tindak Lanjut = baris rincian dalam cakupan yang belum punya
+     penjelasan satker pada posisi data ini. Menunggu Verifikasi = penjelasan sudah terkirim; verifikasi penelaah belum ada
+     di aplikasi, jadi semua jawaban terkirim dihitung menunggu. Bila status gagal dimuat, saringan tidak diterapkan. ---------- */
+  const TL_LABEL = { perlu: 'Perlu Tindak Lanjut', tunggu: 'Menunggu Verifikasi' };
+  const saringTL = (kode) => {
+    const t = window.AK.terkirim;
+    if (!TL_LABEL[kode] || !t || t.status !== 'ok') return () => true;
+    return kode === 'perlu' ? (x) => !t.ids.has(x.id) : (x) => t.ids.has(x.id);
+  };
+  /* Satker satu cakupan: data yang boleh dibaca (RLS) hanya berisi satu satker. */
+  const satkerTunggal = () => { const r = (window.MI_DATA || {}).rekap || []; return r.length === 1 ? r[0] : null; };
+
+  window.AK = { satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini, TL_LABEL, saringTL, satkerTunggal };
 })();

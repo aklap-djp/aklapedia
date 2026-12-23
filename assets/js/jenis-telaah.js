@@ -144,8 +144,8 @@
     fn: (rincian) => {
       const k = dash.params().satker || null;
       const urut = new Map(window.miJenis.map(([j], i) => [j, i]));
-      const j = dash.params().jenis || null;
-      return rincian.filter((x) => x.kode_satker === k && (!j || x.jenis === j) && cocok(x))
+      const j = dash.params().jenis || null, tl = window.AK.saringTL(dash.params().tl);
+      return rincian.filter((x) => x.kode_satker === k && (!j || x.jenis === j) && cocok(x) && tl(x))
         .sort((a, b) => (urut.get(a.jenis) - urut.get(b.jenis)) || (Number(a.id.slice(1)) - Number(b.id.slice(1))));
     }
   });

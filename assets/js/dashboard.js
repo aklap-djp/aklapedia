@@ -362,10 +362,14 @@
   const MI_FORM_URL = SB ? 'supabase' : '';
   const terkirim = new Set();
   const sudahKirim = (r) => terkirim.has(r.id);
-  if (SB && window.MI_META && window.MI_META.posisi) SB.from('tindak_lanjut').select('id_baris').eq('posisi_data', window.MI_META.posisi).then(({ data }) => {
+  /* Dipakai juga oleh Beranda dan saringan Perlu Tindak Lanjut / Menunggu Verifikasi. status: memuat, ok, gagal. */
+  const TL = window.AK.terkirim = { status: SB && window.MI_META && window.MI_META.posisi ? 'memuat' : 'gagal', ids: terkirim };
+  if (TL.status === 'memuat') SB.from('tindak_lanjut').select('id_baris').eq('posisi_data', window.MI_META.posisi).then(({ data, error }) => {
+    if (error) { TL.status = 'gagal'; dash.refresh(); return; }
     (data || []).forEach((x) => terkirim.add(x.id_baris));
+    TL.status = 'ok'; dash.refresh();
     document.querySelectorAll('.mi-isi-btn[data-id-baris]').forEach((b) => { if (terkirim.has(b.dataset.idBaris)) { b.classList.add('mi-terkirim'); b.textContent = 'Penjelasan terkirim · kirim ulang'; } });
-  }, () => { /* daftar terkirim tidak tersedia; tombol tetap bisa dipakai */ });
+  }, () => { TL.status = 'gagal'; dash.refresh(); });
   let isiAktif = null;
   const isiBtn = (r) => {
     const b = document.createElement('button');
@@ -435,7 +439,7 @@
       kirim.disabled = false;
       if (!hasil) return salah('Gagal mengirim. Periksa koneksi, lalu coba lagi, atau hubungi narahubung di Aklap Care.');
       if (!hasil.ok) return salah(hasil.pesan || 'Kiriman ditolak. Periksa isian Anda.');
-      terkirim.add(r.id);
+      terkirim.add(r.id); dash.refresh();
       if (tombol) { tombol.classList.add('mi-terkirim'); tombol.textContent = 'Penjelasan terkirim · kirim ulang'; }
       pesan.textContent = hasil.pesan || 'Terima kasih, penjelasan sudah diterima Bagian Keuangan.';
       pesan.className = 'mi-dialog-pesan mi-berhasil';
