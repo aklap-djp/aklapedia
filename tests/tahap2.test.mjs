@@ -120,3 +120,31 @@ test('M01 satker satu cakupan: tanpa pencarian satker lain dan tanpa Monitoring 
   assert.equal(b.d.querySelector('.mi-app').classList.contains('ak-satu'), false);
   assert.deepEqual([...a.galat, ...b.galat], []);
 });
+
+test('M02 Ringkasan satker satu cakupan: tiga kartu, tabel per jenis dengan saringan, Kanwil tetap Ringkasan agregat', async () => {
+  const sk = fx.data.rekap.find((r) => { const x = fx.data.rincian.filter((y) => y.kode_satker === r.kode_satker); return x.length >= 3 && x.some((y) => y.jenis === 'Telaah Akun'); });
+  const rin = fx.data.rincian.filter((x) => x.kode_satker === sk.kode_satker);
+  const { palsu } = await T.akun('ringkas.satu@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
+  const ta = rin.find((x) => x.jenis === 'Telaah Akun');
+  await palsu.klien.from('tindak_lanjut').insert({ id_baris: ta.id, status: 'Sudah diperbaiki', penjelasan: 'Uji sintetis ringkasan satker.' });
+  const { w, d, galat } = await T.buka('#hal=beranda', palsu);
+  await T.jeda(200);
+  const ms = d.getElementById('ak-ms'); assert.ok(ms, 'ringkasan satker');
+  assert.equal(ms.querySelector('h1').textContent, sk.nama_satker);
+  const kartu = [...ms.querySelectorAll('.ak-ms-kartu')].map((k) => [k.querySelector('.ak-ms-judul').textContent, k.querySelector('.ak-ms-nilai').textContent]);
+  assert.deepEqual(kartu.map((k) => k[0]), ['Total Outstanding Issue', 'Perlu Tindak Lanjut', 'Status Rekonsiliasi']);
+  assert.equal(kartu[0][1], Number(sk.total).toLocaleString('id-ID'));
+  assert.equal(kartu[1][1], String(rin.length - 1));
+  assert.ok(['Selesai', 'Belum selesai', 'Perlu konfirmasi', 'Data belum tersedia'].includes(kartu[2][1]));
+  const jenis = () => [...ms.querySelectorAll('.ak-ms-tabel tbody tr')].map((r) => r.querySelector('b')?.textContent).filter(Boolean);
+  const harap = [...new Set(rin.map((x) => x.jenis).concat(w.miJenis.map(([j]) => j).filter((j) => Number(sk[j]) > 0)))];
+  assert.equal(jenis().length, harap.length);
+  ms.querySelector('[data-f="tunggu"]').click(); await T.jeda(30);
+  assert.deepEqual(jenis(), ['Telaah Akun']);
+  assert.equal(d.getElementById('ak-ms').querySelector('[data-f="calk"]').disabled, true);
+  d.getElementById('ak-ms').querySelector('.ak-ms-tabel tbody button').click(); await T.jeda(150);
+  const p = w.dash.params(); assert.equal(p.hal, 'hal-satker'); assert.equal(p.jenis, 'Telaah Akun'); assert.equal(p.tl, 'tunggu');
+  const b = await T.buka('#hal=beranda', (await T.akun('ringkas.kanwil@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil === '-' ? fx.data.rekap.find((r) => r.kode_kanwil !== '-').kode_kanwil : sk.kode_kanwil]])).palsu);
+  assert.equal(b.d.getElementById('ak-ms'), null, 'Kanwil tetap Ringkasan agregat');
+  assert.deepEqual([...galat, ...b.galat], []);
+});

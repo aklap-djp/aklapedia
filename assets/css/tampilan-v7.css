@@ -212,3 +212,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 /* MON-01: satker satu cakupan */
 .ak-satu .mi-top-cari,.ak-satu .ak-cari-lain,.ak-satu #ak-subnav [data-ke="hal-lo"],.ak-satu #satker-kosong{display:none!important}
+
+/* MON-01: Ringkasan satker satu cakupan */
+.ak-ms-aktif>:not(#ak-ms){display:none!important}
+.ak-ms{display:grid;gap:18px}.ak-ms-lo{font-size:13px;color:var(--ak-muted);margin:0}
+.ak-ms-kartu3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ak-ms-kartu{display:flex;gap:14px;align-items:center;text-align:left;background:var(--ak-surface);border:1px solid var(--ak-border);border-radius:16px;padding:20px;font:inherit;color:inherit;min-height:44px}
+button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak-ink)}button.ak-ms-kartu:focus-visible{outline:3px solid var(--ak-gold);outline-offset:2px}
+.ak-ms-ikon{width:48px;height:48px;border-radius:14px;flex:none;background:var(--ak-surface-alt);border:2px solid var(--ak-border)}
+.ak-ms-total{background:#e7efff}.ak-ms-perlu{background:#fff3c4}.ak-ms-rekon{background:#e6f4ec}
+.ak-ms-teks{display:grid;gap:2px}.ak-ms-judul{font-size:13px;font-weight:650;color:var(--ak-muted)}.ak-ms-nilai{font-size:26px;font-weight:800;line-height:1.15}.ak-ms-ket{font-size:12.5px;color:var(--ak-muted)}
+.ak-ms-dasar,.ak-ms-def{font-size:13px}.ak-ms-def summary{cursor:pointer;color:var(--ak-muted)}
+@media(max-width:840px){.ak-ms-kartu3{grid-template-columns:minmax(0,1fr)}}
