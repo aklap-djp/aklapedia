@@ -30,7 +30,12 @@
   const dWil = el('select', 'ak-select'), dJen = el('select', 'ak-select'), dRing = el('p', 'mi-info'), ta = el('textarea', 'lom-pesan'), al3 = el('div', 'mi-alat'), salin = el('button', 'mi-btn-utama', 'Salin Pesan'), ulang = el('button', 'mi-btn2', 'Susun Ulang'), tutup = el('button', 'mi-btn2', 'Tutup'), kabar = el('p', 'mi-note');
   dWil.id = 'lom-dlg-wilayah'; dJen.id = 'lom-dlg-jenis'; dWil.required = true; ta.id = 'lom-pesan'; ta.rows = 12; ta.setAttribute('aria-label', 'Pratinjau pesan'); ta.hidden = true; dRing.setAttribute('role', 'status');
   salin.type = ulang.type = tutup.type = 'button'; salin.id = 'lom-salin'; ulang.id = 'lom-ulang'; tutup.id = 'lom-tutup'; kabar.setAttribute('role', 'status'); al3.append(salin, ulang, tutup);
-  form.append(judul, dKet, lbl('Kanwil', dWil), lbl('Jenis telaah', dJen), dRing, ta, al3, kabar); dlg.append(form);
+  /* Sumber pengingat (03-Aturan-Sistem bagian 5). Pembagian jenis ke TDL/TDK/Telaah Manual adalah asumsi awal dan perlu
+     dikonfirmasi Subbag Aklap. */
+  const SUMBER = [['tdl', 'TDL', (j) => !['TDK', 'Telaah Akun', 'Jurnal Manual'].includes(j)], ['tdk', 'TDK', (j) => j === 'TDK'], ['manual', 'Telaah Manual', (j) => ['Telaah Akun', 'Jurnal Manual'].includes(j)]];
+  const dSum = el('fieldset', 'lom-sumber'); dSum.append(el('legend', '', 'Sumber'));
+  SUMBER.forEach(([k, l]) => { const lb = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = true; c.value = k; c.id = 'lom-sumber-' + k; c.addEventListener('change', () => gambarPesan()); lb.append(c, document.createTextNode(' ' + l)); dSum.append(lb); });
+  form.append(judul, dKet, lbl('Kanwil', dWil), dSum, lbl('Jenis telaah', dJen), dRing, ta, al3, kabar); dlg.append(form);
   akar.replaceChildren(kepala, k1, k2, dlg);
 
   const susun = (x) => {
@@ -39,17 +44,33 @@
     return `Yth. Bapak/Ibu PIC satuan kerja\n${w}\n\nBerdasarkan data telaah MyIntress per ${teksPosisi.panjang}, berikut satuan kerja yang masih memiliki Outstanding Issue${st.jenis ? ` jenis ${st.jenis}` : ''}:\n\n${x.map((r, i) => `${i + 1}. ${r.nama_satker} (${r.kode_satker}): ${fmt(nilai(r))}${(window.AK.rekon(r.kode_satker) || {}).perlu ? ' (status rekonsiliasi perlu konfirmasi)' : ''}`).join('\n')}\n\nMohon ditindaklanjuti sesuai periodisasinya. Rincian per satker dapat dilihat di Aklapedia, menu Aklap Monitor, Cek Telaah.\n\nDemikian kami sampaikan, atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.${o ? `\n\n${o.nama}\nLiaison Officer Aklap` : ''}`;
   };
   /* Dialog: penerima = satker dalam LO aktif (bila ada) dan Kanwil terpilih yang punya Outstanding Issue pada jenis terpilih. */
-  const draf = new Map(), kunciDraf = () => `${dWil.value}|${dJen.value}`;
-  const penerima = () => { const o = loKini(), n = (r) => Number(dJen.value ? r[dJen.value] : r.total); return R.filter((r) => (!o || r.lo === o) && r.wilayah === dWil.value && n(r) > 0).sort((a, b) => a.nama_satker.localeCompare(b.nama_satker, 'id')); };
-  const susunDlg = () => { const simpan = { w: st.wilayah, j: st.jenis }; st.wilayah = dWil.value; st.jenis = dJen.value; const x = penerima(), t = x.length ? susun(x) : ''; st.wilayah = simpan.w; st.jenis = simpan.j; return { x, t }; };
+  const sumberPilih = () => SUMBER.filter(([k]) => dSum.querySelector('#lom-sumber-' + k).checked);
+  const draf = new Map(), kunciDraf = () => `${(loKini() || {}).id || ''}|${dWil.value}|${sumberPilih().map(([k]) => k).join(',')}|${dJen.value}`;
+  /* Kelompok per jenis (urut daftar indikator), hanya yang berisi; satker urut nama, sekali per jenis. Tanpa nilai, tanpa
+     pengenal pegawai dan tanpa rincian dokumen. */
+  const kelompok = () => {
+    const o = loKini(), sp = sumberPilih();
+    return JENIS.map(([j]) => j).filter((j) => (!dJen.value || j === dJen.value) && sp.some(([, , f]) => f(j)))
+      .map((j) => ({ j, s: R.filter((r) => (!o || r.lo === o) && r.wilayah === dWil.value && Number(r[j]) > 0).sort((a, b) => a.nama_satker.localeCompare(b.nama_satker, 'id')) }))
+      .filter((g) => g.s.length);
+  };
+  const susunDlg = () => {
+    const g = kelompok(), sp = sumberPilih(), x = [...new Set(g.flatMap((k) => k.s))];
+    if (!g.length) return { x, g, t: '' };
+    const apa = sp.length === SUMBER.length ? 'tindak lanjut' : sp.length === 2 ? `${sp[0][1]} dan ${sp[1][1]}` : sp[0][1];
+    const t = `Teman2 berdasarkan Telaah MyIntress per ${teksPosisi.panjang}, berikut ${apa} ${dWil.value}.\n\n`
+      + g.map((k, i) => `${String.fromCharCode(65 + i)}. ${k.j}\n${k.s.map((r) => `• ${r.nama_satker}`).join('\n')}`).join('\n')
+      + '\n\nTeman2 yang mengalami kendala dalam penyelesaiannya bisa chat saya ya. Terima kasih';
+    return { x, g, t };
+  };
   const gambarPesan = (paksa) => {
     const pilihW = !!dWil.value; ta.hidden = !pilihW; salin.disabled = ulang.disabled = !pilihW;
     if (!pilihW) { dRing.textContent = 'Pilih satu Kanwil untuk menyusun pesan.'; kabar.textContent = ''; return; }
-    const { x, t } = susunDlg();
-    dRing.textContent = x.length ? `${fmt(x.length)} satker penerima, ${fmt(x.reduce((a, r) => a + Number(dJen.value ? r[dJen.value] : r.total), 0))} Outstanding Issue. Sumber: Rekap MyIntress per ${teksPosisi.panjang}.` : 'Tidak ada satker di Kanwil ini yang punya Outstanding Issue pada jenis terpilih.';
+    const { x, g, t } = susunDlg();
+    dRing.textContent = !sumberPilih().length ? 'Pilih paling tidak satu sumber.' : x.length ? `${fmt(x.length)} satker dalam ${fmt(g.length)} jenis. Sumber: Rekap MyIntress per ${teksPosisi.panjang}.` : 'Tidak ada satker di Kanwil ini yang perlu diingatkan pada sumber dan jenis terpilih.';
     if (paksa) draf.delete(kunciDraf());
     ta.value = draf.has(kunciDraf()) ? draf.get(kunciDraf()) : t; ta.hidden = !x.length && !draf.has(kunciDraf()); salin.disabled = !ta.value;
-    kabar.textContent = draf.has(kunciDraf()) ? 'Konsep yang sudah disunting untuk Kanwil dan jenis ini. Tekan Susun Ulang untuk menyusun dari data.' : ta.value ? `${fmt(ta.value.length)} karakter.` : '';
+    kabar.textContent = draf.has(kunciDraf()) ? 'Konsep yang sudah disunting untuk Kanwil, sumber dan jenis ini. Tekan Susun Ulang untuk menyusun dari data.' : ta.value ? `${fmt(ta.value.length)} karakter.` : '';
   };
   const isiDlg = () => {
     const o = loKini(), wil = [...new Set(R.filter((r) => (!o || r.lo === o) && Number(r.total) > 0).map((r) => r.wilayah))].sort((a, b) => a.localeCompare(b, 'id'));

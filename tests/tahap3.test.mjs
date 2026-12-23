@@ -103,3 +103,32 @@ test('S50 LK-05: keputusan penelaah "perlu CaLK" muncul di Studio satker yang sa
   assert.equal(fd.querySelector('#index [data-to="calk"] .ungkap-n'), null);
   assert.deepEqual(s.galat, []);
 });
+
+test('F10 Aklap Feedback: kirim sekali walau tombol ditekan ulang, status tampil ke pengirim, pengelola mengubah status', async () => {
+  const sk = fx.data.rekap[0];
+  const u = await T.akun('feedback.satker@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
+  const adm = await T.akun('feedback.admin@kemenkeu.go.id', [['admin_aklap', 'nasional']]);
+  const a = await T.buka('#hal=hal-feedback', u.palsu); await T.jeda(250);
+  const d = a.d, f = d.querySelector('.fb-form');
+  d.getElementById('fb-menu').value = 'Aklap Monitor'; d.getElementById('fb-kategori').value = 'Usulan Fitur';
+  d.getElementById('fb-isi').value = 'Mohon tambahkan unduh Excel di Ringkasan satker.';
+  // Kiriman pertama "gagal" di sisi klien setelah tersimpan, lalu dikirim ulang dengan kunci yang sama.
+  const kunci = a.w.AK.feedback.kunci();
+  await u.palsu.klien.from('feedback').insert({ kunci, menu: 'Aklap Monitor', kategori: 'Usulan Fitur', isi: 'Mohon tambahkan unduh Excel di Ringkasan satker.' });
+  f.dispatchEvent(new a.w.Event('submit', { cancelable: true })); await T.jeda(300);
+  assert.match(d.getElementById('fb-pesan').textContent, /Terima kasih/);
+  assert.equal((await T.S.db.query('select count(*)::int n from public.feedback where kunci = $1', [kunci])).rows[0].n, 1, 'satu rekaman');
+  assert.equal(d.querySelectorAll('.fb-kelola:not([hidden])').length, 0, 'satker tidak melihat Kelola');
+  const baris = () => [...d.querySelectorAll('#fb .mi-card:not(.fb-kelola) tbody tr')].map((tr) => tr.textContent);
+  assert.equal(baris().length, 1); assert.match(baris()[0], /Diterima$/);
+  // Pengelola mengubah status; pengirim melihat status baru.
+  const b = await T.buka('#hal=hal-feedback', adm.palsu); await T.jeda(250);
+  const sel = b.d.querySelector('.fb-kelola select[data-fb]'); assert.ok(sel, 'kelola tampil untuk admin');
+  sel.value = 'Ditinjau'; sel.dispatchEvent(new b.w.Event('change')); await T.jeda(250);
+  assert.match(b.d.querySelector('.fb-kelola .mi-info').textContent, /1 masukan|Ditinjau/);
+  const c = await T.buka('#hal=hal-feedback', u.palsu); await T.jeda(250);
+  assert.match([...c.d.querySelectorAll('#fb .mi-card:not(.fb-kelola) tbody tr')][0].textContent, /Ditinjau$/);
+  // Beranda punya kartu Aklap Feedback.
+  assert.ok(c.d.querySelector('#depan .z-feedback'));
+  assert.deepEqual([...a.galat, ...b.galat, ...c.galat], []);
+});

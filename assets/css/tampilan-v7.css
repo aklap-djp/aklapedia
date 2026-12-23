@@ -140,6 +140,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .z-journal span{background:#f0ebff;color:#643fcc}
 .z-care span{background:#ffe9f1;color:#c52862}
 .z-update span{background:#fff3d4;color:#a86402}
+.z-feedback span{background:#e3f6ee;color:#0e7a55}
 #depan .z-box h3{margin:14px 0 5px;font-size:16px;letter-spacing:-.4px;font-weight:780}
 #depan .z-box p{font-size:12.5px;line-height:1.55}
 .z-panel{padding:21px 23px}
@@ -228,3 +229,10 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 /* VER-01 */
 .ak-verif{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.ak-verif-kembali .mi-pill{background:var(--ak-warning-bg);color:var(--ak-warning)}.ak-verif-diterima .mi-pill{background:var(--ak-ok-bg);color:var(--ak-ok)}
 .ak-verif-alasan{flex-basis:100%;margin:0;font-size:12.5px}.ak-verif-pilih{display:flex;gap:16px;border:0;padding:0}.ak-verif-calk{display:flex;gap:8px;align-items:center}
+
+/* Beranda: dua kelompok kecil berproporsi 2 banding 3 (HOME-01 / UI-01) */
+@media(min-width:841px){.z-pair.z-groups{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.z-groups section:last-child>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* FDB-01 */
+.fb-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;align-items:end}.fb-field{display:grid;gap:4px;font-size:13px;font-weight:650}.fb-penuh{grid-column:1/-1}
+.fb-form textarea{width:100%;font:inherit}.fb-form .mi-msg{grid-column:1/-1;margin:0}.fb-st-1{background:#e7efff}.fb-st-2{background:var(--ak-warning-bg)}.fb-st-3{background:var(--ak-ok-bg);color:var(--ak-ok)}
+@media(max-width:700px){.fb-form{grid-template-columns:minmax(0,1fr)}}

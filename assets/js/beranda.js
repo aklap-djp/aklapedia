@@ -13,9 +13,9 @@
  ['library','Aklap Library','Troubleshooting dan regulasi'],
  ['journal','Aklap Journal','Panduan jurnal per akun'],
  ['care','Aklap Care','Konsultasi dengan LO'],
+ ['feedback','Aklap Feedback','Usulkan perbaikan'],
  ['update','Aklap Update','Kabar dan pengumuman']
  ];
- /* Aklap Feedback (FDB-01) belum ada di menu; kartunya ditambahkan bersama modulnya agar tidak ada tautan buntu. */
  const box=([k,title,body])=>`<a class="z-box z-${k}" ${link(k)}><div><span>${icon(window.AK_MENU.find(m=>m.id===k).ikon)}</span>${icon('keluar')}</div><h3>${title}</h3><p>${body}</p></a>`;
  const ART_M=`<svg viewBox="0 0 310 264" fill="none" aria-hidden="true" class="z-art">
 <defs>

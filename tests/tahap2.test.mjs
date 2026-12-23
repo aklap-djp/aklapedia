@@ -77,12 +77,22 @@ test('L01 Monitoring LO: pesan pengingat mensyaratkan satu Kanwil, nomor urut ta
   const k1 = wil.options[1].value, k2 = wil.options[2].value;
   await pilih(k1);
   assert.equal(ta.hidden, false);
-  const no = ta.value.split('\n').filter((l) => /^\d+\. /.test(l));
-  assert.ok(no.length > 0); assert.deepEqual(no.map((l) => Number(l.split('.')[0])), no.map((_, i) => i + 1));
-  const nama = no.map((l) => l.replace(/^\d+\. /, '').replace(/ \(\d+\).*$/, ''));
-  assert.deepEqual(nama, [...nama].sort((a, b) => a.localeCompare(b, 'id')));
-  assert.ok(fx.data.rekap.filter((r) => r.wilayah !== k1).every((r) => !ta.value.includes(`(${r.kode_satker})`)), 'satker Kanwil lain tidak masuk');
-  assert.match(d.querySelector('.lom-dialog .mi-info').textContent, /satker penerima.*Sumber: Rekap MyIntress per/);
+  // Format grup (03-Aturan-Sistem bagian 5): huruf per jenis tanpa celah, satker urut nama, tanpa nilai.
+  assert.match(ta.value, /^Teman2 berdasarkan Telaah MyIntress per .+, berikut tindak lanjut /);
+  assert.match(ta.value, /Teman2 yang mengalami kendala dalam penyelesaiannya bisa chat saya ya\. Terima kasih$/);
+  const huruf = ta.value.split('\n').filter((l) => /^[A-Z]\. /.test(l)).map((l) => l[0]);
+  assert.ok(huruf.length > 0); assert.deepEqual(huruf, huruf.map((_, i) => String.fromCharCode(65 + i)));
+  const urut = w.miJenis.map(([j]) => j), jenis = ta.value.split('\n').filter((l) => /^[A-Z]\. /.test(l)).map((l) => l.slice(3));
+  assert.deepEqual(jenis, [...jenis].sort((a, b) => urut.indexOf(a) - urut.indexOf(b)), 'urut daftar indikator');
+  assert.doesNotMatch(ta.value, /\(\d{6}\)|Rp|: \d/, 'tanpa kode satker, nilai atau jumlah');
+  assert.ok(fx.data.rekap.filter((r) => r.wilayah !== k1).every((r) => !ta.value.includes(`• ${r.nama_satker}\n`) || fx.data.rekap.some((q) => q.wilayah === k1 && q.nama_satker === r.nama_satker)), 'satker Kanwil lain tidak masuk');
+  assert.match(d.querySelector('.lom-dialog .mi-info').textContent, /satker dalam \d+ jenis\. Sumber: Rekap MyIntress per/);
+  // Satu sumber: kalimat pembuka menyebut sumbernya.
+  for (const k of ['tdl', 'manual']) { const c = d.getElementById('lom-sumber-' + k); c.checked = false; c.dispatchEvent(new w.Event('change')); }
+  await T.jeda(20);
+  if (!ta.hidden && ta.value) assert.match(ta.value, /berikut TDK /);
+  for (const k of ['tdl', 'manual']) { const c = d.getElementById('lom-sumber-' + k); c.checked = true; c.dispatchEvent(new w.Event('change')); }
+  await T.jeda(20);
   ta.value += '\nCatatan uji.'; ta.dispatchEvent(new w.Event('input'));
   await pilih(k2); assert.doesNotMatch(ta.value, /Catatan uji/);
   await pilih(k1); assert.match(ta.value, /Catatan uji/, 'draf Kanwil pertama tetap');
@@ -101,7 +111,7 @@ test('U01 Tema per pengguna: tujuh tema + Mix & Match, tersimpan per akun, kemba
   assert.equal(app.dataset.skema, undefined, 'bawaan Cobalt & Violet');
   const r = d.getElementById('ak-skema-garnet'); r.checked = true; r.dispatchEvent(new w.Event('change'));
   assert.equal(app.dataset.skema, 'garnet'); assert.equal(app.style.getPropertyValue('--z-mon'), '#90151B');
-  assert.equal(JSON.parse(w.localStorage.getItem('ak-skema:tema.satu@kemenkeu.go.id')).id, 'garnet');
+  assert.equal(JSON.parse(w.localStorage.getItem('ak-skema:' + w.AK_PENGGUNA.id)).id, 'garnet');
   const m = d.getElementById('ak-skema-mix'); m.checked = true; m.dispatchEvent(new w.Event('change'));
   assert.equal(d.querySelector('.ak-skema-mix').hidden, false);
   const mo = d.getElementById('ak-mix-motif'); mo.value = 'tanpa'; mo.dispatchEvent(new w.Event('change'));
