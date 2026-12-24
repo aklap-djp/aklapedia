@@ -366,9 +366,14 @@
      status: memuat, ok, gagal. VER-01: per baris, kiriman terakhir dan keputusan penelaah sesudahnya menentukan
      tunggu (belum diputus), kembali (dikembalikan, kembali ke Perlu Tindak Lanjut) atau diterima (Riwayat).
      verifikasi = false bila tabel keputusan belum ada di basis data (migration 20261223160000 belum dijalankan). */
-  const TL = window.AK.terkirim = { status: SB && window.MI_META && window.MI_META.posisi ? 'memuat' : 'gagal', ids: terkirim, baris: new Map(), verifikasi: false };
+  const TL = window.AK.terkirim = { status: SB && window.MI_META && window.MI_META.posisi ? 'memuat' : 'gagal', ids: terkirim, baris: new Map(), riwayat: new Map(), verifikasi: false };
   const susunTL = (kirim, kep) => {
-    TL.baris = new Map();
+    TL.baris = new Map(); TL.riwayat = new Map();
+    /* Riwayat per baris: semua kiriman dan keputusan pada posisi data ini, urut waktu. Hanya bertambah di basis data. */
+    const catat = (id, x) => { if (!TL.riwayat.has(id)) TL.riwayat.set(id, []); TL.riwayat.get(id).push(x); };
+    kirim.forEach((x) => catat(x.id_baris, { jenis: 'kirim', urut: x.id * 2, waktu: x.created_at, status: x.status, penjelasan: x.penjelasan }));
+    kep.forEach((k) => catat(k.id_baris, { jenis: 'kep', urut: k.tindak_lanjut_id * 2 + 1, waktu: k.created_at, keputusan: k.keputusan, catatan: k.catatan, perlu_calk: k.perlu_calk }));
+    TL.riwayat.forEach((l) => l.sort((a, b) => String(a.waktu).localeCompare(String(b.waktu)) || a.urut - b.urut));
     kirim.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).forEach((x) => { terkirim.add(x.id_baris); TL.baris.set(x.id_baris, { kirim: x, kep: null, status: 'tunggu' }); });
     kep.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).forEach((k) => {
       const b = TL.baris.get(k.id_baris); if (!b || k.tindak_lanjut_id !== b.kirim.id) return;
@@ -401,11 +406,39 @@
     const teks = { tunggu: TL.verifikasi ? 'Menunggu verifikasi' : 'Penjelasan terkirim', kembali: 'Dikembalikan penelaah', diterima: 'Diterima penelaah' }[b.status];
     const p = document.createElement('span'); p.className = 'mi-pill'; p.textContent = teks + (b.kep && b.kep.perlu_calk ? ' · perlu pengungkapan CaLK' : ''); w.append(p);
     if (b.status === 'kembali' && b.kep.catatan) { const c = document.createElement('p'); c.className = 'ak-verif-alasan'; c.textContent = 'Alasan: ' + b.kep.catatan; w.append(c); }
+    const jml = (TL.riwayat.get(r.id) || []).length;
+    if (jml) {
+      const h = document.createElement('button'); h.type = 'button'; h.className = 'mi-konsul ak-riwayat-btn'; h.textContent = `Riwayat (${jml})`; h.dataset.idBaris = r.id;
+      h.setAttribute('aria-label', `Riwayat kiriman dan keputusan, ${jml} catatan`);
+      h.addEventListener('click', (ev) => { ev.stopPropagation(); bukaRiwayat(r); }); w.append(h);
+    }
     if (TL.verifikasi && b.status === 'tunggu' && penelaah()) {
       const v = document.createElement('button'); v.type = 'button'; v.className = 'mi-konsul ak-verif-btn'; v.textContent = 'Verifikasi'; v.dataset.idBaris = r.id;
       v.addEventListener('click', (ev) => { ev.stopPropagation(); bukaVerif(r, b); }); w.append(v);
     }
     return w;
+  };
+  const wib = (v) => { try { return new Date(v).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB'; } catch (e) { return String(v || ''); } };
+  const bukaRiwayat = (r) => {
+    let dlg = document.getElementById('ak-riwayat-dlg');
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.id = 'ak-riwayat-dlg'; dlg.className = 'mi-dialog'; dlg.setAttribute('aria-labelledby', 'ak-riwayat-h');
+      dlg.innerHTML = '<h2 id="ak-riwayat-h">Riwayat kiriman dan keputusan</h2><p class="mi-dialog-ket" id="ak-riwayat-ket"></p><ol class="ak-riwayat" id="ak-riwayat-daftar"></ol>'
+        + '<p class="mi-note">Riwayat hanya bertambah dan tidak bisa diubah. Nama penelaah tidak ditampilkan.</p><div class="mi-dialog-aksi"><button type="button" class="mi-btn2" id="ak-riwayat-tutup">Tutup</button></div>';
+      document.body.append(dlg);
+      dlg.querySelector('#ak-riwayat-tutup').addEventListener('click', () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
+    }
+    document.getElementById('ak-riwayat-ket').textContent = `${r.kode_satker} · ${r.dokumen || ''} · posisi data ${(window.MI_META || {}).posisi || ''}`;
+    const ol = document.getElementById('ak-riwayat-daftar'); ol.replaceChildren();
+    (TL.riwayat.get(r.id) || []).forEach((x) => {
+      const li = document.createElement('li'); li.className = 'ak-riwayat-' + x.jenis;
+      const j = document.createElement('b'), t = document.createElement('span'), isi = document.createElement('p');
+      t.className = 'mi-note'; t.textContent = ' · ' + wib(x.waktu);
+      if (x.jenis === 'kirim') { j.textContent = 'Satker mengirim penjelasan: ' + (x.status || ''); isi.textContent = x.penjelasan || '(tidak terbaca)'; }
+      else { j.textContent = (x.keputusan === 'diterima' ? 'Penelaah menerima' : 'Penelaah mengembalikan') + (x.perlu_calk ? ', perlu pengungkapan CaLK' : ''); isi.textContent = x.catatan ? 'Catatan: ' + x.catatan : ''; }
+      li.append(j, t); if (isi.textContent) li.append(isi); ol.append(li);
+    });
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   };
   const bukaVerif = (r, b) => {
     let dlg = document.getElementById('ak-verif-dlg');

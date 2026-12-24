@@ -236,3 +236,7 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 .fb-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;align-items:end}.fb-field{display:grid;gap:4px;font-size:13px;font-weight:650}.fb-penuh{grid-column:1/-1}
 .fb-form textarea{width:100%;font:inherit}.fb-form .mi-msg{grid-column:1/-1;margin:0}.fb-st-1{background:#e7efff}.fb-st-2{background:var(--ak-warning-bg)}.fb-st-3{background:var(--ak-ok-bg);color:var(--ak-ok)}
 @media(max-width:700px){.fb-form{grid-template-columns:minmax(0,1fr)}}
+
+/* VER-01 Riwayat */
+.ak-riwayat{margin:8px 0 12px;padding-left:20px;display:grid;gap:10px;max-height:55vh;overflow:auto}.ak-riwayat li p{margin:4px 0 0;white-space:pre-wrap}
+.ak-riwayat-kep b{color:var(--ak-ok)}.ak-riwayat-btn{margin-left:6px}
