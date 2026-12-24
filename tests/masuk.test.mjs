@@ -70,7 +70,7 @@ test('M02 daftar: domain lain ditolak; OTP, akun pending, buat password, akun ak
   assert.equal(h.d.getElementById('masuk-password').value, '', 'password dikosongkan setelah gagal');
   a.isi('masuk-email', e); a.isi('masuk-password', PW); await a.kirim('l-masuk');
   assert.match(a.pesan(), /Berhasil masuk/);
-  assert.equal(h.pindah.at(-1), '/telaah-myintress/');
+  assert.equal(h.pindah.at(-1), '/aklapedia/');
   assert.equal(h.palsu.st.kotak.filter((x) => x.ke === e).length, 1, 'masuk dengan password tidak mengirim OTP');
   assert.deepEqual(h.galat, []);
 });
@@ -125,10 +125,10 @@ test('M06 alamat tujuan setelah masuk hanya di dalam portal', async () => {
   const e = 'tujuan.satu@kemenkeu.go.id'; await T.akun(e);
   const h = await T.buka('masuk/#hal=hal-library'); const a = alat(h);
   a.isi('masuk-email', e); a.isi('masuk-password', PW); await a.kirim('l-masuk');
-  assert.equal(h.pindah.at(-1), '/telaah-myintress/#hal=hal-library');
+  assert.equal(h.pindah.at(-1), '/aklapedia/#hal=hal-library');
   const h2 = await T.buka('masuk/#//evil.example'); const a2 = alat(h2);
   a2.isi('masuk-email', e); a2.isi('masuk-password', PW); await a2.kirim('l-masuk');
-  assert.equal(h2.pindah.at(-1), '/telaah-myintress/');
+  assert.equal(h2.pindah.at(-1), '/aklapedia/');
 });
 
 test('M07 akun lama @pajak.go.id tetap bisa masuk dan lupa password; pendaftaran baru @pajak.go.id ditolak', async () => {

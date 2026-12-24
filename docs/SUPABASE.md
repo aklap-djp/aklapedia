@@ -8,7 +8,7 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
 
 | Bagian | Tempat | Isi |
 |---|---|---|
-| Frontend statis | GitHub Pages, jalur `/telaah-myintress/` | `index.html`, `masuk/`, `assets/`. Hanya Project URL dan Publishable key. |
+| Frontend statis | GitHub Pages, jalur `/aklapedia/` | `index.html`, `masuk/`, `assets/`. Hanya Project URL dan Publishable key. |
 | Login | Supabase Auth | Daftar dengan kode OTP email, masuk dengan password, lupa password dengan kode. |
 | Data | PostgreSQL Supabase + Row Level Security | Tabel `public.*`; fungsi pembantu di schema `aklap` (tidak dibuka ke Data API). |
 | Pembatas domain | Hook *Before User Created* + trigger `aklap.user_baru` | Pendaftaran baru hanya `@kemenkeu.go.id` persis. Akun `@pajak.go.id` yang sudah ada tetap berlaku. |
@@ -37,7 +37,7 @@ Nama menu mengikuti dashboard Supabase per Desember 2026. Bila letaknya bergeser
    - Provider lain (Google, GitHub, telepon, anonim): nonaktif.
    - *Allow new users to sign up*: aktif (pendaftaran memakai `signInWithOtp`). Pembatasan domain dilakukan hook di langkah 5.
 5. **Hook domain.** Authentication > Hooks > Add hook > *Before User Created* > jenis *Postgres*, schema `public`, fungsi `hook_before_user_created`. Simpan dan aktifkan. Uji dengan mendaftar memakai email selain `@kemenkeu.go.id` (termasuk `@pajak.go.id`): harus ditolak dengan pesan "Gunakan alamat email kedinasan @kemenkeu.go.id."
-6. **URL.** Authentication > URL Configuration. *Site URL*: `https://aklap-djp.github.io/telaah-myintress/`. *Redirect URLs*: `https://aklap-djp.github.io/telaah-myintress/masuk/` (Site URL sudah diizinkan dengan sendirinya). (Untuk uji lokal tambahkan `http://localhost:8080/telaah-myintress/**`.)
+6. **URL.** Authentication > URL Configuration. *Site URL*: `https://aklap-djp.github.io/aklapedia/`. *Redirect URLs*: `https://aklap-djp.github.io/aklapedia/masuk/` (Site URL sudah diizinkan dengan sendirinya). (Untuk uji lokal tambahkan `http://localhost:8080/aklapedia/**`.)
 7. **SMTP dan template.** Ikuti [SMTP.md](SMTP.md). Setelah SMTP sendiri aktif, Authentication > Emails > Templates: tempel isi berkas di `supabase/templates/` (subjek ada di SMTP.md).
 8. **Batas laju.** Authentication > Rate Limits (sebagian baru bisa diubah setelah SMTP sendiri aktif). Usulan awal:
    - *Emails sent*: 30 per jam (naikkan bila banyak pendaftar bersamaan).

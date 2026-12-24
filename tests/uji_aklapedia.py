@@ -18,11 +18,11 @@ def cek(id_, nama, ok, bukti=''):
 def layani(folder):
     H = functools.partial(type('H', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=folder)
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=s.serve_forever, daemon=True).start()
-    return f'http://127.0.0.1:{s.server_port}/telaah-myintress/'
+    return f'http://127.0.0.1:{s.server_port}/aklapedia/'
 
-tmp = tempfile.mkdtemp(); lama = os.path.join(tmp, 'lama', 'telaah-myintress'); os.makedirs(lama)
+tmp = tempfile.mkdtemp(); lama = os.path.join(tmp, 'lama', 'aklapedia'); os.makedirs(lama)
 zipfile.ZipFile(io.BytesIO(subprocess.check_output(['git', '-C', REPO, 'archive', '--format=zip', A.dasar]))).extractall(lama)
-os.makedirs(os.path.join(tmp, 'baru')); os.symlink(REPO, os.path.join(tmp, 'baru', 'telaah-myintress'))
+os.makedirs(os.path.join(tmp, 'baru')); os.symlink(REPO, os.path.join(tmp, 'baru', 'aklapedia'))
 U0, U = layani(os.path.join(tmp, 'lama')), layani(os.path.join(tmp, 'baru'))
 
 SNAP = '''async () => { const tunggu = () => new Promise(r => setTimeout(r, 4)), o = {};

@@ -1,4 +1,4 @@
-// Pembantu uji tampilan: server statis lokal yang melayani repositori di jalur /telaah-myintress/ (sama dengan GitHub Pages),
+// Pembantu uji tampilan: server statis lokal yang melayani repositori di jalur /aklapedia/ (sama dengan GitHub Pages),
 // basis data uji PGlite (migration + RLS sungguhan), dan klien Supabase tiruan yang disuntikkan ke jsdom.
 // Tidak ada permintaan ke internet. config.js dan pustaka supabase-js diganti versi uji.
 import http from 'node:http';
@@ -10,10 +10,10 @@ import { siapkan } from '../supabase/test/db.mjs';
 import { buatPalsu } from './supabase-palsu.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const BASE = '/telaah-myintress/';
+export const BASE = '/aklapedia/';
 export const PW = 'kuda lari kencang di sawah hijau';
 const TIPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const CONFIG_UJI = `window.AKLAP_CONFIG = { supabaseUrl: 'https://ujiaklapedia.supabase.co', supabaseKey: 'sb_publishable_uji', siteUrl: 'http://127.0.0.1/telaah-myintress/', domain: 'pajak.go.id', idleMenit: 30, sesiMaksJam: 12, otpMenit: 10, kirimUlangDetik: 60, passwordMin: 8 };`;
+const CONFIG_UJI = `window.AKLAP_CONFIG = { supabaseUrl: 'https://ujiaklapedia.supabase.co', supabaseKey: 'sb_publishable_uji', siteUrl: 'http://127.0.0.1/aklapedia/', domain: 'pajak.go.id', idleMenit: 30, sesiMaksJam: 12, otpMenit: 10, kirimUlangDetik: 60, passwordMin: 8 };`;
 
 export async function mulai(opsi = {}) {
   const S = await siapkan(opsi);
