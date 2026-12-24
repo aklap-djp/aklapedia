@@ -5,7 +5,7 @@
 window.AKLAP_CONFIG = {
   supabaseUrl: '',          // contoh: 'https://abcdefghijklmnop.supabase.co'
   supabaseKey: '',          // Publishable key (sb_publishable_...) atau anon key (eyJ...)
-  siteUrl: 'https://aklap-djp.github.io/telaah-myintress/',
+  siteUrl: 'https://aklap-djp.github.io/aklapedia/',
   domain: 'kemenkeu.go.id',     // pendaftaran baru; akun lama @pajak.go.id tetap bisa masuk
   idleMenit: 30,            // keluar otomatis bila tidak ada aktivitas (dijalankan di peramban; lihat docs/SUPABASE.md)
   sesiMaksJam: 12,          // batas absolut juga ditegakkan di basis data (aklap.sesi_sah)

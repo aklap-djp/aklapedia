@@ -1,13 +1,13 @@
 # Deployment ke GitHub Pages
 
-Belum ada deployment produksi. Situs yang sekarang tayang di `aklap-djp.github.io/telaah-myintress/` masih berasal dari branch `main` versi lama (dengan data asli di dalam HTML). Langkah di bawah dilakukan **hanya setelah pemilik menyetujui** peluncuran.
+Belum ada deployment produksi. Situs yang sekarang tayang di `aklap-djp.github.io/aklapedia/` masih berasal dari branch `main` versi lama (dengan data asli di dalam HTML). Langkah di bawah dilakukan **hanya setelah pemilik menyetujui** peluncuran.
 
 ## Uji lokal
 
 ```
 npm ci
 npm test                      # migration + RLS (PGlite), halaman masuk dan portal (jsdom), Edge Function, Apps Script
-cd .. && python3 -m http.server 8080   # dari folder induk repositori; buka http://localhost:8080/telaah-myintress/
+cd .. && python3 -m http.server 8080   # dari folder induk repositori; buka http://localhost:8080/aklapedia/
 ```
 
 Untuk mencoba dengan proyek Supabase uji, isi `supabaseUrl` dan `supabaseKey` (publishable) di `assets/js/config.js` **tanpa commit**. Tanpa isian itu halaman masuk menampilkan pemberitahuan dan tombol dinonaktifkan.

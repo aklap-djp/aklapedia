@@ -18,7 +18,7 @@ test.after(async () => { await T.tutup(); });
 
 test('P01 tanpa sesi: portal tidak memuat data dan mengarah ke halaman masuk (alamat #hal ikut)', async () => {
   const { w, pindah, galat } = await T.buka('#hal=hal-library');
-  assert.match(pindah[0] || '', /\/telaah-myintress\/masuk\/\?habis=1#hal=hal-library$/);
+  assert.match(pindah[0] || '', /\/aklapedia\/masuk\/\?habis=1#hal=hal-library$/);
   assert.equal(w.MI_DATA, undefined);
   assert.ok(w.document.documentElement.classList.contains('ak-memuat'), 'isi portal tetap tertutup');
   assert.deepEqual(galat, []);
