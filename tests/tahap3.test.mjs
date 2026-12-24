@@ -51,6 +51,17 @@ test('V10 alur verifikasi: kembalikan dengan alasan, kirim ulang, terima dengan 
   f2.dispatchEvent(new l2.w.Event('submit', { cancelable: true })); await T.jeda(300);
   s = await T.buka('#hal=hal-home', satker.palsu); await T.jeda(200);
   assert.deepEqual(angka(s.d), [String(rin.length - 1), '0', '1']);
+  // Riwayat: dua kiriman dan dua keputusan, urut waktu, dengan alasan pengembalian dan tanda CaLK.
+  s.w.location.hash = `#hal=hal-satker&satker=${sk.kode_satker}&jenis=Telaah%20Akun`; await T.jeda(250);
+  const rb = s.d.querySelector(`.ak-riwayat-btn[data-id-baris="${ta.id}"]`); assert.ok(rb, 'tombol Riwayat'); assert.match(rb.textContent, /Riwayat \(4\)/);
+  rb.click();
+  const li = [...s.d.querySelectorAll('#ak-riwayat-daftar li')].map((x) => x.textContent);
+  assert.equal(li.length, 4);
+  assert.match(li[0], /Satker mengirim penjelasan: Akan diperbaiki[\s\S]*Kiriman pertama/);
+  assert.match(li[1], /Penelaah mengembalikan[\s\S]*Catatan: Lampirkan risalah lelang/);
+  assert.match(li[2], /Satker mengirim penjelasan: Sudah diperbaiki/);
+  assert.match(li[3], /Penelaah menerima, perlu pengungkapan CaLK/);
+  s.w.location.hash = '#hal=hal-home'; await T.jeda(150);
   s.d.querySelectorAll('.z-stat')[2].click(); await T.jeda(200);
   assert.equal(s.w.dash.params().tl, 'calk');
   assert.equal([...s.d.querySelectorAll('[data-draw="tabel-rincian"] tr')].filter((tr) => tr.querySelector('td:not([colspan])')).length, 1);
