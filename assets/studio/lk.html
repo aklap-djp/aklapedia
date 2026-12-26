@@ -1935,4 +1935,17 @@ ix.insertAdjacentHTML('beforeend','<div class="legend4"><span>● Belum diisi</s
 /* Unggah LK final ke Eselon I menyusul di tahap F (LK pusat). */
 })();
 
+</script><script>
+/* Batch III tahap F (III-196–210, 458–461): mode LK Eselon I bersama (?e1=1). Angka berasal dari paket sumber aktif
+   dan terkunci; narasi, centang dan tabel disimpan per kunci lewat portal (simpan_lk_e1), bukan salinan pribadi. */
+(()=>{if(!/[?&]e1=1\b/.test(location.search))return;
+ let siap=false,kirimT=null,akhir={};
+ const kunciDari=()=>{const o={};for(const k in S.x)o['x:'+k]=S.x[k];for(const k in S.c)o['c:'+k]=S.c[k];for(const k in S.t)o['t:'+k]=S.t[k];return o};
+ const terap=(isi)=>{Object.entries(isi||{}).forEach(([k,v])=>{const i=k.indexOf(':'),j=k.slice(0,i),kk=k.slice(i+1);if(j==='x')S.x[kk]=v;else if(j==='c')S.c[kk]=v;else if(j==='t')S.t[kk]=v})};
+ window.addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.ak!=='e1')return;const d=e.data;
+  if(d.tipe==='muat'){const b=blank();S=Object.assign(b,{id:Object.assign({},b.id,(d.sumber||{}).id||{}),n:Object.assign({},(d.sumber||{}).n||{}),src:{e1:(d.sumber||{}).versi||1}});terap(d.isi);akhir=kunciDari();siap=true;fill();try{refresh()}catch(x){}}
+ });
+ const touchAsli=touch;touch=function(){touchAsli.apply(this,arguments);if(!siap)return;clearTimeout(kirimT);kirimT=setTimeout(()=>{const kini=kunciDari(),ubah={};for(const k in kini)if(JSON.stringify(kini[k])!==JSON.stringify(akhir[k]))ubah[k]=kini[k];akhir=kini;if(Object.keys(ubah).length)parent.postMessage({ak:'e1',tipe:'ubah',ubah},location.origin)},1200)};
+ parent.postMessage({ak:'e1',tipe:'siap'},location.origin);
+})();
 </script></body></html>

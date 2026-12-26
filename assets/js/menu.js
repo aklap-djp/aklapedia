@@ -29,4 +29,9 @@ window.AK_MENU = [
   const rinci = [{ hal: 'hal-satker', label: 'Cek Telaah', sembunyi: true }, { hal: 'hal-jenis', label: 'Jenis Telaah', sembunyi: true }, { hal: 'hal-lo', label: 'Monitoring LO', sembunyi: true }];
   if (peran.includes('super_admin')) m.anak = [{ hal: 'beranda', label: 'Monitoring' }, { hal: 'hal-verifikasi', label: 'Verifikasi' }, { hal: 'hal-kelola', label: 'Kelola Data' }, ...rinci];
   else if (peran.includes('admin_aklap')) m.anak = [{ hal: 'beranda', label: 'Monitoring' }, ...rinci];
+  /* Tahap F (III-196–210): LK Eselon I bersama untuk Admin Aklap dan Super Admin. */
+  if (peran.includes('super_admin') || peran.includes('admin_aklap')) {
+    const st = window.AK_MENU.find((x) => x.id === 'lk');
+    if (st) st.anak = [{ hal: 'hal-lk', label: 'LK UAKPA' }, { hal: 'hal-lk-e1', label: 'LK Eselon I' }];
+  }
 })();
