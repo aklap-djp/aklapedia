@@ -308,3 +308,7 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 .ak-lanjutan{border-left:4px solid #f59e0b;margin-bottom:1rem}
 .ak-lanjutan ul{margin:.4rem 0 0;padding-left:1.1rem}
 .ak-bulanan{font-size:.85em}
+
+/* Batch III tahap F: LK Eselon I */
+.ak-e1-bar{display:grid;gap:.5rem;margin-bottom:1rem}
+.ak-e1-frame{width:100%;display:block;border:0;border-radius:16px;height:calc(100dvh - 160px);min-height:480px;background:#f4f6fc;margin-bottom:1rem}
