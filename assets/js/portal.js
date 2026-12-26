@@ -148,11 +148,12 @@
     document.querySelectorAll('.ak-menu').forEach((a) => { if (a.dataset.modul === m.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const sub = document.getElementById('ak-subnav');
     if (sub) {
-      sub.hidden = m.anak.length < 2;
+      const tampil = m.anak.filter((a) => !a.sembunyi);
+      sub.hidden = tampil.length < 2;
       if (halSub !== m.id) {
         halSub = m.id;
         sub.setAttribute('aria-label', 'Halaman di ' + m.label);
-        sub.replaceChildren(...m.anak.map((a) => { const t = tautan(a.hal, 'ak-sub'); t.textContent = a.label; return t; }));
+        sub.replaceChildren(...tampil.map((a) => { const t = tautan(a.hal, 'ak-sub'); t.textContent = a.label; return t; }));
       }
       sub.querySelectorAll('.ak-sub').forEach((t) => { if (t.dataset.ke === hal) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
       const on = sub.querySelector('[aria-current]');
@@ -161,10 +162,11 @@
     const judul = document.getElementById('ak-judul');
     if (judul) {
       const bagian = [m.judul || m.label];
-      if (hal !== 'beranda' && m.anak.length > 1) bagian.push(anak.label);
+      const banyak = m.anak.filter((a) => !a.sembunyi).length > 1 || (anak && anak.sembunyi);
+      if (hal !== 'beranda' && banyak && anak) bagian.push(anak.label);
       if (rinci) bagian.push(rinci);
       judul.replaceChildren(...bagian.map((b, i) => { const s = el('span', i ? 'ak-remah' : 'ak-top-nama', b); if (i === bagian.length - 1) s.setAttribute('aria-current', 'page'); return s; }));
-      document.title = [rinci, m.anak.length > 1 ? anak.label : m.label, 'Aklapedia'].filter(Boolean).join(' · ');
+      document.title = [rinci, banyak && anak ? anak.label : m.label, 'Aklapedia'].filter(Boolean).join(' · ');
     }
     document.querySelectorAll('[data-modul-saja]').forEach((n) => { n.hidden = n.getAttribute('data-modul-saja') !== m.id; });
     document.querySelectorAll('[data-modul-kecuali]').forEach((n) => { n.hidden = n.getAttribute('data-modul-kecuali') === m.id; });

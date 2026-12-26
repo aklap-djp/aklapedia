@@ -41,7 +41,7 @@
     inputs: ['rekap'],
     fn: (rekap) => {
       const w = dash.params().wilayah;
-      const rows = w ? rekap.filter((r) => r.wilayah === w) : rekap;
+      const rows = w ? rekap.filter((r) => dash.diWil(r.wilayah)) : rekap;
       return [{
         total: d3.sum(rows, (r) => Number(r.total)),
         satker_ada: rows.filter((r) => Number(r.total) > 0).length,
@@ -57,7 +57,7 @@
     inputs: ['rekap'],
     fn: (rekap) => {
       const w = dash.params().wilayah;
-      const rows = w ? rekap.filter((r) => r.wilayah === w) : rekap;
+      const rows = w ? rekap.filter((r) => dash.diWil(r.wilayah)) : rekap;
       return window.miJenis
         .map(([jenis, frekuensi]) => ({ jenis, frekuensi, jumlah: d3.sum(rows, (r) => Number(r[jenis])) }))
         .sort((a, b) => b.jumlah - a.jumlah);
@@ -79,7 +79,7 @@
     inputs: ['rekap'],
     fn: (rekap) => {
       const w = dash.params().wilayah;
-      const rows = w ? rekap.filter((r) => r.wilayah === w) : rekap;
+      const rows = w ? rekap.filter((r) => dash.diWil(r.wilayah)) : rekap;
       return rows.filter((r) => Number(r.total) > 0)
         .sort((a, b) => Number(b.total) - Number(a.total))
         .slice(0, w ? rows.length : 15)
@@ -128,7 +128,7 @@
     fn: (rekap, rincian) => {
       const p = dash.params(), j = (window.miJenis.find(([x]) => x === p.jenis) || []);
       if (!j[0]) return [];
-      const rk = rekap.filter((r) => !p.wilayah || r.wilayah === p.wilayah), kode = new Set(rk.map((r) => r.kode_satker));
+      const rk = rekap.filter((r) => dash.diWil(r.wilayah)), kode = new Set(rk.map((r) => r.kode_satker));
       const milik = rincian.filter((x) => x.jenis === j[0] && kode.has(x.kode_satker)), jumlah = d3.sum(rk, (r) => Number(r[j[0]]));
       const per = d3.rollup(milik, (v) => v.length, (x) => x.kode_satker), banding = !window.AK.mutu.BEDA[j[0]];
       const tanpa = banding ? rk.filter((r) => Number(r[j[0]]) > 0 && !per.get(r.kode_satker)).length : 0;
@@ -158,7 +158,7 @@
       const p = dash.params();
       const j = p.jenis || null;
       if (!j) return [];
-      return rekap.filter((r) => (!p.wilayah || r.wilayah === p.wilayah) && Number(r[j]) > 0)
+      return rekap.filter((r) => dash.diWil(r.wilayah) && Number(r[j]) > 0)
         .map((r) => ({ kode_satker: r.kode_satker, nama_satker: r.nama_satker, wilayah: r.wilayah, jumlah: Number(r[j]) }))
         .sort((a, b) => b.jumlah - a.jumlah);
     }
@@ -173,7 +173,7 @@
       const j = p.jenis || null;
       if (!j) return [];
       const satker = new Map(rekap.map((r) => [r.kode_satker, r]));
-      return rincian.filter((x) => x.jenis === j && satker.has(x.kode_satker) && (!p.wilayah || satker.get(x.kode_satker).wilayah === p.wilayah))
+      return rincian.filter((x) => x.jenis === j && satker.has(x.kode_satker) && dash.diWil(satker.get(x.kode_satker).wilayah))
         .map((x) => ({ id: x.id, kode_satker: x.kode_satker, nama_satker: satker.get(x.kode_satker).nama_satker, dokumen: x.dokumen, tanggal: x.tanggal, uraian: x.uraian, nilai: x.nilai, tindakan: x.tindakan }))
         .filter((x) => cocok(x, x.nama_satker));
     }

@@ -20,5 +20,13 @@ window.AK_MENU = [
   { id: 'feedback', label: 'Aklap Feedback', ikon: 'chat', ket: 'Usulkan perbaikan', anak: [{ hal: 'hal-feedback', label: 'Aklap Feedback' }] },
   { id: 'update', label: 'Aklap Update', ikon: 'megafon', ket: 'Pengumuman dan informasi terkini', anak: [{ hal: 'hal-update', label: 'Aklap Update' }] }
 ];
-/* Batch III tahap B: Kelola Data hanya tampil bagi Super Admin. Hak sebenarnya ditegakkan RLS dan fungsi basis data. */
-if (((window.AK_AKSES || {}).peran || []).includes('super_admin')) window.AK_MENU[1].anak.push({ hal: 'hal-kelola', label: 'Kelola Data' });
+/* Batch III tahap C (III-394, 400, 407, 412): Monitor terpadu. Admin Aklap melihat satu halaman Monitoring tanpa baris tab;
+   Super Admin tepat tiga tab: Monitoring, Verifikasi, Kelola Data. Cek Telaah, Jenis Telaah dan Monitoring LO tetap ada sebagai
+   halaman rincian (dibuka dari pencarian, angka per jenis, atau tombol Susun Pesan), tetapi tidak lagi menjadi tab.
+   Hak sebenarnya ditegakkan RLS dan fungsi basis data; menu hanya kemudahan tampilan. */
+(() => {
+  const peran = (window.AK_AKSES || {}).peran || [], m = window.AK_MENU[1];
+  const rinci = [{ hal: 'hal-satker', label: 'Cek Telaah', sembunyi: true }, { hal: 'hal-jenis', label: 'Jenis Telaah', sembunyi: true }, { hal: 'hal-lo', label: 'Monitoring LO', sembunyi: true }];
+  if (peran.includes('super_admin')) m.anak = [{ hal: 'beranda', label: 'Monitoring' }, { hal: 'hal-verifikasi', label: 'Verifikasi' }, { hal: 'hal-kelola', label: 'Kelola Data' }, ...rinci];
+  else if (peran.includes('admin_aklap')) m.anak = [{ hal: 'beranda', label: 'Monitoring' }, ...rinci];
+})();

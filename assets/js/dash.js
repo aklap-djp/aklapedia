@@ -13,7 +13,8 @@
     const p = {};
     new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (v !== '') p[k] = v; });
     /* Nilai yang tidak dikenal di tautan diabaikan, supaya halaman tidak menampilkan angka nol yang menyesatkan. */
-    if (p.wilayah && !(D.rekap || []).some((r) => r.wilayah === p.wilayah)) delete p.wilayah;
+    /* III-402: beberapa Kanwil sekaligus ditulis dipisah titik koma. */
+    if (p.wilayah) { const ok = [...new Set(p.wilayah.split(';').filter((w) => (D.rekap || []).some((r) => r.wilayah === w)))]; if (ok.length) p.wilayah = ok.join(';'); else delete p.wilayah; }
     return p;
   };
   let P = baca();
@@ -69,6 +70,9 @@
     resetParams: () => { P = {}; tulis(); jadwal(); },
     data,
     params: () => ({ ...P }),
+    /* Cakupan wilayah aktif (III-401–403): null = nasional. */
+    wilSet: () => (P.wilayah ? new Set(P.wilayah.split(';')) : null),
+    diWil: (w) => !P.wilayah || P.wilayah.split(';').includes(w),
     setParams: (obj) => {
       Object.entries(obj).forEach(([k, v]) => { if (v == null || v === '') delete P[k]; else P[k] = String(v); });
       tulis();
