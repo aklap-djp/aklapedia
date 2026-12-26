@@ -127,7 +127,7 @@ test('M01 satker satu cakupan: tanpa pencarian satker lain dan tanpa Monitoring 
   const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-');
   const a = await T.buka('#hal=hal-satker', (await T.akun('satu.cakupan@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]])).palsu);
   assert.equal(a.d.querySelector('.mi-app').classList.contains('ak-satu'), true);
-  const b = await T.buka('#hal=hal-satker', (await T.akun('kanwil.cakupan@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil]])).palsu);
+  const b = await T.buka('#hal=hal-satker', (await T.akun('kanwil.cakupan@kemenkeu.go.id', [['user', 'kanwil', sk.kode_kanwil]])).palsu);
   assert.equal(b.d.querySelector('.mi-app').classList.contains('ak-satu'), false);
   assert.deepEqual([...a.galat, ...b.galat], []);
 });
@@ -155,7 +155,7 @@ test('M02 Ringkasan satker satu cakupan: tiga kartu, tabel per jenis dengan sari
   assert.equal(d.getElementById('ak-ms').querySelector('[data-f="calk"]').disabled, false, 'aktif karena verifikasi tersedia');
   d.getElementById('ak-ms').querySelector('.ak-ms-tabel tbody button').click(); await T.jeda(150);
   const p = w.dash.params(); assert.equal(p.hal, 'hal-satker'); assert.equal(p.jenis, 'Telaah Akun'); assert.equal(p.tl, 'tunggu');
-  const b = await T.buka('#hal=beranda', (await T.akun('ringkas.kanwil@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil === '-' ? fx.data.rekap.find((r) => r.kode_kanwil !== '-').kode_kanwil : sk.kode_kanwil]])).palsu);
+  const b = await T.buka('#hal=beranda', (await T.akun('ringkas.kanwil@kemenkeu.go.id', [['user', 'kanwil', sk.kode_kanwil === '-' ? fx.data.rekap.find((r) => r.kode_kanwil !== '-').kode_kanwil : sk.kode_kanwil]])).palsu);
   assert.equal(b.d.getElementById('ak-ms'), null, 'Kanwil tetap Ringkasan agregat');
   assert.deepEqual([...galat, ...b.galat], []);
 });

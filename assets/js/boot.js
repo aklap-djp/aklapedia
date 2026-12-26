@@ -56,7 +56,18 @@
     window.AK_KABAR_DB = (kabar.data || []).map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)));
     const a = akses.data || [];
     const cakupan = a.filter((x) => x.scope_type);
-    window.AK_AKSES = { status: !cakupan.length ? 'belum' : cakupan.some((x) => x.scope_type === 'nasional') ? 'nasional' : 'terbatas', peran: [...new Set(a.map((x) => x.role))], cakupan };
+    const peran = [...new Set(a.map((x) => x.role))];
+    /* Batch III (matriks akses): Admin Aklap dan Super Admin membaca Monitor nasional; RLS memastikan hal yang sama di server. */
+    const pengelola = peran.some((x) => x === 'super_admin' || x === 'admin_aklap');
+    let wilayah = [];
+    if (pengelola && window.AK_PENGGUNA) {
+      /* III-194: wilayah dampingan dari penugasan, terpisah dari peran. Tabel belum ada = tanpa penugasan. */
+      try {
+        const w = await sb.from('penugasan_wilayah').select('kode_kanwil').eq('user_id', window.AK_PENGGUNA.id).is('selesai', null);
+        wilayah = [...new Set(((w && !w.error && w.data) || []).map((x) => x.kode_kanwil))];
+      } catch (e) { wilayah = []; }
+    }
+    window.AK_AKSES = { status: pengelola || cakupan.some((x) => x.scope_type === 'nasional') ? 'nasional' : !cakupan.length ? 'belum' : 'terbatas', peran, cakupan, wilayah };
   };
 
   const muatSkrip = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat ' + src)); document.body.append(s); });
@@ -73,8 +84,8 @@
     if (eu || !u || !u.user) { keMasuk('habis'); return; }
     const st = await sb.rpc('status_akun');
     if (st.error || st.data !== 'active') { await sb.auth.signOut({ scope: 'local' }); keMasuk(st.data === 'pending' ? 'belumaktif' : 'habis'); return; }
-    try { await muatData(); } catch (e) { galat('Data telaah gagal dimuat. Muat ulang halaman ini. Jika masih gagal, hubungi admin Aklapedia.'); return; }
     window.AK_PENGGUNA = { email: u.user.email, id: u.user.id };
+    try { await muatData(); } catch (e) { galat('Data telaah gagal dimuat. Muat ulang halaman ini. Jika masih gagal, hubungi admin Aklapedia.'); return; }
     try { for (const s of skrip) { await muatSkrip(s); if (/konten\.js$/.test(s)) gabungKabar(); } } catch (e) { galat('Sebagian tampilan gagal dimuat. Muat ulang halaman ini.'); return; }
     document.documentElement.classList.remove('ak-memuat');
     document.dispatchEvent(new Event('DOMContentLoaded'));

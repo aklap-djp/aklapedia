@@ -16,6 +16,7 @@ export function buatPalsu(S, opsi = {}) {
     constructor(t) { this.t = t; this.w = []; this.p = []; this.o = ''; this.l = ''; this.cols = '*'; this.ins = null; this.hapus = false; }
     select(c) { this.cols = c.split(',').map((x) => id(x.trim())).join(', '); return this; }
     eq(c, v) { this.p.push(v); this.w.push(`${id(c)} = $${this.p.length}`); return this; }
+    is(c, v) { this.w.push(`${id(c)} is ${v === null ? 'null' : v ? 'true' : 'false'}`); return this; }
     order(c, o = {}) { this.o = ` order by ${id(c)} ${o.ascending === false ? 'desc' : 'asc'}`; return this; }
     range(a, b) { this.l = ` limit ${b - a + 1} offset ${a}`; return this; }
     limit(n) { this.l = ` limit ${n}`; return this; }

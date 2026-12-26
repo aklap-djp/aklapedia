@@ -27,7 +27,7 @@ test('K01 Super Admin: beri cakupan satker, pengguna lalu melihat datanya; cabut
   f.elements.scope_kode.value = '990001';
   f.dispatchEvent(new w.Event('submit', { cancelable: true })); await T.jeda(400);
   assert.match(d.getElementById('ad-pesan').textContent, /disimpan untuk pegawai\.satu/);
-  assert.match(baris(d, 'pegawai.satu@kemenkeu.go.id').textContent, /Pengguna · Satker 990001/);
+  assert.match(baris(d, 'pegawai.satu@kemenkeu.go.id').textContent, /Satker · Satker 990001/);
   const r = (await T.S.db.query("select approved_by, catatan from public.user_roles where user_id = $1 and scope_kode = '990001'", [u.id])).rows[0];
   assert.equal(r.approved_by, sa.id); assert.equal(r.catatan, 'ND-1/2026');
   assert.deepEqual([...new Set((await u.palsu.klien.from('telaah_rekap').select('kode_satker')).data.map((x) => x.kode_satker))], ['990001']);

@@ -41,14 +41,22 @@
     const m = document.createElement('div'); m.className = 'ak-akun-menu'; m.id = 'ak-akun-menu'; m.hidden = true;
     const info = document.createElement('p'); info.className = 'ak-akun-info';
     const em = document.createElement('b'); em.textContent = u.email; info.append('Masuk sebagai', document.createElement('br'), em);
-    const P = { super_admin: 'Super Admin', admin_aklap: 'Admin AKLAP', editor: 'Editor', lo: 'LO', user: 'Pengguna' };
-    const A = window.AK_AKSES || { peran: [], cakupan: [] };
-    const peran = document.createElement('p'); peran.className = 'ak-akun-info'; peran.textContent = 'Peran: ' + (A.peran.map((x) => P[x] || x).join(', ') || 'Pengguna');
+    /* III-192/397/404: tiga peran kerja; identitas, peran, dan penugasan ditampilkan terpisah. */
+    const P = { super_admin: 'Super Admin', admin_aklap: 'Admin Aklap', editor: 'Admin Aklap', lo: 'Admin Aklap', user: 'Satker' };
+    const A = window.AK_AKSES || { peran: [], cakupan: [], wilayah: [] };
+    const utama = ['super_admin', 'admin_aklap', 'editor', 'lo', 'user'].find((x) => A.peran.includes(x)) || 'user';
+    const inisial = (u.email.split('@')[0].split(/[._-]+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('') || '?').toUpperCase();
+    const ini = document.createElement('span'); ini.className = 'ak-akun-inisial'; ini.textContent = inisial; ini.setAttribute('aria-hidden', 'true');
+    b.prepend(ini); b.querySelector('svg')?.remove();
+    const peran = document.createElement('p'); peran.className = 'ak-akun-info'; peran.textContent = 'Peran: ' + P[utama];
     const akses = document.createElement('p'); akses.className = 'ak-akun-info';
-    akses.textContent = 'Akses data: ' + (A.cakupan.length ? A.cakupan.map((c) => (c.scope_type === 'nasional' ? 'Nasional' : (c.scope_type === 'kanwil' ? 'Kanwil ' : 'Satker ') + c.scope_kode)).join(', ') : 'belum ditetapkan');
+    akses.textContent = (utama === 'super_admin' || utama === 'admin_aklap') ? 'Cakupan Monitor: Nasional' : 'Akses data: ' + (A.cakupan.length ? A.cakupan.map((c) => (c.scope_type === 'nasional' ? 'Nasional' : (c.scope_type === 'kanwil' ? 'Kanwil ' : 'Satker ') + c.scope_kode)).join(', ') : 'belum ditetapkan');
+    const wil = document.createElement('p'); wil.className = 'ak-akun-info';
+    wil.textContent = 'Wilayah dampingan: ' + ((A.wilayah || []).length ? A.wilayah.map((k) => 'Kanwil ' + k).join(', ') : 'belum ada penugasan');
+    wil.hidden = !(utama === 'super_admin' || utama === 'admin_aklap');
     const k = document.createElement('button'); k.type = 'button'; k.className = 'ak-akun-keluar'; k.textContent = 'Keluar';
     k.addEventListener('click', () => keluar('keluar'));
-    const isi = [info, peran, akses];
+    const isi = [info, peran, akses, wil];
     if (A.peran.some((x) => x === 'super_admin' || x === 'admin_aklap')) {
       const ka = document.createElement('a'); ka.className = 'ak-akun-kelola'; ka.href = 'admin/'; ka.textContent = 'Kelola akses';
       isi.push(ka);

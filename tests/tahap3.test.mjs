@@ -16,7 +16,7 @@ test('V10 alur verifikasi: kembalikan dengan alasan, kirim ulang, terima dengan 
   const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-' && fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
   const rin = fx.data.rincian.filter((x) => x.kode_satker === sk.kode_satker), ta = rin.find((x) => x.jenis === 'Telaah Akun');
   const satker = await T.akun('verif.satker@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
-  const lo = await T.akun('verif.lo@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil]]);
+  const lo = await T.akun('verif.lo@kemenkeu.go.id', [['super_admin', 'nasional']]);
   await satker.palsu.klien.from('tindak_lanjut').insert({ id_baris: ta.id, status: 'Akan diperbaiki', penjelasan: 'Kiriman pertama untuk diverifikasi.' });
 
   // Satker: satu baris menunggu verifikasi.
@@ -72,7 +72,7 @@ test('V10 alur verifikasi: kembalikan dengan alasan, kirim ulang, terima dengan 
 
 test('V11 tabel keputusan belum ada (migration belum dijalankan): angka tetap, CaLK "Data belum tersedia", tanpa tombol Verifikasi', async () => {
   const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-' && fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
-  const lo = await T.akun('verif.lama@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil]]);
+  const lo = await T.akun('verif.lama@kemenkeu.go.id', [['super_admin', 'nasional']]);
   const asli = lo.palsu.klien.from.bind(lo.palsu.klien);
   lo.palsu.klien.from = (t) => (t === 'tindak_lanjut_keputusan'
     ? { select: () => ({ eq: async () => ({ data: null, error: { message: 'relation "public.tindak_lanjut_keputusan" does not exist' } }) }) } : asli(t));
@@ -89,7 +89,7 @@ test('S50 LK-05: keputusan penelaah "perlu CaLK" muncul di Studio satker yang sa
   const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-' && fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
   const ta = fx.data.rincian.find((x) => x.kode_satker === sk.kode_satker && x.jenis === 'Telaah Akun');
   const satker = await T.akun('studio.satker@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
-  const lo = await T.akun('studio.lo@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil]]);
+  const lo = await T.akun('studio.lo@kemenkeu.go.id', [['super_admin', 'nasional']]);
   await satker.palsu.klien.from('tindak_lanjut').insert({ id_baris: ta.id, status: 'Akan diperbaiki', penjelasan: 'Koreksi dijadwalkan tahun depan.' });
   const id = (await T.S.db.query('select id from public.tindak_lanjut where id_baris = $1 order by id desc limit 1', [ta.id])).rows[0].id;
   await lo.palsu.klien.from('tindak_lanjut_keputusan').insert({ tindak_lanjut_id: id, keputusan: 'diterima', perlu_calk: true });

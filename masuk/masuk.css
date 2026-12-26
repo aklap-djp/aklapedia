@@ -6,7 +6,11 @@ html, body { margin: 0; min-height: 100%; }
 .ms-wadah { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; gap: 16px; }
 .ms-kartu { width: 100%; max-width: 460px; background: var(--ak-surface); border: 1px solid var(--ak-border-2); border-top: 4px solid var(--ak-pink); border-radius: var(--ak-r-lg); box-shadow: 0 12px 40px rgba(10, 16, 53, .08); padding: 28px 28px 24px; }
 .ms-atas { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ms-logo { width: 210px; height: auto; display: block; background: #fff; border-radius: 10px; padding: 4px 6px; }
+.ms-logo { width: 210px; height: auto; display: block; }
+/* III-277–281: tanpa kotak putih; logo putih di mode gelap. */
+.ms-logo-gelap { display: none; }
+.mi-gelap .ms-logo-terang { display: none; }
+.mi-gelap .ms-logo-gelap { display: block; }
 .ms-sub { margin: 8px 0 18px; color: var(--ak-muted); font-size: 13px; }
 .ms-tema { border: 1px solid var(--ak-border); background: transparent; color: var(--ak-ink); border-radius: 10px; width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer; }
 .ms-tema svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }

@@ -240,3 +240,19 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 /* VER-01 Riwayat */
 .ak-riwayat{margin:8px 0 12px;padding-left:20px;display:grid;gap:10px;max-height:55vh;overflow:auto}.ak-riwayat li p{margin:4px 0 0;white-space:pre-wrap}
 .ak-riwayat-kep b{color:var(--ak-ok)}.ak-riwayat-btn{margin-left:6px}
+
+/* ---------- Batch III tahap A (PR 02) ---------- */
+/* III-414: tiga kartu Monitor sama tinggi, ikon dan garis dasar angka sejajar; kartu pertama tidak ditonjolkan. */
+.ak-ms-kartu3{align-items:stretch}
+.ak-ms-kartu3>.ak-ms-kartu{height:100%;align-items:flex-start;min-height:116px}
+.ak-ms-kartu b,.ak-ms-kartu strong,.z-stat-n{font-variant-numeric:tabular-nums lining-nums}
+/* III-191: angka 0 sampai 99.999 tetap utuh tanpa tumpang tindih. */
+.z-stat{min-width:0}.z-stat-n{white-space:nowrap;font-size:clamp(26px,2.6vw,44px)}
+.z-stat-l{overflow-wrap:anywhere}
+/* III-415: satu chevron SVG untuk semua pilihan, 18 px, jarak 12 px dari teks. */
+.mi-app select:not([multiple]):not(.ak-select),.ad-app select{appearance:none;-webkit-appearance:none;padding-right:40px;
+  background:var(--ak-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868ca8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center / 18px no-repeat}
+.mi-app details>summary{list-style:none}.mi-app details>summary::-webkit-details-marker{display:none}
+.mi-app details>summary.ak-chevron::after{content:"";display:inline-block;width:18px;height:18px;margin-left:10px;vertical-align:middle;transition:transform .15s;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868ca8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat}
+.mi-app details[open]>summary.ak-chevron::after{transform:rotate(180deg)}

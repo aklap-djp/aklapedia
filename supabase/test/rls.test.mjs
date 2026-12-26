@@ -69,7 +69,7 @@ test('cakupan: tanpa cakupan = kosong; satker; kanwil; nasional', async () => {
   const sk = await S.aktif('satker.satu@kemenkeu.go.id'); await S.beri(sk.id, 'user', 'satker', satkerSatu.kode_satker);
   const kodeSk = await S.sebagai(sk, async (tx) => (await tx.query('select distinct kode_satker from public.telaah_rincian')).rows.map((r) => r.kode_satker));
   assert.deepEqual(kodeSk, [satkerSatu.kode_satker]);
-  const kw = await S.aktif('lo.satu@kemenkeu.go.id'); await S.beri(kw.id, 'lo', 'kanwil', satkerSatu.kode_kanwil);
+  const kw = await S.aktif('lo.satu@kemenkeu.go.id'); await S.beri(kw.id, 'user', 'kanwil', satkerSatu.kode_kanwil);
   const kws = await S.sebagai(kw, async (tx) => (await tx.query('select distinct kode_kanwil from public.satker')).rows.map((r) => r.kode_kanwil));
   assert.deepEqual(kws, [satkerSatu.kode_kanwil]);
   const nas = await S.aktif('nasional.satu@kemenkeu.go.id'); await S.beri(nas.id, 'admin_aklap', 'nasional');
@@ -89,7 +89,7 @@ test('eskalasi peran dan ubah status sendiri ditolak', async () => {
   await S.sebagai(u, (tx) => tx.query("update public.profiles set nama = 'Pegawai Uji' where id = $1", [u.id]));
   // Super admin boleh memberi peran, dan tercatat di audit
   const sa = await S.aktif('super@kemenkeu.go.id'); await S.beri(sa.id, 'super_admin');
-  await S.sebagai(sa, (tx) => tx.query("insert into public.user_roles (user_id, role, scope_type, approved_by) values ($1, 'lo', 'nasional', $2)", [u.id, sa.id]));
+  await S.sebagai(sa, (tx) => tx.query("insert into public.user_roles (user_id, role, scope_type, approved_by) values ($1, 'admin_aklap', 'nasional', $2)", [u.id, sa.id]));
   const a = (await db.query("select event, actor from public.audit_logs where event = 'peran.insert' and target = $1 order by id desc limit 1", [u.id])).rows[0];
   assert.equal(a.actor, sa.id);
 });
@@ -129,7 +129,7 @@ test('batas sesi 12 jam dan akun nonaktif ditegakkan di basis data', async () =>
 test('konten: draf hanya untuk editor; direktori LO hanya untuk pengguna aktif', async () => {
   await db.query("insert into public.announcements (id, judul, terbit, status) values ('draf-uji', 'Draf', '2026-12-22', 'draft'), ('terbit-uji', 'Terbit', '2026-12-22', 'published')");
   const u = await S.aktif('pembaca@kemenkeu.go.id');
-  const ed = await S.aktif('editor@kemenkeu.go.id'); await S.beri(ed.id, 'editor');
+  const ed = await S.aktif('editor@kemenkeu.go.id'); await S.beri(ed.id, 'admin_aklap');
   assert.deepEqual(await S.sebagai(u, async (tx) => (await tx.query('select id from public.announcements order by id')).rows.map((r) => r.id)), ['terbit-uji']);
   assert.equal(await hitung(ed, 'announcements'), 2);
   await tolak(S.sebagai(u, (tx) => tx.query("insert into public.announcements (id, judul, terbit) values ('x-uji', 'x', '2026-12-22')")), /row-level security/);
@@ -145,7 +145,7 @@ test('storage: bucket dokumen-internal privat; unduh hanya pengguna aktif, ungga
   assert.equal((await db.query("select public from storage.buckets where id = 'dokumen-internal'")).rows[0].public, false);
   await db.query("insert into storage.objects (bucket_id, name) values ('dokumen-internal', 'panduan.pdf')");
   const u = await S.aktif('baca.dok@kemenkeu.go.id');
-  const ed = await S.aktif('unggah.dok@kemenkeu.go.id'); await S.beri(ed.id, 'editor');
+  const ed = await S.aktif('unggah.dok@kemenkeu.go.id'); await S.beri(ed.id, 'admin_aklap');
   const n = (x) => S.sebagai(x, async (tx) => (await tx.query("select count(*)::int n from storage.objects where bucket_id = 'dokumen-internal'")).rows[0].n);
   assert.equal(await n(null), 0, 'anon');
   assert.equal(await n(u), 1);

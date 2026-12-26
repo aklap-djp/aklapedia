@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Kelola akses · Aklapedia</title>
-<link rel="icon" type="image/png" href="../assets/brand/ikon-aklapedia.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="../assets/brand/favicon-16.png">
+<link rel="icon" href="../assets/brand/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/brand/ikon-aklapedia.png">
 <link rel="stylesheet" href="../assets/css/tokens.css">
 <link rel="stylesheet" href="admin.css">
 </head>
@@ -36,8 +39,7 @@
       <div class="ad-baris">
         <label>Email<input name="email" type="email" list="daftar-email" autocomplete="off" required placeholder="nama@kemenkeu.go.id" spellcheck="false"></label>
         <label>Peran<select name="role">
-          <option value="user">Pengguna</option><option value="lo">LO</option><option value="editor">Editor</option>
-          <option value="admin_aklap">Admin AKLAP</option><option value="super_admin">Super Admin</option>
+          <option value="user">Satker</option><option value="admin_aklap">Admin Aklap</option><option value="super_admin">Super Admin</option>
         </select></label>
         <label>Cakupan data<select name="scope_type">
           <option value="satker">Satker</option><option value="kanwil">Kanwil</option><option value="nasional">Nasional</option><option value="">Tanpa data telaah</option>
@@ -46,6 +48,17 @@
       </div>
       <label>Dasar penetapan<input name="catatan" maxlength="300" required placeholder="misalnya nota dinas nomor ... tanggal ..."></label>
       <button type="submit" class="ad-utama">Simpan akses</button>
+    </form>
+    <form class="ad-kartu" id="f-tugas" hidden novalidate>
+      <h2>Penugasan wilayah dampingan</h2>
+      <p class="ad-ket">Untuk Admin Aklap dan Super Admin. Penugasan menentukan pilihan Wilayah Saya di Monitor, terpisah dari peran. Penugasan yang diakhiri tetap tercatat.</p>
+      <div class="ad-baris">
+        <label>Email<input name="email" type="email" list="daftar-email" autocomplete="off" required placeholder="nama@kemenkeu.go.id" spellcheck="false"></label>
+        <label>Kode Kanwil<input name="kode_kanwil" maxlength="20" required placeholder="kode Kanwil"></label>
+        <label>Dasar penugasan<input name="catatan" maxlength="300" required placeholder="misalnya nota dinas nomor ..."></label>
+      </div>
+      <button type="submit" class="ad-utama">Tambah penugasan</button>
+      <div class="ad-tabel-wadah"><table class="ad-tabel"><thead><tr><th>Email</th><th>Kanwil</th><th>Mulai</th><th>Dasar</th><th></th></tr></thead><tbody id="ad-tugas"></tbody></table></div>
     </form>
     <datalist id="daftar-email"></datalist>
 
