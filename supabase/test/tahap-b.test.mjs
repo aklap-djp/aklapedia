@@ -67,10 +67,10 @@ test('B04 pemulihan paket arsip yang lebih lama butuh izin eksplisit', async () 
 });
 
 test('B05 master instruksi: Super Admin menulis versi baru, Admin Aklap hanya membaca, satker hanya melihat yang aktif', async () => {
-  await assert.rejects(q(adm, "insert into public.master_instruksi (kode_akun, status, alasan) values ('521211', 'ditunda', 'uji admin')"), /row-level security/);
-  await assert.rejects(q(sup, "insert into public.master_instruksi (kode_akun, status, alasan) values ('521211', 'aktif', 'aktif tanpa isi')"), /master_aktif_berisi/);
-  await q(sup, "insert into public.master_instruksi (kode_akun, status, instruksi, alasan) values ('521211', 'ditunda', 'Periksa kembali dokumen sumber.', 'Usulan awal')");
-  await q(sup, "insert into public.master_instruksi (kode_akun, status, instruksi, alasan) values ('521211', 'aktif', 'Periksa kembali dokumen sumber belanja.', 'Disetujui uji')");
-  assert.deepEqual((await q(adm, "select versi from public.master_instruksi where kode_akun = '521211' order by versi")).rows.map((r) => r.versi), [1, 2]);
+  await assert.rejects(q(adm, "insert into public.master_instruksi (kode_akun, status, alasan) values ('990211', 'ditunda', 'uji admin')"), /row-level security/);
+  await assert.rejects(q(sup, "insert into public.master_instruksi (kode_akun, status, alasan) values ('990211', 'aktif', 'aktif tanpa isi')"), /master_aktif_berisi/);
+  await q(sup, "insert into public.master_instruksi (kode_akun, status, instruksi, alasan) values ('990211', 'ditunda', 'Periksa kembali dokumen sumber.', 'Usulan awal')");
+  await q(sup, "insert into public.master_instruksi (kode_akun, status, instruksi, alasan) values ('990211', 'aktif', 'Periksa kembali dokumen sumber belanja.', 'Disetujui uji')");
+  assert.deepEqual((await q(adm, "select versi from public.master_instruksi where kode_akun = '990211' order by versi")).rows.map((r) => r.versi), [1, 2]);
   assert.deepEqual((await q(sat, "select versi from public.master_instruksi")).rows.map((r) => r.versi), [2]);
 });
