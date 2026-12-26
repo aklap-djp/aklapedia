@@ -312,3 +312,10 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 /* Batch III tahap F: LK Eselon I */
 .ak-e1-bar{display:grid;gap:.5rem;margin-bottom:1rem}
 .ak-e1-frame{width:100%;display:block;border:0;border-radius:16px;height:calc(100dvh - 160px);min-height:480px;background:#f4f6fc;margin-bottom:1rem}
+
+/* Batch III tahap G: Monitoring Khusus dan UYBDT */
+.kh-field{display:grid;gap:.3rem}
+.ak-khusus{margin-bottom:1rem;display:grid;gap:.5rem}
+.ak-khusus-item{border:1px solid var(--mi-border,#e2e8f0);border-radius:10px;padding:.6rem .8rem}
+.ak-khusus-item summary{cursor:pointer}
+.ak-khusus-item[open]{display:grid;gap:.5rem}
