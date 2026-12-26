@@ -124,7 +124,10 @@
    stat('tunggu','Menunggu Verifikasi',tunggu,tunggu===0?'Belum ada penjelasan yang dikirim':ket),
    stat('calk','Pengungkapan CaLK',calk,calk===0?'Belum ada transaksi yang ditandai penelaah untuk pengungkapan':t.status==='ok'?'Data belum tersedia. Verifikasi penelaah belum aktif di basis data.':ket));
   /* Studio: draf disimpan sebagai berkas JSON di perangkat pengguna, jadi Beranda tidak bisa membaca progres. Tidak ada persen fiktif. */
-  document.getElementById('z-draf').textContent='Belum ada draf terbuka. Draf tersimpan sebagai berkas di perangkat Anda dan dibuka dari dalam Studio.';
+  /* III-290: keterangan mengikuti peran; akun pusat tidak dijanjikan akses ke draf satker. */
+  const pr=(window.AK_AKSES||{}).peran||[],pusat=pr.includes('super_admin')||pr.includes('admin_aklap');
+  document.getElementById('z-draf').textContent=pusat?'Susun LK Eselon I bersama tim dari sumber aktif per periode. Draf LK UAKPA milik satker tersimpan di perangkat satker dan tidak terbuka dari akun pusat.':'Belum ada draf terbuka. Draf tersimpan sebagai berkas di perangkat Anda dan dibuka dari dalam Studio. Setelah ditandatangani, unggah LK final ke folder SharePoint dari halaman Studio.';
+  const cta=document.getElementById('z-studio-aksi');if(pusat&&cta&&!cta.dataset.pusat){cta.dataset.pusat='1';cta.firstChild.textContent='Buka Studio ';}
  }
  let prev=false;window.dash.onData(()=>{let on=!document.getElementById('hal-home').hidden;if(on)draw();prev=on});draw()
 })();
