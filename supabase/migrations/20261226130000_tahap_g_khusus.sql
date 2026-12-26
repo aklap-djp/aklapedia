@@ -142,7 +142,7 @@ grant insert (objek_id, respons_id, keputusan, catatan) on public.mk_keputusan t
 drop policy if exists mkp_baca on public.mk_permintaan;
 create policy mkp_baca on public.mk_permintaan for select to authenticated using (
   aklap.punya_peran('super_admin', 'admin_aklap')
-  or (aklap.akun_aktif() and status in ('terbit', 'tutup') and exists (select 1 from public.mk_objek o where o.permintaan_id = id and aklap.boleh_satker(o.kode_satker))));
+  or (aklap.akun_aktif() and status in ('terbit', 'tutup') and exists (select 1 from public.mk_objek o where o.permintaan_id = mk_permintaan.id and aklap.boleh_satker(o.kode_satker))));
 drop policy if exists mkp_buat on public.mk_permintaan;
 create policy mkp_buat on public.mk_permintaan for insert to authenticated with check (aklap.punya_peran('super_admin'));
 drop policy if exists mkp_ubah on public.mk_permintaan;
