@@ -466,7 +466,8 @@
     if (!dlg.hasAttribute('open')) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
   };
   /* Tahap D (III-310–312, 17–27, 417–418): balas, unggah bukti dukung, dan koreksi keputusan dari Riwayat. */
-  const MIME_BUKTI = ['application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+  /* Keputusan 5 (26 Des): semua jenis berkas kecuali program dan halaman web, maks. 50 MB (batas Supabase Free). */
+  const BUKTI_MAKS = 52428800, BUKTI_TOLAK = /\.(exe|msi|bat|cmd|com|scr|pif|ps1|vbs|vbe|js|jse|wsf|hta|jar|sh|apk|dll|cpl|lnk|html?|xhtml|svg|php)$/i;
   const respons = (dlg, r) => {
     let w = dlg.querySelector('#ak-respons'); if (w) w.remove();
     w = document.createElement('div'); w.id = 'ak-respons'; w.className = 'ak-respons';
@@ -489,17 +490,17 @@
       w.append(lab, mb, kirimP);
     }
     if (SB && SB.storage) {
-      const fi = document.createElement('input'); fi.type = 'file'; fi.id = 'ak-bukti-berkas'; fi.accept = '.pdf,.jpg,.jpeg,.png,.xlsx';
-      const lb = document.createElement('label'); lb.append(document.createTextNode('Bukti dukung (PDF, JPG, PNG atau XLSX, maks. 5 MB)'), fi);
+      const fi = document.createElement('input'); fi.type = 'file'; fi.id = 'ak-bukti-berkas';
+      const lb = document.createElement('label'); lb.append(document.createTextNode('Bukti dukung (semua jenis kecuali program dan halaman web, maks. 50 MB)'), fi);
       const up = tbl('Unggah bukti'); up.id = 'ak-bukti-unggah';
       up.addEventListener('click', async () => {
         const f = fi.files && fi.files[0]; if (!f) { pesanEl.textContent = 'Pilih berkas terlebih dahulu.'; return; }
-        if (f.size > 5242880) { pesanEl.textContent = 'Berkas lebih dari 5 MB.'; return; }
-        if (!MIME_BUKTI.includes(f.type)) { pesanEl.textContent = 'Jenis berkas tidak diterima.'; return; }
+        if (f.size > BUKTI_MAKS) { pesanEl.textContent = 'Berkas lebih dari 50 MB.'; return; }
+        if (BUKTI_TOLAK.test(f.name)) { pesanEl.textContent = 'Berkas program atau halaman web tidak diterima.'; return; }
         const aman = f.name.replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'bukti', objek = `${r.kode_satker}/${r.id}/${Date.now()}-${aman}`;
         up.disabled = true; pesanEl.textContent = 'Mengunggah…';
-        const u = await SB.storage.from('bukti-temuan').upload(objek, f, { contentType: f.type, upsert: false });
-        const c = u.error ? u : await SB.from('bukti_temuan').insert({ id_baris: r.id, objek, nama_berkas: f.name.slice(0, 200), ukuran: f.size, mime: f.type });
+        const u = await SB.storage.from('bukti-temuan').upload(objek, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+        const c = u.error ? u : await SB.from('bukti_temuan').insert({ id_baris: r.id, objek, nama_berkas: f.name.slice(0, 200), ukuran: f.size, mime: f.type || null });
         up.disabled = false;
         if (c.error) { pesanEl.textContent = 'Bukti gagal diunggah. Coba lagi.'; return; }
         ulang('Bukti dukung tersimpan.');
