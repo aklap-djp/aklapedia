@@ -89,7 +89,7 @@ test('S40 LK-03: lampiran tambahan yang dipilih wajib diunggah; ekspor final ter
   assert.equal(st(), 'Dipilih · unggah berkas');
   await ekspor();
   assert.equal(d.getElementById('bDoc').disabled, true); assert.equal(d.getElementById('printBtn').disabled, true);
-  assert.match(d.getElementById('lampBlok').textContent, /1 lampiran dipilih belum diunggah[\s\S]*Kertas Kerja Telaah/);
+  assert.match(d.getElementById('lampBlok').textContent, /Lengkapi berkas[\s\S]*Sampul[\s\S]*Kertas Kerja Telaah/);
   assert.equal(d.getElementById('bSave').disabled, false, 'simpan draf tetap bisa');
   await tutup();
   // Unggah berkas fiktif.
@@ -98,7 +98,8 @@ test('S40 LK-03: lampiran tambahan yang dipilih wajib diunggah; ekspor final ter
   inp.dispatchEvent(new w.Event('change')); await jeda();
   assert.match(st(), /^Diunggah · kertas-kerja-fiktif\.pdf/);
   await ekspor();
-  assert.equal(d.getElementById('bDoc').disabled, false); assert.equal(d.getElementById('lampBlok'), null);
+  // Batch III (III-109–114): sampul wajib sebelum ekspor final, jadi yang tersisa hanya Sampul.
+  assert.equal(d.getElementById('bDoc').disabled, true); assert.doesNotMatch(d.getElementById('lampBlok').textContent, /Kertas Kerja/);
   await tutup();
   // Simpan draf: JSON hanya memuat nama berkas. Buka ulang: perlu ditautkan ulang dan ekspor kembali terblokir.
   let json = '';
@@ -119,7 +120,7 @@ test('S40 LK-03: lampiran tambahan yang dipilih wajib diunggah; ekspor final ter
   // Batalkan pilihan: tidak lagi wajib.
   const c2 = d.querySelector('input[data-c="l.2"]'); c2.checked = false; c2.dispatchEvent(new w.Event('change', { bubbles: true })); await jeda();
   assert.equal(st(), 'Tidak disertakan');
-  await ekspor(); assert.equal(d.getElementById('bDoc').disabled, false);
+  await ekspor(); assert.doesNotMatch(d.getElementById('lampBlok').textContent, /Kertas Kerja/); assert.match(d.getElementById('lampBlok').textContent, /Sampul/);
 });
 
 test('S41 LK-05: di dalam portal (bingkai) menu bagian tidak tampil berdampingan; dibuka lewat tombol Bagian LK', async () => {
