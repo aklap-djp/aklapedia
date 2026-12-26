@@ -1,4 +1,4 @@
-/* Beranda Ruang Kerja (HOME-01, paket 23 Des): dua kartu besar dan lima kartu kecil.
+/* Beranda (HOME-01; judul dinamis III-88–90, paket 23 Des): dua kartu besar dan lima kartu kecil.
    Kartu Monitor: tiga angka yang masing-masing membuka saringan berbeda, plus Buka Monitor (ringkasan, saringan pintasan dihapus).
    Angka gagal muat atau belum punya sumber tidak pernah ditampilkan sebagai nol. Panel Satker saya dan Kabar terbaru dihapus
    (berita lewat Aklap Update; Ingat Satker Saya tidak dipakai lagi). */
@@ -70,7 +70,7 @@
 <circle cx="136" cy="163" r="25" fill="#d78018"/><circle cx="134" cy="160" r="25" fill="#ffbf23" stroke="#ffe17a" stroke-width="3"/><path d="m123 160 8 8 14-17" stroke="#203882" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
  root.innerHTML=`
- <header class="z-intro"><div><h1>Ruang Kerja</h1><p id="z-unit"></p></div><p class="z-posisi" id="z-posisi"></p></header>
+ <header class="z-intro"><div><h1 id="z-judul">Beranda</h1><p id="z-unit"></p></div><p class="z-posisi" id="z-posisi"></p></header>
  <div class="z-pair">
  <section class="z-main z-monitor" aria-labelledby="z-mon-h"><div class="z-main-copy"><h2 id="z-mon-h">Aklap Monitor</h2><b>Monitoring dan Telaah Akun</b>
   <div class="z-stats" role="group" aria-label="Ringkasan tindak lanjut"></div>
@@ -81,7 +81,7 @@
  </div>
  <div class="z-pair z-groups"><section><h2>Pusat Pengetahuan</h2><div>${boxes.slice(0,2).map(box).join('')}</div></section><section><h2>Informasi &amp; Layanan</h2><div>${boxes.slice(2).map(box).join('')}</div></section></div>`;
  const menu=document.getElementById('ak-nav');
- for(const [k,label] of [['monitor','Ruang Kerja'],['library','Pusat Pengetahuan'],['care','Informasi & Layanan']]){
+ for(const [k,label] of [['monitor','Menu Utama'],['library','Pusat Pengetahuan'],['care','Informasi & Layanan']]){
  const li=menu.querySelector('[data-modul="'+k+'"]').parentNode;
  li.prepend(el('div','z-nav-head',label));
  }
@@ -93,13 +93,15 @@
  /* Buka Monitor: ringkasan, saringan pintasan dihapus, cakupan pengguna tetap (dari RLS). */
  document.getElementById('z-buka-monitor').addEventListener('click',()=>window.dash.setParams({tl:null}));
 
- const unit=()=>{
-  const t=window.AK.satkerTunggal(),a=window.AK_AKSES||{};
-  if(t)return t.nama_satker+' · '+t.kode_satker;
-  if(a.status==='nasional')return 'Cakupan nasional';
-  const w=[...new Set(((window.MI_DATA||{}).rekap||[]).map(r=>r.wilayah))];
-  return w.length===1?w[0]:w.length?fmt(((window.MI_DATA||{}).rekap||[]).length)+' satker dalam cakupan Anda':'Belum ada cakupan data';
+ /* III-88–90: judul Beranda memakai identitas unit atau cakupan, bukan "Ruang Kerja". */
+ const judul=()=>{
+  const t=window.AK.satkerTunggal(),a=window.AK_AKSES||{},rk=((window.MI_DATA||{}).rekap||[]);
+  if(t)return [t.nama_satker,'Satker '+t.kode_satker+(t.wilayah?' · '+t.wilayah:'')];
+  if(a.status==='nasional')return ['Nasional',fmt(rk.length)+' satker'+((a.wilayah||[]).length?' · Wilayah dampingan: '+a.wilayah.map(k=>'Kanwil '+k).join(', '):'')];
+  const w=[...new Set(rk.map(r=>r.wilayah))];
+  return w.length===1?[w[0],fmt(rk.length)+' satker']:w.length?['Wilayah Saya',fmt(rk.length)+' satker dalam '+w.length+' wilayah']:['Beranda','Belum ada cakupan data'];
  };
+ const unit=()=>judul()[1];
  /* Tiga sasaran berbeda. Perlu Tindak Lanjut dan Menunggu Verifikasi menghitung baris rincian dalam cakupan
     (lihat AK.saringTL). Pengungkapan CaLK belum punya sumber data (VER-01/LK-04), jadi tampil nonaktif. */
  const stat=(kode,label,n,ket)=>{
@@ -112,7 +114,7 @@
   return b;
  };
  function draw(){
-  document.getElementById('z-unit').textContent=unit();
+  const [jd,ju]=judul();document.getElementById('z-judul').textContent=jd;document.getElementById('z-unit').textContent=ju;
   document.getElementById('z-posisi').textContent=(window.MI_META||{}).posisi?'Data Monitor per '+teksPosisi.panjang:'Data Monitor belum tersedia';
   const wadah=root.querySelector('.z-stats'),t=window.AK.terkirim||{status:'gagal'},rin=(window.MI_DATA||{}).rincian;
   let perlu=null,tunggu=null,calk=null,ket=t.status==='memuat'?'Memuat…':'Data belum tersedia';

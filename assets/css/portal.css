@@ -599,3 +599,5 @@ html.ak-memuat body > * { visibility: hidden; }
 html.ak-memuat body::before { content: 'Memeriksa sesi dan memuat data…'; position: fixed; inset: 0; display: grid; place-items: center; font: 15px system-ui, sans-serif; color: #51566F; background: #F6F5FB; }
 
 .ak-akun-kelola { display: block; margin: 4px 0 8px; font-weight: 600; color: var(--ak-pink-text); }
+/* III-404: inisial pengguna aktif di menu akun. */
+.ak-akun-inisial { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ak-pil-on, #134052); color: var(--ak-pil-on-teks, #fff); font-size: 12px; font-weight: 700; letter-spacing: .02em; flex: none; }

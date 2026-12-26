@@ -46,7 +46,7 @@
 
   /* ---------- Halaman ---------- */
   const SEKSI = window.AK.semuaHal;
-  let hal = 'hal-home', jangkar = null; /* Halaman awal setelah masuk: Beranda (Ruang Kerja). */
+  let hal = 'hal-home', jangkar = null; /* Halaman awal setelah masuk: Beranda. */
   const tentukan = () => {
     const p = dash.params();
     let h = '';
@@ -398,7 +398,7 @@
   if (TL.status === 'memuat') muatTL();
   /* VER-01: status kiriman di baris, alasan pengembalian untuk satker, dan tombol Verifikasi untuk penelaah dalam cakupan.
      RLS dan trigger di basis data yang menentukan siapa boleh memutus; tombol hanya kemudahan tampilan. */
-  const PENELAAH = ['lo', 'admin_aklap', 'super_admin'];
+  const PENELAAH = ['super_admin']; /* III-308: hanya Super Admin yang ditunjuk memutus verifikasi. */
   const penelaah = () => ((window.AK_AKSES || {}).peran || []).some((p) => PENELAAH.includes(p));
   const statusVerif = (r) => {
     const b = TL.baris.get(r.id); if (!b) return null;

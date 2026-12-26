@@ -11,12 +11,15 @@ const ta = (await db.query("select id from public.telaah_rincian where jenis = '
 const ins = (u, sql, p) => S.sebagai(u, (tx) => tx.query(sql, p));
 
 const satker = await S.aktif('ver.satker@kemenkeu.go.id'); await S.beri(satker.id, 'user', 'satker', sk.kode_satker);
-const lo = await S.aktif('ver.lo@kemenkeu.go.id'); await S.beri(lo.id, 'lo', 'kanwil', sk.kode_kanwil);
-const loLain = await S.aktif('ver.lolain@kemenkeu.go.id'); await S.beri(loLain.id, 'lo', 'kanwil', lain.kode_kanwil);
+const lo = await S.aktif('ver.super@kemenkeu.go.id'); await S.beri(lo.id, 'super_admin', 'nasional');
+const loLain = await S.aktif('ver.admin@kemenkeu.go.id'); await S.beri(loLain.id, 'admin_aklap', 'nasional');
+const luar = await S.aktif('ver.luar@kemenkeu.go.id'); await S.beri(luar.id, 'user', 'kanwil', lain.kode_kanwil);
+// III-195: peran editor dan lo lama ditolak.
+await assert.rejects(S.beri(luar.id, 'lo', 'kanwil', lain.kode_kanwil), /dilebur ke Admin Aklap/);
 const satkerLain = await S.aktif('ver.satker2@kemenkeu.go.id'); await S.beri(satkerLain.id, 'user', 'satker', sk.kode_satker);
 const tl = (await ins(satker, "insert into public.tindak_lanjut (id_baris, status, penjelasan) values ($1, 'Akan diperbaiki', 'Kiriman pertama uji verifikasi.') returning id", [ta])).rows[0].id;
 
-test('V01 LO dalam cakupan mengembalikan dengan alasan wajib; server mengisi satker, baris dan penelaah', async () => {
+test('V01 Super Admin mengembalikan dengan alasan wajib; server mengisi satker, baris dan penelaah', async () => {
   await assert.rejects(ins(lo, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan, catatan) values ($1, 'dikembalikan', 'kurang')", [tl]), /keputusan_alasan_wajib/);
   const r = (await ins(lo, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan, catatan) values ($1, 'dikembalikan', 'Lampirkan risalah lelang dan nomor SP2D.') returning id_baris, kode_satker, penelaah", [tl])).rows[0];
   assert.deepEqual(r, { id_baris: ta, kode_satker: sk.kode_satker, penelaah: lo.id });
@@ -24,15 +27,16 @@ test('V01 LO dalam cakupan mengembalikan dengan alasan wajib; server mengisi sat
   assert.equal(a.length, 1);
 });
 
-test('V02 satker, LO di luar cakupan dan pengirim sendiri tidak bisa memutus; satker bisa membaca alasan', async () => {
+test('V02 satker, Admin Aklap (III-308) dan pengirim sendiri tidak bisa memutus; satker bisa membaca alasan', async () => {
   await assert.rejects(ins(satkerLain, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan) values ($1, 'diterima')", [tl]), /row-level security/);
   await assert.rejects(ins(loLain, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan) values ($1, 'diterima')", [tl]), /row-level security/);
-  // Pengirim yang juga berperan LO tetap tidak boleh memutus kirimannya sendiri.
-  await S.beri(satker.id, 'lo', 'kanwil', sk.kode_kanwil);
+  // Pengirim yang juga Super Admin tetap tidak boleh memutus kirimannya sendiri.
+  await S.beri(satker.id, 'super_admin', 'nasional');
   await assert.rejects(ins(satker, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan) values ($1, 'diterima')", [tl]), /kirimannya sendiri/);
   const baca = (await ins(satkerLain, 'select keputusan, catatan from public.tindak_lanjut_keputusan where tindak_lanjut_id = $1', [tl])).rows;
   assert.equal(baca.length, 1); assert.match(baca[0].catatan, /risalah lelang/);
-  assert.equal((await ins(loLain, 'select count(*)::int n from public.tindak_lanjut_keputusan')).rows[0].n, 0);
+  assert.equal((await ins(luar, 'select count(*)::int n from public.tindak_lanjut_keputusan')).rows[0].n, 0);
+  assert.equal((await ins(loLain, 'select count(*)::int n from public.tindak_lanjut_keputusan')).rows[0].n, 1, 'Admin Aklap membaca untuk mendampingi');
 });
 
 test('V03 riwayat hanya bertambah: kirim ulang lalu diterima dengan tanda CaLK; tidak bisa diubah atau dihapus', async () => {

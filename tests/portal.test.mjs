@@ -30,8 +30,8 @@ test('P02 akun nasional: Beranda dan enam modul (termasuk Aklap Studio), data sa
   assert.deepEqual(pindah, []);
   const menu = [...d.querySelectorAll('#ak-nav .ak-menu-label')].map((x) => x.textContent);
   assert.deepEqual(menu, ['Beranda', 'Aklap Monitor', 'Aklap Studio', 'Aklap Library', 'Aklap Journal', 'Aklap Care', 'Aklap Feedback', 'Aklap Update']);
-  assert.deepEqual(terlihat(d), ['hal-home'], 'halaman awal setelah masuk: Beranda (Ruang Kerja)');
-  assert.match(d.getElementById('depan').textContent, /Ruang Kerja[\s\S]*Aklap Monitor[\s\S]*Aklap Studio/);
+  assert.deepEqual(terlihat(d), ['hal-home'], 'halaman awal setelah masuk: Beranda');
+  assert.match(d.getElementById('depan').textContent, /Nasional[\s\S]*Aklap Monitor[\s\S]*Aklap Studio/);
   assert.deepEqual(json(w.MI_META), fx.meta);
   assert.equal(w.MI_DATA.rekap.length, fx.data.rekap.length);
   assert.deepEqual(json(w.MI_DATA), fx.data, 'data dari Supabase sama persis dengan data sintetis sumber');
@@ -46,7 +46,7 @@ test('P02 akun nasional: Beranda dan enam modul (termasuk Aklap Studio), data sa
   }
   for (const h of ['hal-insight', 'hal-calendar', 'hal-academy']) assert.equal(d.getElementById(h), null, h + ' sudah dihapus');
   assert.equal(d.querySelector('.ak-akun-email').textContent, 'nasional.satu@kemenkeu.go.id');
-  assert.match(d.getElementById('ak-akun-menu').textContent, /Admin AKLAP[\s\S]*Nasional/);
+  assert.match(d.getElementById('ak-akun-menu').textContent, /Admin Aklap[\s\S]*Nasional/);
   assert.equal(w.AK_LO.daftar.length, 6);
   assert.deepEqual(galat, []);
 });
@@ -57,7 +57,7 @@ test('P03 cakupan satker dan kanwil: hanya baris dalam cakupan; tanpa cakupan mu
   assert.deepEqual(json(a.w.MI_DATA.rekap.map((r) => r.kode_satker)), [sk.kode_satker]);
   assert.ok(a.w.MI_DATA.rincian.every((r) => r.kode_satker === sk.kode_satker));
   assert.deepEqual(a.galat, []);
-  const b = await T.buka('', (await T.akun('kanwil.satu@kemenkeu.go.id', [['lo', 'kanwil', sk.kode_kanwil]])).palsu);
+  const b = await T.buka('', (await T.akun('kanwil.satu@kemenkeu.go.id', [['user', 'kanwil', sk.kode_kanwil]])).palsu);
   const harap = fx.data.rekap.filter((r) => r.kode_kanwil === sk.kode_kanwil).map((r) => r.kode_satker).sort();
   assert.deepEqual(json(b.w.MI_DATA.rekap.map((r) => r.kode_satker)).sort(), harap);
   const c = await T.buka('', (await T.akun('belum.akses@kemenkeu.go.id')).palsu);

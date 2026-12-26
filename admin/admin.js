@@ -6,9 +6,9 @@
   const $ = (id) => document.getElementById(id);
   const BASE = location.pathname.replace(/admin\/?(index\.html)?$/, '');
   const arahkan = (u) => { if (typeof window.akArahkan === 'function') window.akArahkan(u); else location.replace(u); };
-  const PERAN = { super_admin: 'Super Admin', admin_aklap: 'Admin AKLAP', editor: 'Editor', lo: 'LO', user: 'Pengguna' };
+  const PERAN = { super_admin: 'Super Admin', admin_aklap: 'Admin Aklap', editor: 'Admin Aklap (peran lama Editor)', lo: 'Admin Aklap (peran lama LO)', user: 'Satker' };
   const STATUS = { active: 'Aktif', pending: 'Belum membuat password', disabled: 'Nonaktif' };
-  const PERISTIWA = { 'akun.dibuat': 'Akun dibuat', 'password.diset': 'Password dibuat', 'akun.status': 'Status diubah', 'peran.insert': 'Akses diberikan', 'peran.delete': 'Akses dicabut', 'tindak_lanjut.kirim': 'Isian dikirim' };
+  const PERISTIWA = { 'akun.dibuat': 'Akun dibuat', 'password.diset': 'Password dibuat', 'akun.status': 'Status diubah', 'peran.insert': 'Akses diberikan', 'peran.delete': 'Akses dicabut', 'penugasan.insert': 'Penugasan ditambah', 'penugasan.update': 'Penugasan diakhiri', 'migrasi.batch3_peran': 'Migrasi peran Batch III', 'tindak_lanjut.kirim': 'Isian dikirim' };
   const fmtWaktu = (t) => { try { return new Date(t).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }); } catch (e) { return t; } };
   const el = (tag, teks, kelas) => { const n = document.createElement(tag); if (teks != null) n.textContent = teks; if (kelas) n.className = kelas; return n; };
   const tulis = (t, jenis) => { const p = $('ad-pesan'); p.textContent = t || ''; p.className = 'ad-pesan' + (jenis ? ' ad-' + jenis : ''); };
@@ -25,7 +25,7 @@
     return 'Perubahan gagal disimpan. Muat ulang halaman, lalu coba lagi.';
   };
 
-  let saya = null, superAdmin = false, akun = [], peran = [];
+  let saya = null, superAdmin = false, akun = [], peran = [], tugas = [];
 
   const muat = async () => {
     const [p, r, a] = await Promise.all([
@@ -35,6 +35,8 @@
     ]);
     for (const x of [p, r, a]) if (x.error) throw x.error;
     akun = p.data; peran = r.data;
+    const t = await sb.from('penugasan_wilayah').select('id,user_id,kode_kanwil,mulai,catatan').is('selesai', null).order('kode_kanwil', { ascending: true });
+    tugas = t.error ? [] : t.data;
     gambar(a.data);
   };
 
@@ -78,6 +80,16 @@
       return tr;
     }));
 
+    const tb = $('ad-tugas');
+    if (tb) tb.replaceChildren(...tugas.map((t) => {
+      const tr = document.createElement('tr'); const aksi = el('td');
+      if (superAdmin) aksi.append(tombolYakin('Akhiri', `Akhiri penugasan Kanwil ${t.kode_kanwil} untuk ${(byId.get(t.user_id) || {}).email || ''}`, async () => {
+        const { error } = await sb.from('penugasan_wilayah').update({ selesai: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }) }).eq('id', t.id);
+        return error ? terjemah(error) : null;
+      }, 'Penugasan diakhiri.'));
+      tr.append(el('td', (byId.get(t.user_id) || {}).email || '-'), el('td', 'Kanwil ' + t.kode_kanwil), el('td', t.mulai), el('td', t.catatan || '-'), aksi);
+      return tr;
+    }));
     if (audit) $('ad-audit').replaceChildren(...audit.map((a) => {
       const tr = document.createElement('tr');
       const target = byId.get(a.target);
@@ -120,6 +132,19 @@
     await muat().catch(() => null);
     tulis(`Akses ${nama} disimpan untuk ${email}.`, 'ok');
   });
+  $('f-tugas').addEventListener('submit', async (e) => {
+    e.preventDefault(); const form = e.currentTarget, f = form.elements;
+    const email = f.email.value.trim().toLowerCase();
+    const target = akun.find((x) => x.email === email);
+    if (!target) return tulis('Email belum terdaftar di Aklapedia.', 'gagal');
+    if (!peran.some((r) => r.user_id === target.id && (r.role === 'admin_aklap' || r.role === 'super_admin'))) return tulis('Penugasan wilayah hanya untuk Admin Aklap atau Super Admin. Beri perannya lebih dulu.', 'gagal');
+    const kode = f.kode_kanwil.value.trim(), catatan = f.catatan.value.trim();
+    if (!/^[0-9A-Za-z-]{1,20}$/.test(kode)) return tulis('Isi kode Kanwil.', 'gagal');
+    if (catatan.length < 5) return tulis('Tuliskan dasar penugasan, misalnya nomor nota dinas.', 'gagal');
+    const { error } = await sb.from('penugasan_wilayah').insert({ user_id: target.id, kode_kanwil: kode, catatan });
+    if (error) return tulis(/penugasan_aktif_unik|duplicate|unique/i.test(error.message || '') ? 'Penugasan Kanwil itu sudah aktif untuk akun ini.' : terjemah(error), 'gagal');
+    form.reset(); await muat().catch(() => null); tulis(`Penugasan Kanwil ${kode} disimpan untuk ${email}.`, 'ok');
+  });
   $('f-beri').elements.scope_type.addEventListener('change', (e) => { const k = $('f-beri').elements.scope_kode; k.disabled = !['satker', 'kanwil'].includes(e.target.value); if (k.disabled) k.value = ''; });
   $('ad-cari').addEventListener('input', () => gambar());
   try { if (localStorage.getItem('mi-tema') === 'gelap') $('ad-app').classList.add('mi-gelap'); } catch (e) { /* tidak tersedia */ }
@@ -133,11 +158,13 @@
     const ak = await sb.rpc('akses_saya');
     const r = (ak.data || []).map((x) => x.role);
     superAdmin = r.includes('super_admin');
-    if (!superAdmin && !r.includes('admin_aklap')) return galat('Halaman ini hanya untuk Super Admin dan Admin AKLAP.');
+    if (!superAdmin && !r.includes('admin_aklap')) return galat('Halaman ini hanya untuk Super Admin dan Admin Aklap.');
     saya = { id: u.user.id, email: u.user.email };
     $('ad-saya').textContent = u.user.email;
-    $('ad-peran-ket').textContent = superAdmin ? 'Anda Super Admin: Anda dapat memberi dan mencabut akses serta menonaktifkan akun. Setiap perubahan tercatat.' : 'Anda Admin AKLAP: Anda dapat melihat akun dan aksesnya. Perubahan akses dilakukan Super Admin.';
-    $('f-beri').hidden = !superAdmin;
+    $('ad-peran-ket').textContent = superAdmin ? 'Anda Super Admin: Anda dapat memberi dan mencabut akses serta menonaktifkan akun. Setiap perubahan tercatat.' : 'Anda Admin Aklap: Anda dapat melihat akun, akses, dan penugasan. Perubahan dilakukan Super Admin.';
+    $('f-beri').hidden = !superAdmin; $('f-tugas').hidden = false;
+    /* Admin Aklap hanya melihat daftar penugasan; isian tambah hanya untuk Super Admin (RLS juga menolak). */
+    $('f-tugas').querySelector('.ad-baris').hidden = !superAdmin; $('f-tugas').querySelector('button[type=submit]').hidden = !superAdmin;
     try { await muat(); } catch (e) { return galat('Data akun gagal dimuat. Muat ulang halaman ini.'); }
     $('ad-isi').hidden = false;
   })();
