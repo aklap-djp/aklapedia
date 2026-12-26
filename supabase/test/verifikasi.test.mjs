@@ -28,8 +28,9 @@ test('V01 Super Admin mengembalikan dengan alasan wajib; server mengisi satker, 
 });
 
 test('V02 satker, Admin Aklap (III-308) dan pengirim sendiri tidak bisa memutus; satker bisa membaca alasan', async () => {
-  await assert.rejects(ins(satkerLain, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan) values ($1, 'diterima')", [tl]), /row-level security/);
-  await assert.rejects(ins(loLain, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan) values ($1, 'diterima')", [tl]), /row-level security/);
+  // Tahap D: kiriman yang sudah diputus juga ditolak trigger sebelum RLS; keduanya menolak.
+  await assert.rejects(ins(satkerLain, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan) values ($1, 'diterima')", [tl]), /row-level security|sudah diputus|pemeriksa lain/);
+  await assert.rejects(ins(loLain, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan) values ($1, 'diterima')", [tl]), /row-level security|sudah diputus|pemeriksa lain/);
   // Pengirim yang juga Super Admin tetap tidak boleh memutus kirimannya sendiri.
   await S.beri(satker.id, 'super_admin', 'nasional');
   await assert.rejects(ins(satker, "insert into public.tindak_lanjut_keputusan (tindak_lanjut_id, keputusan) values ($1, 'diterima')", [tl]), /kirimannya sendiri/);

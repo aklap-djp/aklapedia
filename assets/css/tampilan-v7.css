@@ -296,3 +296,15 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 .ak-mt-kembali{margin-bottom:.75rem}
 @media (max-width:720px){.ak-mt{grid-template-columns:1fr}}
 @media print{.ak-side,.ak-sidebar,#ak-nav,.ak-subnav,.ak-top,.ak-mt-cari,.ak-mt-cakupan,.ak-mt-aksi,.ak-mt-kembali,#filter{display:none!important}.ak-mt{box-shadow:none;border:0}}
+
+/* Batch III tahap D: respons, bukti, batal */
+.ak-respons{display:grid;gap:.5rem;margin:.75rem 0;padding-top:.75rem;border-top:1px solid var(--mi-border,#e2e8f0)}
+.ak-respons label{display:grid;gap:.3rem}
+.ak-respons textarea{width:100%;box-sizing:border-box}
+.ak-koreksi{display:grid;gap:.35rem;border:1px solid var(--mi-border,#e2e8f0);border-radius:10px;padding:.6rem .8rem}
+.ak-koreksi label{display:flex;gap:.4rem;align-items:center}
+.ak-toast{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);z-index:100;display:flex;gap:.75rem;align-items:center;padding:.65rem .9rem;border-radius:12px;background:#0f172a;color:#fff;box-shadow:0 10px 30px rgba(15,23,42,.3)}
+.ak-toast .mi-btn2{background:#fff;color:#0f172a}
+.ak-lanjutan{border-left:4px solid #f59e0b;margin-bottom:1rem}
+.ak-lanjutan ul{margin:.4rem 0 0;padding-left:1.1rem}
+.ak-bulanan{font-size:.85em}
