@@ -87,7 +87,7 @@
     });
   };
 
-  const ke = (h, opsi = {}) => {
+  const ke = window.AK.ke = (h, opsi = {}) => {
     if (!SEKSI.includes(h)) return;
     hal = h;
     try { dash.setLink(h); } catch (e) { /* tautan tidak tersedia */ }
@@ -221,8 +221,9 @@
       list.filter((r) => r.tingkat === t).forEach((r) => og.append(new Option(r.wilayah, r.wilayah)));
       return og;
     }).filter((og) => og.children.length);
-    sel.replaceChildren(new Option('Semua Kanwil', ''), ...grup);
-    sel.value = dash.params().wilayah ?? '';
+    const w = dash.params().wilayah || '', jamak = w.includes(';') ? [new Option(`${w.split(';').length} Kanwil dipilih`, w)] : [];
+    sel.replaceChildren(new Option('Nasional', ''), ...jamak, ...grup);
+    sel.value = w;
     sel.onchange = () => dash.setParams({ wilayah: sel.value || null });
   });
 
@@ -399,6 +400,10 @@
   /* VER-01: status kiriman di baris, alasan pengembalian untuk satker, dan tombol Verifikasi untuk penelaah dalam cakupan.
      RLS dan trigger di basis data yang menentukan siapa boleh memutus; tombol hanya kemudahan tampilan. */
   const PENELAAH = ['super_admin']; /* III-308: hanya Super Admin yang ditunjuk memutus verifikasi. */
+  /* Tahap C (III-412): halaman Verifikasi memakai dialog yang sama. */
+  window.AK.bukaVerif = (r) => { const b = TL.baris.get(r.id); if (b) bukaVerif(r, b); };
+  window.AK.bukaRiwayat = (r) => bukaRiwayat(r);
+  window.AK.penelaah = () => penelaah();
   const penelaah = () => ((window.AK_AKSES || {}).peran || []).some((p) => PENELAAH.includes(p));
   const statusVerif = (r) => {
     const b = TL.baris.get(r.id); if (!b) return null;
@@ -557,7 +562,10 @@
     const enc = new TextEncoder();
     const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
     const kol = (i) => { let s = ''; i += 1; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
-    const sheetXml = (rows, lebar) => {
+    /* Tahap C (III-266–275): baris judul dapat dibekukan (beku = jumlah baris) dan tabel diberi saringan (filter = rentang A1). */
+    const sheetXml = (rows, lebar, opsi = {}) => {
+      const beku = opsi.beku ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${opsi.beku}" topLeftCell="A${opsi.beku + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : '';
+      const saring = opsi.filter && /^[A-Z]+\d+:[A-Z]+\d+$/.test(opsi.filter) ? `<autoFilter ref="${opsi.filter}"/>` : '';
       const cols = lebar && lebar.length ? '<cols>' + lebar.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>' : '';
       const body = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => {
         if (v == null || v === '') return '';
@@ -565,14 +573,14 @@
         if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"><v>${v}</v></c>`;
         return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
       }).join('') + '</row>').join('');
-      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${body}</sheetData></worksheet>`;
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${beku}${cols}<sheetData>${body}</sheetData>${saring}</worksheet>`;
     };
     const files = [
       ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
       ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
       ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${esc(s.nama.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
       ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`],
-      ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.baris, s.lebar)])
+      ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.baris, s.lebar, s)])
     ].map(([n, t]) => [enc.encode(n), enc.encode(t)]);
     const crcT = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
     const crc = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
@@ -653,7 +661,7 @@
     if (window.AK.mutu.RAGU_URAIAN[j]) out.push(window.AK.mutu.RAGU_URAIAN[j]);
     if (j === 'TDK') {
       const p = dash.params(), kode = new Set((window.MI_DATA.rincian || []).filter((x) => x.jenis === 'TDK').map((x) => x.kode_satker));
-      const n = [...kode].filter((k) => { const r = window.MI_DATA.rekap.find((x) => x.kode_satker === k); return r && (!p.wilayah || r.wilayah === p.wilayah) && (window.AK.rekon(k) || {}).perlu; }).length;
+      const n = [...kode].filter((k) => { const r = window.MI_DATA.rekap.find((x) => x.kode_satker === k); return r && dash.diWil(r.wilayah) && (window.AK.rekon(k) || {}).perlu; }).length;
       out.push(`Uraian TDK memuat frasa status rekonsiliasi dari dokumen rekonnya sendiri. Frasa ini bisa berbeda dengan status di Rekap${n ? `; ${fmt(n)} satker perlu konfirmasi` : ''}. Lihat Cek Telaah untuk kedua status dan sumbernya.`);
     }
     return out;
@@ -665,13 +673,13 @@
     const peta = new Map(rk.status === 'ok' ? rk.data.map((x) => [x.kode_satker, x]) : []);
     const rows = d.status === 'ok' ? d.data : [];
     const m = mutuJenis();
-    const isi = [[JUDUL_EKSPOR], [KET_DATA], ['Jenis', j], ['Wilayah', p.wilayah || 'Semua wilayah'], ['Saringan', p.saring || 'Tanpa saringan'], ['Baris', rows.length],
+    const isi = [[JUDUL_EKSPOR], [KET_DATA], ['Jenis', j], ['Wilayah', p.wilayah ? p.wilayah.split(';').join(', ') : 'Semua wilayah'], ['Saringan', p.saring || 'Tanpa saringan'], ['Baris', rows.length],
       ...(m ? [['Periodisasi', m.frekuensi], ['Periode telaah', m.periode.telaah], ['Rentang tanggal dokumen', m.periode.rentang], ['Status rincian', m.status.label + (m.status.ket ? '. ' + m.status.ket : '')]] : []),
       ...peringatanJenis(j, m).map((t) => ['Peringatan', t]), [],
       ['Kode satker', 'Nama satker', 'Wilayah', 'Dokumen', 'Tanggal', 'Uraian', 'Tindak Lanjut', 'Nilai (Rp)'],
       ...rows.map((x) => { const s = peta.get(x.kode_satker) || {}; return [x.kode_satker, x.nama_satker || s.nama_satker || '', s.wilayah || '', (x.dokumen == null ? "" : String(x.dokumen)), x.tanggal || '', x.uraian || '', x.tindakan || '', angkaAtauTeks(x.nilai)]; })];
     const blob = xlsxBuat([{ nama: 'Rincian', baris: isi, lebar: [12, 34, 28, 28, 12, 60, 50, 18] }]);
-    unduh(namaFile(`Outstanding Issue ${j}${p.wilayah ? ' ' + p.wilayah : ''}.xlsx`), blob, document.getElementById('mi-unduh-pesan-jenis'));
+    unduh(namaFile(`Outstanding Issue ${j}${p.wilayah ? ' ' + (p.wilayah.includes(';') ? p.wilayah.split(';').length + ' Kanwil' : p.wilayah) : ''}.xlsx`), blob, document.getElementById('mi-unduh-pesan-jenis'));
   }));
 
   document.querySelectorAll('#mi-cetak').forEach((b) => b.addEventListener('click', () => { try { window.print(); } catch (e) { /* cetak tidak tersedia */ } }));
@@ -734,7 +742,7 @@
     if (semuaWilayah) return d;
     const atas = d.data.slice(0, 5), w = dash.params().wilayah;
     /* Wilayah yang sedang disaring selalu ikut terlihat walau tidak masuk lima teratas. */
-    if (src === 'wilayah' && w && !atas.some((r) => r.wilayah === w)) atas.push(...d.data.filter((r) => r.wilayah === w));
+    if (src === 'wilayah' && w) atas.push(...d.data.filter((r) => dash.diWil(r.wilayah) && !atas.includes(r)));
     return { status: 'ok', data: atas };
   };
 
@@ -812,7 +820,7 @@
 
   dash.draw('tabel-wilayah-5', (tb) => baris(tb, lima('wilayah'), 'wilayah',
     [['wilayah'], ['satker', true], ['jumlah', true]], 'Tidak ada data wilayah.',
-    pilihWilayah, (r) => r.wilayah === dash.params().wilayah));
+    pilihWilayah, (r) => !!dash.params().wilayah && dash.diWil(r.wilayah)));
   dash.draw('tabel-satker-5', (tb) => baris(tb, lima('satker'), 'kode_satker',
     [['nama_satker'], ['kelompok_status'], ['total', true]], 'Tidak ada satker dengan Outstanding Issue.', keSatker));
 

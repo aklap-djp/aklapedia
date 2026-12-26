@@ -276,3 +276,23 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 .kd-master-form{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
 .kd-master-form label{display:grid;gap:.3rem}
 .kd-master-form textarea{grid-column:1/-1}
+
+/* Batch III tahap C: Monitor terpadu */
+.ak-mt{display:grid;gap:.6rem;grid-template-columns:minmax(14rem,1.2fr) auto;align-items:start;margin-bottom:1rem}
+.ak-mt-cari{position:relative}
+.ak-mt-cari .ak-input{width:100%;box-sizing:border-box;padding:.55rem .75rem;border:1px solid var(--mi-border,#cbd5e1);border-radius:10px;font:inherit;background:var(--mi-surface,#fff);color:inherit}
+.ak-mt-saran{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);margin:0;padding:.25rem;list-style:none;background:var(--mi-surface,#fff);border:1px solid var(--mi-border,#cbd5e1);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.12);max-height:20rem;overflow:auto}
+.ak-mt-opsi,.ak-mt-kosong{padding:.45rem .6rem;border-radius:8px;cursor:pointer}
+.ak-mt-opsi[aria-selected="true"],.ak-mt-opsi:hover{background:var(--mi-hover,#eef2ff)}
+.ak-mt-cakupan{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.ak-mt-cakupan .ak-pil[aria-pressed="true"]{background:var(--mi-primary,#2f6fb5);color:#fff;border-color:transparent}
+.ak-mt-jamak{position:relative}
+.ak-mt-jamak[open] .ak-mt-daftar{display:grid}
+.ak-mt-daftar{position:absolute;z-index:30;right:0;top:calc(100% + 4px);width:min(22rem,80vw);max-height:18rem;overflow:auto;gap:.2rem;padding:.5rem;background:var(--mi-surface,#fff);border:1px solid var(--mi-border,#cbd5e1);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.12)}
+.ak-mt-jamak #mt-terapkan{margin-top:.4rem}
+.ak-mt-cek{display:flex;gap:.4rem;align-items:center;font-size:.92em}
+.ak-mt-aksi{display:flex;flex-wrap:wrap;gap:.4rem;grid-column:1/-1}
+.ak-mt-ket{grid-column:1/-1;margin:0}
+.ak-mt-kembali{margin-bottom:.75rem}
+@media (max-width:720px){.ak-mt{grid-template-columns:1fr}}
+@media print{.ak-side,.ak-sidebar,#ak-nav,.ak-subnav,.ak-top,.ak-mt-cari,.ak-mt-cakupan,.ak-mt-aksi,.ak-mt-kembali,#filter{display:none!important}.ak-mt{box-shadow:none;border:0}}
