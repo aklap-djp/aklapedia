@@ -319,3 +319,9 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 .ak-khusus-item{border:1px solid var(--mi-border,#e2e8f0);border-radius:10px;padding:.6rem .8rem}
 .ak-khusus-item summary{cursor:pointer}
 .ak-khusus-item[open]{display:grid;gap:.5rem}
+
+/* Batch III tahap H: pengumpulan LK final dan cek transaksi asal */
+.ak-kumpul{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:.75rem}
+.ak-kumpul p{margin:.25rem 0 0}
+.ts-telusur{margin-top:1rem}
+.aj-ke-ts{margin:.25rem 0 .5rem}

@@ -1,4 +1,5 @@
-/* Aklap Journal: tab Jurnal Manual (per akun) dan Penelusuran. Isinya dari jurnal-data.js; berkas ini hanya mengatur tampilan. */
+/* Aklap Journal: jurnal manual per akun. Petunjuk cek transaksi asal (Penelusuran) pindah ke Kamus Troubleshooting (Batch III-289),
+   tetapi tetap bisa dibuka dari sini. Isinya dari jurnal-data.js; berkas ini hanya mengatur tampilan. */
 (() => {
   const D = window.AK_JURNAL, akar = document.getElementById('aj');
   if (!D || !akar) return;
@@ -11,7 +12,7 @@
   const TOTAL = GRUP.reduce((n, g) => n + g.baris.length, 0);
 
   /* ---------- Pencarian. Angka dicocokkan dengan kode debit/kredit saja; kata pendek seperti "air" harus kata utuh. ---------- */
-  const st = { q: '', tab: null };
+  const st = { q: '' };
   const uji = (kode, teks, kata) => { const w = ' ' + norm(teks) + ' '; return kata.every((k) => (/^\d+$/.test(k) ? kode.some((c) => c.startsWith(k)) : k.length <= 3 ? w.includes(' ' + k + ' ') : w.includes(k))); };
   const kataKini = () => norm(st.q).split(' ').filter(Boolean);
   const cariManual = () => { const k = kataKini(); return GRUP.map((g) => ({ g, baris: g.baris.filter((b) => uji([b.debit, b.kredit], [b.transaksi, b.jenis, nama(b.debit), nama(b.kredit)].join(' '), k)) })).filter((x) => x.baris.length); };
@@ -64,37 +65,31 @@
   const kotak = el('div', 'mi-saring-baris reg-cari'), inp = el('input'); inp.type = 'search'; inp.id = 'aj-cari'; inp.autocomplete = 'off';
   inp.placeholder = 'Cari kode akun, nama akun, atau transaksi'; inp.setAttribute('aria-label', inp.placeholder);
   kotak.append(svg('cari'), inp); kepala.append(atas, el('p', '', D.catatan), kotak);
-  const panel = el('div', 'mi-card ak-panel'), tabs = el('div', 'ak-tabs reg-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Aklap Journal');
-  const TAB = [['manual', 'Jurnal Manual'], ['telusur', 'Penelusuran']];
-  const tb = TAB.map(([v, l], i) => {
-    const b = el('button', 'ak-tab'); b.type = 'button'; b.id = 'aj-tab-' + v; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'aj-panel'); b.append(l + ' ', el('span', 'reg-n'));
-    b.addEventListener('click', () => { st.tab = v; gambar(); });
-    b.addEventListener('keydown', (e) => { const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: 1 }[e.key]; if (n === undefined) return; e.preventDefault(); const t = tb[(n + 2) % 2]; t.click(); t.focus(); });
-    tabs.append(b); return b;
-  });
+  const panel = el('div', 'mi-card ak-panel');
   const baris = el('div', 'aj-info'), info = el('p', 'mi-note'), semua = el('button', 'mi-lihat'); info.setAttribute('role', 'status'); semua.type = 'button'; semua.id = 'aj-semua';
   semua.addEventListener('click', () => { const penuh = GRUP.every((g) => buka.has(g.akun)); buka.clear(); if (!penuh) GRUP.forEach((g) => buka.add(g.akun)); gambar(); });
   baris.append(info, semua);
-  const isi = el('div'); isi.id = 'aj-panel'; isi.setAttribute('role', 'tabpanel');
-  const daftar = el('div', 'aj-daftar'); isi.append(baris, daftar); panel.append(tabs, isi);
+  const isi = el('div'); isi.id = 'aj-panel';
+  const daftar = el('div', 'aj-daftar'), keTs = el('p', 'mi-note aj-ke-ts'); isi.append(baris, keTs, daftar); panel.append(isi);
+  const bukaTs = (q) => { if (window.AK.bukaTelusur) window.AK.bukaTelusur(q); };
   const gambar = () => {
     const m = cariManual(), t = cariTelusur(), nm = m.reduce((n, x) => n + x.baris.length, 0), cari = !!st.q.trim();
-    /* Tanpa pilihan pengguna, pencarian yang hanya ada di Penelusuran langsung membuka Penelusuran. */
-    const tab = st.tab || (!nm && t.length ? 'telusur' : 'manual');
-    tb.forEach((b, i) => { const on = TAB[i][0] === tab; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; b.querySelector('.reg-n').textContent = i ? t.length : nm; });
-    isi.setAttribute('aria-labelledby', 'aj-tab-' + tab);
-    const ringkas = tab !== 'manual' ? '' : cari ? `${m.length} akun · ${nm} jurnal cocok. ` : `${GRUP.length} akun · ${TOTAL} jurnal. `;
-    info.textContent = ringkas + (tab === 'manual' ? D.catatan_manual : D.catatan_penelusuran) + (cari && tab === 'telusur' && !nm ? ' Tidak ada jurnal manual untuk pencarian ini.' : '');
-    semua.hidden = cari || tab !== 'manual'; semua.textContent = GRUP.every((g) => buka.has(g.akun)) ? 'Tutup semua' : 'Buka semua';
-    if (tab === 'manual' ? nm : t.length) { daftar.replaceChildren(...(tab === 'manual' ? m.map(kelompok) : t.map(telusur))); return; }
-    const k = el('div', 'ak-kosong'), aksi = el('div', 'mi-alat'), n = tab === 'manual' ? t.length : nm;
-    k.append(el('h2', '', n ? `Tidak ada di ${tab === 'manual' ? 'Jurnal Manual' : 'Penelusuran'}` : 'Tidak ditemukan'), el('p', '', n ? `Ada ${n} hasil di ${tab === 'manual' ? 'Penelusuran' : 'Jurnal Manual'}.` : 'Coba kode atau nama akun lain, atau tanyakan ke narahubung di Aklap Care.'), aksi);
-    if (n) { const b = el('button', 'mi-btn2', `Buka ${tab === 'manual' ? 'Penelusuran' : 'Jurnal Manual'}`); b.type = 'button'; b.addEventListener('click', () => { st.tab = tab === 'manual' ? 'telusur' : 'manual'; gambar(); tb[tab === 'manual' ? 1 : 0].focus(); }); aksi.append(b); } else {
-      const b = el('button', 'mi-btn2', 'Hapus pencarian'), a = el('a', 'mi-btn2 aj-tombol', 'Buka Aklap Care'); b.type = 'button'; b.addEventListener('click', () => { inp.value = st.q = ''; st.tab = null; gambar(); inp.focus(); }); a.href = '#hal=hal-care'; a.setAttribute('data-ke', 'hal-care'); aksi.append(b, a);
+    info.textContent = (cari ? `${m.length} akun · ${nm} jurnal cocok. ` : `${GRUP.length} akun · ${TOTAL} jurnal. `) + D.catatan_manual;
+    semua.hidden = cari; semua.textContent = GRUP.every((g) => buka.has(g.akun)) ? 'Tutup semua' : 'Buka semua';
+    /* III-439: pemeriksaan biasa diarahkan ke cek transaksi asal, bukan perekaman jurnal. */
+    keTs.replaceChildren();
+    if (cari && t.length) { const b = el('button', 'mi-lihat', `Lihat ${t.length} petunjuk cek transaksi asal`); b.type = 'button'; b.addEventListener('click', () => bukaTs(st.q)); keTs.append('Belum perlu jurnal manual? ', b, ' di Kamus Troubleshooting.'); }
+    if (nm) { daftar.replaceChildren(...m.map(kelompok)); return; }
+    const k = el('div', 'ak-kosong'), aksi = el('div', 'mi-alat');
+    k.append(el('h2', '', t.length ? 'Tidak ada jurnal manual' : 'Tidak ditemukan'), el('p', '', t.length ? `Ada ${t.length} petunjuk cek transaksi asal untuk pencarian ini.` : 'Coba kode atau nama akun lain, atau tanyakan ke narahubung di Aklap Care.'), aksi);
+    if (t.length) { const b = el('button', 'mi-btn2', 'Buka cek transaksi asal'); b.type = 'button'; b.addEventListener('click', () => bukaTs(st.q)); aksi.append(b); }
+    else {
+      const b = el('button', 'mi-btn2', 'Hapus pencarian'), a = el('a', 'mi-btn2 aj-tombol', 'Buka Aklap Care'); b.type = 'button'; b.addEventListener('click', () => { inp.value = st.q = ''; gambar(); inp.focus(); });
+      a.href = '#hal=hal-care'; a.setAttribute('data-ke', 'hal-care'); aksi.append(b, a);
     }
     daftar.replaceChildren(k);
   };
-  inp.addEventListener('input', () => { st.q = inp.value; if (!st.q.trim()) st.tab = null; gambar(); });
+  inp.addEventListener('input', () => { st.q = inp.value; gambar(); });
 
   const lain = el('div', 'mi-card aj-lain');
   const kamus = el('dl', 'aj-kamus'); kamus.append(...Object.entries(D.kamus_akun).map(([a, b]) => { const d = el('div'); d.append(el('dt', '', a), el('dd', '', b)); return d; }));
@@ -104,6 +99,10 @@
 
   /* Dipakai Kamus Troubleshooting: periksa dulu ada hasilnya, baru tombolnya ditampilkan. */
   const dengan = (q, fn) => { const dulu = st.q; st.q = q; const r = fn(); st.q = dulu; return r; };
-  window.AK.jurnalAda = (q) => dengan(q, () => cariManual().length + cariTelusur().length > 0);
-  window.AK.bukaJurnal = (q) => { inp.value = st.q = q; st.tab = null; gambar(); window.dash.setParams({ ts: null }); window.miKe('hal-journal'); };
+  window.AK.jurnalAda = (q) => dengan(q, () => cariManual().length > 0);
+  /* Dipakai Kamus Troubleshooting untuk bagian Cek transaksi asal. */
+  window.AK.telusurCari = (q) => dengan(q, cariTelusur);
+  window.AK.kartuTelusur = telusur;
+  window.AK.catatanTelusur = D.catatan_penelusuran;
+  window.AK.bukaJurnal = (q) => { inp.value = st.q = q; gambar(); window.dash.setParams({ ts: null }); window.miKe('hal-journal'); };
 })();

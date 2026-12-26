@@ -29,7 +29,17 @@
   const panel = el('div', 'mi-card ak-panel'), alat = el('div', 'ts-alat'), sel = el('select', 'ak-select'), info = el('p', 'mi-note'); sel.id = 'ts-kategori'; sel.setAttribute('aria-label', 'Kategori'); info.setAttribute('role', 'status');
   alat.append(sel, info);
   const dua = el('div', 'ts-dua'), nav = el('nav', 'ts-daftar'), ul = el('ul'), rinci = el('article', 'ts-rinci'); nav.setAttribute('aria-label', 'Daftar permasalahan'); nav.append(ul);
-  dua.append(nav, rinci); panel.append(alat, dua); w.append(kepala, panel); akar.replaceChildren(w);
+  dua.append(nav, rinci); panel.append(alat, dua);
+  /* III-289: petunjuk cek transaksi asal dari Aklap Journal (dulu tab Penelusuran). Disaring kata yang sama dengan pencarian di atas. */
+  const tl = el('details', 'mi-card aj-lipat ts-telusur'), tlS = el('summary', '', 'Cek transaksi asal'), tlIsi = el('div', 'aj-daftar'), tlInfo = el('p', 'mi-note'); tl.id = 'ts-telusur';
+  tlS.append(svg('kanan')); tl.append(tlS, tlInfo, tlIsi);
+  const gambarTelusur = () => {
+    if (!window.AK.telusurCari) { tl.hidden = true; return; }
+    const x = window.AK.telusurCari(st.q); tl.hidden = false;
+    tlInfo.textContent = `${x.length} petunjuk. ${window.AK.catatanTelusur || ''}`;
+    tlIsi.replaceChildren(...x.map(window.AK.kartuTelusur));
+  };
+  w.append(kepala, panel, tl); akar.replaceChildren(w);
 
   const tautan = (e) => { const a = el('a', '', ''); a.href = '#hal=hal-buku&ts=' + e.id; a.setAttribute('data-ts', e.id); return a; };
   const daftar = (isi, tag) => { const n = el(tag); n.append(...isi.map((x) => el('li', '', x.charAt(0).toUpperCase() + x.slice(1)))); return n; };
@@ -86,7 +96,7 @@
     } else gambarRinci(e);
     tampilId = pilih || null;
   };
-  inp.addEventListener('input', () => { st.q = inp.value; gambar(); dua.classList.remove('ts-terpilih'); alat.classList.remove('ts-terpilih'); });
+  inp.addEventListener('input', () => { st.q = inp.value; gambar(); gambarTelusur(); dua.classList.remove('ts-terpilih'); alat.classList.remove('ts-terpilih'); });
   sel.addEventListener('change', () => { st.kategori = sel.value; gambar(); });
   ul.addEventListener('keydown', (ev) => { const s = { ArrowDown: 1, ArrowUp: -1 }[ev.key]; if (!s) return; const a = [...ul.querySelectorAll('a')], i = a.indexOf(document.activeElement); if (i < 0) return; ev.preventDefault(); (a[i + s] || a[i]).focus(); });
 
@@ -107,5 +117,10 @@
     buka(ids[0], { ids, kode, nama: s.nama_satker, jenis, baris, akun: akunDari(baris), asal: window.dash.params().hal || 'hal-jenis' });
   };
   window.AK.kamusUntukRegulasi = (id) => E.filter((e) => e.dasar.includes(id)).map((e) => { const a = tautan(e); a.textContent = e.judul; return a; });
-  gambar();
+  /* Dipanggil Aklap Journal: buka Troubleshooting dengan pencarian yang sama dan bagian Cek transaksi asal terbuka. */
+  window.AK.bukaTelusur = (q) => {
+    st.q = inp.value = q || ''; st.kategori = ''; window.dash.setParams({ ts: null, reg: null }); window.miKe('hal-buku'); gambar(); gambarTelusur();
+    tl.open = true; tl.scrollIntoView({ block: 'start' }); tlS.focus({ preventScroll: true });
+  };
+  gambar(); gambarTelusur();
 })();
