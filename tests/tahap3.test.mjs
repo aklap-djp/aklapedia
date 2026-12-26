@@ -75,7 +75,7 @@ test('V11 tabel keputusan belum ada (migration belum dijalankan): angka tetap, C
   const lo = await T.akun('verif.lama@kemenkeu.go.id', [['super_admin', 'nasional']]);
   const asli = lo.palsu.klien.from.bind(lo.palsu.klien);
   lo.palsu.klien.from = (t) => (t === 'tindak_lanjut_keputusan'
-    ? { select: () => ({ eq: async () => ({ data: null, error: { message: 'relation "public.tindak_lanjut_keputusan" does not exist' } }) }) } : asli(t));
+    ? { select: () => { const r = { data: null, error: { message: 'relation "public.tindak_lanjut_keputusan" does not exist' } }; return { eq: async () => r, then: (ok, no) => Promise.resolve(r).then(ok, no) }; } } : asli(t));
   const { w, d, galat } = await T.buka('#hal=hal-home', lo.palsu); await T.jeda(200);
   assert.equal(w.AK.terkirim.status, 'ok'); assert.equal(w.AK.terkirim.verifikasi, false);
   const st = d.querySelectorAll('.z-stat');

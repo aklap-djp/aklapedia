@@ -20,3 +20,5 @@ window.AK_MENU = [
   { id: 'feedback', label: 'Aklap Feedback', ikon: 'chat', ket: 'Usulkan perbaikan', anak: [{ hal: 'hal-feedback', label: 'Aklap Feedback' }] },
   { id: 'update', label: 'Aklap Update', ikon: 'megafon', ket: 'Pengumuman dan informasi terkini', anak: [{ hal: 'hal-update', label: 'Aklap Update' }] }
 ];
+/* Batch III tahap B: Kelola Data hanya tampil bagi Super Admin. Hak sebenarnya ditegakkan RLS dan fungsi basis data. */
+if (((window.AK_AKSES || {}).peran || []).includes('super_admin')) window.AK_MENU[1].anak.push({ hal: 'hal-kelola', label: 'Kelola Data' });
