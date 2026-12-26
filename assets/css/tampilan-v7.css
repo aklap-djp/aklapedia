@@ -325,3 +325,7 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 .ak-kumpul p{margin:.25rem 0 0}
 .ts-telusur{margin-top:1rem}
 .aj-ke-ts{margin:.25rem 0 .5rem}
+
+/* Batch III tahap I: jenis tanpa issue dan pratinjau tema */
+.ak-ms-nol{display:flex;gap:.4rem;align-items:center;margin:.5rem 0;font-size:.9rem}
+.ak-skema-pratinjau{margin:.5rem 0 0;font-weight:600}
