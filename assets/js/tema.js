@@ -47,17 +47,19 @@
   const pilihan = (id, nama, warna) => {
     const l = el('label', 'ak-skema-opsi'), r = el('input'); r.type = 'radio'; r.name = 'ak-skema'; r.value = id; r.id = 'ak-skema-' + id;
     const c = el('span', 'ak-skema-warna'); c.setAttribute('aria-hidden', 'true'); warna.forEach((w) => { const i = el('i'); i.style.background = w; c.append(i); });
-    l.append(r, c, el('span', '', nama)); r.addEventListener('change', () => pilih({ id })); return l;
+    l.append(r, c, el('span', '', nama)); r.addEventListener('change', () => lihat({ id })); return l;
   };
   daftar.append(...TEMA.map((t) => pilihan(t[0], t[1], t.slice(2, 6))), pilihan('mix', 'Mix & Match', ['#134052', '#087170', '#933259', '#FFE3AE']));
   const mix = el('fieldset', 'ak-skema-mix'), lg = el('legend', '', 'Mix & Match'); mix.append(lg);
-  const warna = (k, label) => { const l = el('label'), i = el('input'); i.type = 'color'; i.id = 'ak-mix-' + k; i.addEventListener('input', () => pilih({ ...mixNilai(), id: 'mix' })); l.append(el('span', '', label), i); mix.append(l); return i; };
+  const warna = (k, label) => { const l = el('label'), i = el('input'); i.type = 'color'; i.id = 'ak-mix-' + k; i.addEventListener('input', () => lihat({ ...mixNilai(), id: 'mix' })); l.append(el('span', '', label), i); mix.append(l); return i; };
   const wSide = warna('side', 'Sidebar'), wMon = warna('mon', 'Monitor'), wStd = warna('std', 'Studio'), wAks = warna('aksen', 'Aksen');
-  const lm = el('label'), sm = el('select', 'ak-select'); sm.id = 'ak-mix-motif'; sm.append(new Option('Titik halus', 'titik'), new Option('Tanpa motif', 'tanpa')); sm.addEventListener('change', () => pilih({ ...mixNilai(), id: 'mix' })); lm.append(el('span', '', 'Motif'), sm); mix.append(lm);
+  const lm = el('label'), sm = el('select', 'ak-select'); sm.id = 'ak-mix-motif'; sm.append(new Option('Titik halus', 'titik'), new Option('Tanpa motif', 'tanpa')); sm.addEventListener('change', () => lihat({ ...mixNilai(), id: 'mix' })); lm.append(el('span', '', 'Motif'), sm); mix.append(lm);
   const mixNilai = () => ({ side: wSide.value, mon: wMon.value, std: wStd.value, aksen: wAks.value, motif: sm.value });
-  const aksi = el('div', 'mi-alat'), reset = el('button', 'mi-btn2', 'Kembali ke tema awal'), tutup = el('button', 'mi-btn-utama', 'Tutup');
-  reset.type = 'button'; tutup.type = 'button'; reset.id = 'ak-skema-reset'; aksi.append(reset, tutup);
-  f.append(h, daftar, mix, aksi, kabar); dlg.append(f); document.body.append(dlg);
+  /* III-79: pilihan hanya pratinjau; tema ditetapkan dengan Terapkan, dan Batal mengembalikan tema tersimpan. */
+  const aksi = el('div', 'mi-alat'), reset = el('button', 'mi-btn2', 'Kembali ke tema awal'), batal = el('button', 'mi-btn2', 'Batal'), tutup = el('button', 'mi-btn-utama', 'Terapkan');
+  reset.type = 'button'; batal.type = 'button'; tutup.type = 'button'; reset.id = 'ak-skema-reset'; batal.id = 'ak-skema-batal'; tutup.id = 'ak-skema-terapkan'; aksi.append(reset, batal, tutup);
+  const pratinjau = el('p', 'mi-note ak-skema-pratinjau'); pratinjau.hidden = true; pratinjau.textContent = 'Pratinjau. Tekan Terapkan untuk menyimpan tema ini.';
+  f.append(h, daftar, mix, pratinjau, aksi, kabar); dlg.append(f); document.body.append(dlg);
 
   const segarkan = () => {
     daftar.querySelectorAll('input').forEach((r) => { r.checked = r.value === kini.id; });
@@ -65,15 +67,20 @@
     const n = nilai(kini.id === 'mix' ? kini : { ...kini }); if (kini.id === 'mix') { wSide.value = n.side; wMon.value = n.mon; wStd.value = n.std; wAks.value = n.aksen; sm.value = n.motif; }
     btn.title = 'Tema: ' + (kini.id === 'mix' ? 'Mix & Match' : (TEMA.find((t) => t[0] === kini.id) || TEMA[0])[1]);
   };
-  const pilih = (v) => {
+  let tersimpan = AWAL;
+  const tetapkan = (v) => { tersimpan = v; pratinjau.hidden = true; kabar.textContent = simpan(v) ? '' : 'Tema berlaku selama sesi ini; peramban tidak mengizinkan penyimpanan.'; };
+  const lihat = (v) => {
     if (v.id === 'mix' && !v.side) { const n = nilai({ id: 'mix' }); v = { id: 'mix', ...n }; }
-    terapkan(v); segarkan();
-    kabar.textContent = simpan(v) ? '' : 'Tema berlaku selama sesi ini; peramban tidak mengizinkan penyimpanan.';
+    terapkan(v); segarkan(); pratinjau.hidden = JSON.stringify(v) === JSON.stringify(tersimpan); return v;
   };
-  reset.addEventListener('click', () => { pilih(AWAL); daftar.querySelector('input').focus(); });
-  tutup.addEventListener('click', () => { dlg.close ? dlg.close() : dlg.removeAttribute('open'); btn.focus(); });
+  const pilih = (v) => { tetapkan(lihat(v)); };
+  const tutupDlg = () => { dlg.close ? dlg.close() : dlg.removeAttribute('open'); btn.focus(); };
+  reset.addEventListener('click', () => { lihat(AWAL); daftar.querySelector('input').focus(); });
+  tutup.addEventListener('click', () => { tetapkan(kini); tutupDlg(); });
+  batal.addEventListener('click', () => { lihat(tersimpan); tutupDlg(); });
+  dlg.addEventListener('cancel', () => { lihat(tersimpan); });
   btn.addEventListener('click', () => { segarkan(); dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); (daftar.querySelector('input:checked') || daftar.querySelector('input')).focus(); });
 
-  terapkan(baca() || AWAL); segarkan();
+  tersimpan = baca() || AWAL; terapkan(tersimpan); segarkan();
   window.AK.tema = { daftar: TEMA.map((t) => t[0]).concat('mix'), kini: () => ({ ...kini }), pilih };
 })();

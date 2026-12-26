@@ -113,6 +113,7 @@ test('U01 Tema per pengguna: tujuh tema + Mix & Match, tersimpan per akun, kemba
   assert.equal(app.dataset.skema, undefined, 'bawaan Cobalt & Violet');
   const r = d.getElementById('ak-skema-garnet'); r.checked = true; r.dispatchEvent(new w.Event('change'));
   assert.equal(app.dataset.skema, 'garnet'); assert.equal(app.style.getPropertyValue('--z-mon'), '#90151B');
+  d.getElementById('ak-skema-terapkan').click(); // III-79: pilihan disimpan setelah Terapkan
   assert.equal(JSON.parse(w.localStorage.getItem('ak-skema:' + w.AK_PENGGUNA.id)).id, 'garnet');
   const m = d.getElementById('ak-skema-mix'); m.checked = true; m.dispatchEvent(new w.Event('change'));
   assert.equal(d.querySelector('.ak-skema-mix').hidden, false);
