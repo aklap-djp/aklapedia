@@ -44,8 +44,13 @@
 
   /* ---------- Pemetaan ke Kamus Troubleshooting: jenis telaah (dan kode akun untuk Telaah Akun) ke ID entri ---------- */
   const akunDari = (r) => (/\bakun\s+(\d{6})\b/i.exec(`${(r || {}).dokumen || ''} ${(r || {}).uraian || ''}`) || [])[1] || '';
+  /* III-444: pemetaan yang diatur Super Admin (peta.js) didahulukan bila entri Troubleshooting-nya ada. */
+  const dariPeta = (tujuan, jenis, akun) => (window.AK_PETA || []).filter((x) => x.tujuan === tujuan && (!x.jenis || x.jenis === jenis) && (!x.akun || x.akun === akun) && (x.jenis || x.akun))
+    .sort((a, b) => (b.akun ? 2 : 0) + (b.jenis ? 1 : 0) - (a.akun ? 2 : 0) - (a.jenis ? 1 : 0));
   const panduanUntuk = (jenis, r) => {
     const D = window.AK_KAMUS, ids = D.entri.filter((e) => e.jenis.includes(jenis)).map((e) => e.id).sort();
+    const pt = dariPeta('ts', jenis, akunDari(r)).map((x) => x.nilai).filter((id) => D.entri.some((e) => e.id === id));
+    if (pt.length) return [...new Set(pt)];
     if (jenis === 'Telaah Akun' && r && D.akun_telaah[akunDari(r)]) return [D.akun_telaah[akunDari(r)]];
     if (jenis === 'TDK' && r) {
       const n = (k) => Number((new RegExp(`TDK ${k} (\\d+)`).exec(r.uraian || '') || [])[1] || 0), a = n('rupiah') > 0, b = n('COA/detil') > 0;
@@ -148,5 +153,5 @@
     'UYBDT': 'Uraian sumber menyebut "Uang yang belum disetor", sedangkan UYBDT pada Kamus Troubleshooting berarti Utang yang Belum Diterima Tagihannya. Uraian ditampilkan apa adanya sampai kolom sumber, akun, periode dan transformasinya diverifikasi penelaah.'
   };
 
-  Object.assign(window.AK, { mutu: { status, periode, BEDA, RAGU_URAIAN, periodeResmi, BELUM_PERIODE }, panduanUntuk, akunDari, rekon, rekonTampil, kelengkapan });
+  Object.assign(window.AK, { mutu: { status, periode, BEDA, RAGU_URAIAN, periodeResmi, BELUM_PERIODE }, panduanUntuk, akunDari, dariPeta, rekon, rekonTampil, kelengkapan });
 })();
