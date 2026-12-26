@@ -21,7 +21,9 @@ test('H01 Beranda satker: identitas, tiga angka dengan sasaran berbeda, nol/tanp
   assert.equal(kirim.error, null);
   const { w, d, galat } = await T.buka('#hal=hal-home', palsu);
   await T.jeda(200);
-  assert.equal(d.getElementById('z-unit').textContent, `${sk.nama_satker} · ${sk.kode_satker}`);
+  // III-88–90: judul memakai nama satker, baris bawah kode dan wilayah.
+  assert.equal(d.getElementById('z-judul').textContent, sk.nama_satker);
+  assert.equal(d.getElementById('z-unit').textContent, `Satker ${sk.kode_satker} · ${sk.wilayah}`);
   assert.match(d.getElementById('z-posisi').textContent, /^Data Monitor per /);
   const st = [...d.querySelectorAll('.z-stat')];
   assert.deepEqual(st.map((b) => b.querySelector('.z-stat-l').textContent), ['Perlu Tindak Lanjut', 'Menunggu Verifikasi', 'Pengungkapan CaLK']);
