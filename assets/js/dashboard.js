@@ -382,10 +382,10 @@
   };
   const muatTL = async () => {
     try {
-      const p = window.MI_META.posisi;
+      /* III-316: ID temuan stabil antar-impor, jadi riwayat tindak lanjut tidak lagi dipotong per posisi data. */
       const [a, k] = await Promise.all([
-        SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at').eq('posisi_data', p),
-        SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at').eq('posisi_data', p)
+        SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at'),
+        SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at')
       ]);
       if (a.error) { TL.status = 'gagal'; dash.refresh(); return; }
       TL.verifikasi = !k.error;
