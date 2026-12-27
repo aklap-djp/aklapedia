@@ -59,7 +59,7 @@
   const aksi = el('div', 'mi-alat'), reset = el('button', 'mi-btn2', 'Kembali ke tema awal'), batal = el('button', 'mi-btn2', 'Batal'), tutup = el('button', 'mi-btn-utama', 'Terapkan');
   reset.type = 'button'; batal.type = 'button'; tutup.type = 'button'; reset.id = 'ak-skema-reset'; batal.id = 'ak-skema-batal'; tutup.id = 'ak-skema-terapkan'; aksi.append(reset, batal, tutup);
   const pratinjau = el('p', 'mi-note ak-skema-pratinjau'); pratinjau.hidden = true; pratinjau.textContent = 'Pratinjau. Tekan Terapkan untuk menyimpan tema ini.';
-  f.append(h, daftar, mix, pratinjau, aksi, kabar); dlg.append(f); document.body.append(dlg);
+  f.append(h, daftar, mix, pratinjau, aksi, kabar); dlg.append(f); (document.getElementById('mi-akar') || document.body).append(dlg);
 
   const segarkan = () => {
     daftar.querySelectorAll('input').forEach((r) => { r.checked = r.value === kini.id; });

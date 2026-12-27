@@ -446,7 +446,7 @@
       dlg = document.createElement('dialog'); dlg.id = 'ak-riwayat-dlg'; dlg.className = 'mi-dialog'; dlg.setAttribute('aria-labelledby', 'ak-riwayat-h');
       dlg.innerHTML = '<h2 id="ak-riwayat-h">Riwayat kiriman dan keputusan</h2><p class="mi-dialog-ket" id="ak-riwayat-ket"></p><ol class="ak-riwayat" id="ak-riwayat-daftar"></ol>'
         + '<p class="mi-note">Riwayat hanya bertambah dan tidak bisa diubah. Nama penelaah tidak ditampilkan.</p><div class="mi-dialog-aksi"><button type="button" class="mi-btn2" id="ak-riwayat-tutup">Tutup</button></div>';
-      document.body.append(dlg);
+      (document.getElementById('mi-akar') || document.body).append(dlg);
       dlg.querySelector('#ak-riwayat-tutup').addEventListener('click', () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
     }
     document.getElementById('ak-riwayat-ket').textContent = `${r.kode_satker} · ${r.dokumen || ''} · posisi data ${(window.MI_META || {}).posisi || ''}`;
@@ -579,7 +579,7 @@
         + '<label>Catatan penelaah <span class="mi-note">(wajib bila dikembalikan, minimal 10 karakter)</span><textarea name="catatan" maxlength="2000"></textarea></label>'
         + '<label class="ak-verif-calk"><input type="checkbox" name="perlu_calk"> Perlu diungkapkan di CaLK</label>'
         + '<p class="mi-dialog-pesan" id="ak-verif-pesan" role="status"></p><div class="mi-dialog-aksi"><button type="button" class="mi-btn2" id="ak-verif-batal">Batal</button><button type="submit" class="mi-btn-utama" id="ak-verif-kirim">Simpan keputusan</button></div></form>';
-      document.body.append(dlg);
+      (document.getElementById('mi-akar') || document.body).append(dlg);
       const tutup = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
       dlg.querySelector('#ak-verif-batal').addEventListener('click', tutup);
       dlg.querySelector('form').addEventListener('submit', async (ev) => {

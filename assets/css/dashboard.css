@@ -157,3 +157,12 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
 .care-tujuan { display: flex; flex-direction: column; gap: 2px; margin: 12px 0 10px; padding: 10px 12px; border-radius: var(--ak-r-sm); background: var(--ak-surface-alt); font-size: 13.5px; }
 .care-tujuan-label { color: var(--ak-muted); font-size: 12.5px; }
 .ak-isi-demo { margin: 0 0 10px; }
+
+/* Pop-up dipasang di dalam .mi-app supaya mewarisi variabel tema terang dan gelap. */
+.mi-dialog { font-family: var(--mi-font); font-size: 14px; line-height: 1.5; }
+.mi-dialog fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.mi-dialog legend { padding: 0; margin-bottom: 6px; font-size: 12.5px; font-weight: 650; color: var(--mi-muted); }
+.mi-dialog .ak-verif-pilih { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.mi-dialog .ak-verif-pilih label, .mi-dialog label.ak-verif-calk { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; color: var(--mi-text); cursor: pointer; }
+.mi-dialog input[type=radio], .mi-dialog input[type=checkbox] { width: 18px; height: 18px; padding: 0; margin: 0; flex: none; accent-color: var(--mi-gold); }
+.mi-dialog .mi-note { font-weight: 400; }
