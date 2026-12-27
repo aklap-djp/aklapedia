@@ -185,7 +185,7 @@
       }), 'Tidak ada satker dengan indikasi aktif.', 5);
     };
     target.addEventListener('change', muatUy);
-    const dlg = el('dialog', 'mi-dialog'); dlg.id = 'kh-uy-dlg'; document.body.append(dlg);
+    const dlg = el('dialog', 'mi-dialog'); dlg.id = 'kh-uy-dlg'; (document.getElementById('mi-akar') || document.body).append(dlg);
     const catat = (kode, list) => {
       const sInd = pilih(list.map((i) => [String(i.id), `${BLN[i.bulan - 1]} ${i.tahun} · ${fmt(i.nominal)}${i.referensi ? ' · ' + i.referensi : ''}`]));
       const sHasil = pilih(HASIL), sSt = pilih(STATUS.filter(([v]) => superAdmin || ['diperiksa', 'ditunda'].includes(v)));
