@@ -39,8 +39,8 @@ Aturan paket: tanpa push ke main, tanpa deploy, tanpa migrasi produksi, data sin
 - Tertahan: K05 (contoh PDF buku besar 218111), A07.2–A07.3 (tanpa pembacaan folder SharePoint),
   E01–E05 (templat LK Eselon I belum dikirim; keputusan 9), L04.3 (penggabungan PDF lampiran belum ada pembacanya).
 
-## Berikutnya (ID kerja berikutnya: L05.1, tahap 5)
-- Sisa tahap 5: L01 (CaLK satu halaman bertingkat), L04.2, L05.
+## Berikutnya (ID kerja berikutnya: L01.1, tahap 5)
+- Sisa tahap 5: L01 (CaLK satu halaman bertingkat), L04.2, L05.2. Regresi T/U dipetakan ke uji (uji.csv); sisa butuh browser.
 - Sisa tahap 4: M03, M04, A05–A06.
 - Sisa tahap 1: UI06 favicon/logo login, UI08 versi aset (cache), A03 Beranda draf aktif, M03.1/M03.3.
 - Tahap 6 regresi sesudah semuanya; bukti visual Chrome menunggu izin push pratinjau t4 (28 Des: belum).
