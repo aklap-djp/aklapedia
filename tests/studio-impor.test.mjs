@@ -182,3 +182,37 @@ test('N473.1 / N476.1 delapan lampiran wajib: berkas sumber dipakai ulang, BMN k
   assert.equal(L.wajib(), 7); assert.ok(w.akProgres().terpenuhi < p0.terpenuhi, 'progres turun saat lampiran wajib dihapus');
   assert.ok(L.kurang().some((x) => /Barang Milik Negara \(wajib\)/.test(x)), 'final tertahan');
 });
+
+test('L06.1 / L06.2 Word: logo kop memakai berkas logo sendiri, sampul memakai berkas sampul; ganti sampul tidak mengubah logo', async () => {
+  const s = await buka(), { w, d, jeda, tombol } = s;
+  let json = '';
+  w.URL.createObjectURL = (b) => { if (b.type === 'application/json') { const r = new w.FileReader(); r.onload = () => { json = r.result; }; r.readAsText(b); } return 'blob:uji'; }; w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = function () {};
+  if (!w.Blob.prototype.text) w.Blob.prototype.text = function () { return new Promise((r) => { const fr = new w.FileReader(); fr.onload = () => r(fr.result); fr.readAsText(this); }); };
+  const JPG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
+  const pakaiSampul = async (b64) => {
+    d.getElementById('bSave').click(); await jeda(100);
+    const draf = JSON.parse(json); draf.cov = { src: 'data:image/jpeg;base64,' + b64, w: 100, h: 141 };
+    const fo = d.getElementById('fOpen');
+    Object.defineProperty(fo, 'files', { value: [new w.File([JSON.stringify(draf)], 'draf.json', { type: 'application/json' })], configurable: true });
+    fo.dispatchEvent(new w.Event('change'));
+    let ya; for (let i = 0; i < 40 && !(ya = tombol(/^\s*Buka draf/)); i++) await jeda(40);
+    ya.click(); await jeda(150);
+    w.setImmediate = setImmediate; const u8 = await w.akDocx('uint8array');
+    const z = await w.JSZip.loadAsync(u8);
+    const rels = await z.file('word/_rels/document.xml.rels').async('string');
+    const logoT = /Id="img1"[^>]*Target="([^"]+)"/.exec(rels) || /Target="([^"]+)"[^>]*Id="img1"/.exec(rels);
+    return { z, rels, logo: logoT && logoT[1] };
+  };
+  const a = await pakaiSampul(JPG);
+  assert.match(a.rels, /Id="cover"[^>]*Target="media\/cover\.jpg"/);
+  assert.equal(a.logo, 'media/img1.png', 'logo kop punya relasi sendiri');
+  const logoA = await a.z.file('word/' + a.logo).async('base64'), coverA = await a.z.file('word/media/cover.jpg').async('base64');
+  assert.notEqual(logoA, coverA, 'kop tidak memakai gambar sampul');
+  const kop = d.querySelector('.kop3 img').getAttribute('src').split(',')[1];
+  assert.equal(logoA, kop, 'isi logo sama dengan logo kop');
+  const b = await pakaiSampul(JPG.replace('VN//2Q==', 'VP//2Q=='));
+  assert.equal(await b.z.file('word/' + b.logo).async('base64'), logoA, 'ganti sampul tidak mengubah logo');
+  const doc = await b.z.file('word/document.xml').async('string');
+  assert.ok(doc.includes('r:embed="img1"') && doc.includes('r:embed="cover"'));
+});

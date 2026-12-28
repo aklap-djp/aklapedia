@@ -1482,15 +1482,16 @@ $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(exportHtml(
 function printReport(){const v=$('viewer');if(v.hidden){v.onload=()=>{v.onload=null;v.contentWindow.print()};panel('preview')}else v.contentWindow.print()}
 $('printBtn').onclick=printReport;
 $('bDoc').onclick=async()=>{const b=$('bDoc');b.disabled=true;try{download('docx',await docx())}catch(e){console.error(e);b.querySelector('small').textContent='Gagal membuat Word. Coba unduh HTML.'}finally{b.disabled=false}};
-async function docx(){
+async function docx(tipe){
  const dom=new DOMParser().parseFromString(exportHtml(false),'text/html'),z=new JSZip(),ns='http://schemas.openxmlformats.org/',r=ns+'officeDocument/2006/relationships',w=ns+'wordprocessingml/2006/main',rel=ns+'package/2006/relationships',dt='application/vnd.openxmlformats-officedocument.wordprocessingml.';
  const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
  const file=(name,data)=>z.file(name,xml+data);
- file('[Content_Types].xml','<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="'+dt+'document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="'+dt+'footer+xml"/></Types>');
+ file('[Content_Types].xml','<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="'+dt+'document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="'+dt+'footer+xml"/></Types>');
  const relation=(id,k,t)=>'<Relationship Id="'+id+'" Type="'+r+'/'+k+'" Target="'+t+'"/>';
  const rels=body=>'<Relationships xmlns="'+rel+'">'+body+'</Relationships>';
  file('_rels/.rels',rels(relation('rId1','officeDocument','word/document.xml')));
- file('word/_rels/document.xml.rels',rels(relation('ft','footer','footer1.xml')+(S.cov?relation('cover','image','media/cover.jpg'):'')));
+ /* L06: setiap gambar punya relasi dan berkas media sendiri sesuai perannya (sampul, logo kop, gambar lain). */
+ const media=[];let nImg=0;
  file('word/footer1.xml','<w:ftr xmlns:w="'+w+'"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:color w:val="636977"/><w:sz w:val="17"/></w:rPr><w:t xml:space="preserve">'+(S.sample?'CONTOH FIKTIF':'DRAF')+'   •   LK UAKPA   |   </w:t></w:r><w:fldSimple w:instr="PAGE"/></w:p></w:ftr>');
  const clean=s=>esc(String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,''));
  const textOf=e=>{const n=e.cloneNode(true);n.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));n.querySelectorAll('.sp').forEach(b=>b.replaceWith('\n\n'+b.textContent+'\n\n'));return n.textContent.trim()};
@@ -1515,6 +1516,13 @@ async function docx(){
  const walk=e=>{
  const tag=e.tagName;if(e.matches('.pb'))pb=true;
  if(tag==='TABLE')return table(e);
+ if(tag==='IMG'&&!e.closest('.covimg')){
+ const m=/^data:image\/(png|jpe?g);base64,(.+)$/.exec(e.getAttribute('src')||'');if(!m)return;
+ const ext=m[1]==='png'?'png':'jpg',id='img'+(++nImg),kop=!!e.closest('.kop3'),cx=kop?720000:3200000,cy=kop?720000:Math.round(3200000*(+e.getAttribute('height')||1)/(+e.getAttribute('width')||1));
+ z.file('word/media/'+id+'.'+ext,m[2],{base64:true});media.push(relation(id,'image','media/'+id+'.'+ext));
+ const brk=pb?'<w:pageBreakBefore/>':'';pb=false;
+ out+='<w:p><w:pPr>'+brk+'<w:jc w:val="center"/><w:spacing w:after="60"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+(10+nImg)+'" name="'+(kop?'Logo kop':'Gambar '+nImg)+'"/><a:graphic><a:graphicData uri="'+ns+'drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+(10+nImg)+'" name="'+id+'.'+ext+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+id+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';return}
+ if(tag==='IMG'&&!S.cov)return;
  if(tag==='IMG'&&S.cov){
  const {src,w,h}=S.cov,f=Math.min(5750000/w,8100000/h),dims='cx="'+Math.round(f*w)+'" cy="'+Math.round(f*h)+'"';
  z.file('word/media/cover.jpg',src.split(',')[1],{base64:true});
@@ -1529,9 +1537,12 @@ async function docx(){
  if(!e.children.length&&textOf(e))out+=para(textOf(e));else [...e.children].forEach(walk)
  };
  walk(dom.body);
+ file('word/_rels/document.xml.rels',rels(relation('ft','footer','footer1.xml')+(S.cov?relation('cover','image','media/cover.jpg'):'')+media.join('')));
+ window.akDocxMedia=media.slice();
  file('word/document.xml','<w:document xmlns:w="'+w+'" xmlns:r="'+r+'" xmlns:wp="'+ns+'drawingml/2006/wordprocessingDrawing" xmlns:a="'+ns+'drawingml/2006/main" xmlns:pic="'+ns+'drawingml/2006/picture"><w:body>'+out+'<w:sectPr><w:footerReference w:type="default" r:id="ft"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1300" w:right="1200" w:bottom="1200" w:left="1410" w:header="560" w:footer="560" w:gutter="0"/></w:sectPr></w:body></w:document>');
- return z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})
+ return z.generateAsync({type:tipe||'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})
 }
+try{window.akDocx=docx}catch(e){}
 const BL3={JAN:1,FEB:2,PEB:2,MAR:3,APR:4,MEI:5,MAY:5,JUN:6,JUL:7,AGU:8,AGT:8,AUG:8,SEP:9,OKT:10,OCT:10,NOP:11,NOV:11,DES:12,DEC:12};
 let XP=null;
 function loadX(){return Promise.resolve(window.XLSX)}
