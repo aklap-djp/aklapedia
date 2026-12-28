@@ -458,6 +458,9 @@
             <option value="belum_dikoreksi">Belum dikoreksi</option>
           </select>
         </label>
+        <label id="mi-isi-bukti-l">Bukti dukung <span class="mi-note" id="mi-isi-bukti-syarat">(opsional)</span>
+          <input type="file" name="bukti" id="mi-isi-bukti">
+        </label>
         <label>Penjelasan satker
           <textarea name="penjelasan" required maxlength="3000" placeholder="Contoh: Pendapatan berasal dari penjualan kendaraan dinas lelang KPKNL, risalah lelang nomor ..."></textarea>
         </label>
@@ -466,6 +469,7 @@
         <p class="mi-dialog-pesan" id="mi-isi-pesan" role="status"></p>
         <div class="mi-dialog-aksi">
           <button type="button" id="mi-isi-batal">Tutup</button>
+          <button type="button" id="mi-isi-draf">Simpan draf</button>
           <button type="submit" id="mi-isi-kirim">Kirim penjelasan</button>
         </div>
       </form>

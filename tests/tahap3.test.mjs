@@ -87,7 +87,9 @@ test('V11 tabel keputusan belum ada (migration belum dijalankan): angka tetap, C
 
 test('S50 LK-05: keputusan penelaah "perlu CaLK" muncul di Studio satker yang sama, ditambahkan sekali ke bagian F yang dipilih', async () => {
   const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-' && fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
-  const ta = fx.data.rincian.find((x) => x.kode_satker === sk.kode_satker && x.jenis === 'Telaah Akun');
+  // V01.2: baris yang sudah diterima di uji sebelumnya tidak bisa dikirim ulang, jadi pakai baris yang belum dijawab.
+  const dijawab = new Set((await T.S.db.query('select id_baris from public.tindak_lanjut')).rows.map((x) => x.id_baris));
+  const ta = fx.data.rincian.find((x) => x.kode_satker === sk.kode_satker && x.jenis === 'Telaah Akun' && !dijawab.has(x.id)) || fx.data.rincian.find((x) => x.kode_satker === sk.kode_satker && x.jenis === 'Telaah Akun');
   const satker = await T.akun('studio.satker@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
   const lo = await T.akun('studio.lo@kemenkeu.go.id', [['super_admin', 'nasional']]);
   await satker.palsu.klien.from('tindak_lanjut').insert({ id_baris: ta.id, status: 'Akan diperbaiki', penjelasan: 'Koreksi dijadwalkan tahun depan.' });

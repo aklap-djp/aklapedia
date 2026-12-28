@@ -378,8 +378,15 @@
   const TL = window.AK.terkirim = { status: SB && window.MI_META && window.MI_META.posisi ? 'memuat' : 'gagal', ids: terkirim, baris: new Map(), riwayat: new Map(), verifikasi: false, versi: new Map(), pesan: new Map(), bukti: new Map(), percakapan: false };
   /* Tahap D (III-413): tujuh jenis bulanan diselesaikan di aplikasi sumber; UYBDT menunggu aturan Monitoring Khusus. */
   const BULANAN = ['Aset Belum Detil', 'Aset Belum Valprove', 'TKI-TMI Ast', 'Persediaan Belum Detil', 'Persediaan Belum Approve', 'TDK', 'Belum Catat SP2D Koreksi'];
+  /* III-477 V01: bulanan ditentukan per baris, sama dengan aklap.baris_bulanan di server. TDK bulanan hanya bila periode
+     rekonnya satu bulan; TDK triwulan, semester atau tahunan boleh dikonfirmasi. */
+  const barisBulanan = window.AK.barisBulanan = (r) => (r.jenis === 'TDK' ? !r.dokumen || /^Rekon \d{4}-(0[1-9]|1[0-2])$/.test(r.dokumen) : BULANAN.includes(r.jenis));
   const bolehKonfirmasi = window.AK.bolehKonfirmasi = (j) => !BULANAN.includes(j) && j !== 'UYBDT';
+  const bolehKonfirmasiBaris = window.AK.bolehKonfirmasiBaris = (r) => r.jenis !== 'UYBDT' && !barisBulanan(r);
   window.AK.jenisBulanan = (j) => BULANAN.includes(j);
+  /* III-466: bukti wajib per tindakan (aklap.bukti_wajib). Daduk Telaah Akun dibaca dari master aktif bila tersedia. */
+  const buktiWajib = (r, kasus) => (/^Kode Akun vs /.test(r.jenis) && ['reklas_barang', 'koreksi_spm'].includes(kasus)) || r.jenis === 'Jurnal Manual'
+    || (r.jenis === 'Telaah Akun' && /^wajib/i.test(((window.AK_MASTER || {})[(String(r.dokumen || '').match(/\d{6}/) || [])[0]] || {}).daduk || ''));
   const susunTL = (kirim, kep, pesan = [], bukti = []) => {
     TL.baris = new Map(); TL.riwayat = new Map(); TL.versi = new Map(); TL.pesan = new Map(); TL.bukti = new Map();
     /* Riwayat per baris: semua kiriman dan keputusan pada posisi data ini, urut waktu. Hanya bertambah di basis data. */
@@ -421,6 +428,8 @@
   };
   window.AK.muatTL = muatTL;
   if (TL.status === 'memuat') muatTL();
+  // III-466: daduk per kode Telaah Akun dari master aktif, untuk menampilkan syarat bukti sebelum kirim (server tetap menegakkan).
+  if (SB && !window.AK_MASTER) { window.AK_MASTER = {}; SB.from('master_instruksi').select('kode_akun,kondisi,versi,status').eq('status', 'aktif').then((x) => { (x.data || []).forEach((m) => { const p = window.AK_MASTER[m.kode_akun]; if (!p || p.versi < m.versi) window.AK_MASTER[m.kode_akun] = { versi: m.versi, daduk: (m.kondisi || {}).daduk || '' }; }); }, () => {}); }
   /* VER-01: status kiriman di baris, alasan pengembalian untuk satker, dan tombol Verifikasi untuk penelaah dalam cakupan.
      RLS dan trigger di basis data yang menentukan siapa boleh memutus; tombol hanya kemudahan tampilan. */
   const PENELAAH = ['super_admin']; /* III-308: hanya Super Admin yang ditunjuk memutus verifikasi. */
@@ -646,7 +655,10 @@
     b.type = 'button';
     b.dataset.idBaris = r.id;
     b.className = 'mi-isi-btn' + (sudahKirim(r) ? ' mi-terkirim' : '');
-    b.textContent = (TL.baris.get(r.id) || {}).status === 'kembali' ? 'Perbaiki dan kirim ulang' : sudahKirim(r) ? 'Penjelasan terkirim · kirim ulang' : 'Isi penjelasan';
+    const st = TL.baris.get(r.id) || {};
+    // V01.2: sesudah diterima, kirim ulang hanya bila pemeriksa meminta lagi atau ada tambahan nominal.
+    if (st.status === 'diterima' && !st.lanjutan && sudahKirim(r)) { b.textContent = 'Diterima pemeriksa'; b.disabled = true; b.className += ' mi-diterima'; return b; }
+    b.textContent = st.status === 'kembali' ? 'Perbaiki dan kirim ulang' : sudahKirim(r) ? 'Penjelasan terkirim · kirim ulang' : 'Isi penjelasan';
     b.addEventListener('click', (ev) => { ev.stopPropagation(); bukaIsian(r, b); });
     return b;
   };
@@ -673,6 +685,13 @@
     form.elements.status.value = '';
     form.elements.penjelasan.value = '';
     const kl = document.getElementById('mi-isi-kasus-l'); if (kl) { kl.hidden = !/^Kode Akun vs /.test(r.jenis || ''); form.elements.kasus.value = ''; }
+    // V02: bukti dapat dilampirkan sebelum kirim; syaratnya mengikuti tindakan. Draf disimpan di perangkat ini saja.
+    const bl = document.getElementById('mi-isi-bukti-l'); if (bl) bl.hidden = !(SB && SB.storage);
+    if (form.elements.bukti) form.elements.bukti.value = '';
+    const syarat = () => { const t = document.getElementById('mi-isi-bukti-syarat'); if (t) t.textContent = buktiWajib(r, form.elements.kasus ? form.elements.kasus.value : '') ? '(wajib untuk tindakan ini)' : '(opsional)'; };
+    if (form.elements.kasus) form.elements.kasus.onchange = syarat;
+    try { const d = JSON.parse(localStorage.getItem('ak-draf:' + r.id) || 'null'); if (d) { form.elements.status.value = d.status || ''; if (form.elements.kasus) form.elements.kasus.value = d.kasus || ''; form.elements.penjelasan.value = d.penjelasan || ''; } } catch (e) { /* draf rusak diabaikan */ }
+    syarat();
     const jd = document.getElementById('mi-dialog-judul'); if (jd) jd.textContent = 'Penjelasan ' + (r.jenis || 'Telaah Akun');
     form.elements.situs.value = '';
     const pengisi = document.getElementById('mi-isi-pengisi');
@@ -689,9 +708,16 @@
     if (!dlg || !form) return;
     const tutup = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
     document.getElementById('mi-isi-batal').addEventListener('click', tutup);
+    const bDraf = document.getElementById('mi-isi-draf');
+    if (bDraf) bDraf.addEventListener('click', () => {
+      if (!isiAktif) return; const f = form.elements, pesan = document.getElementById('mi-isi-pesan');
+      try { localStorage.setItem('ak-draf:' + isiAktif.r.id, JSON.stringify({ status: f.status.value, kasus: f.kasus ? f.kasus.value : '', penjelasan: f.penjelasan.value, waktu: Date.now() })); pesan.textContent = 'Draf tersimpan di perangkat ini. Belum terkirim.'; pesan.className = 'mi-dialog-pesan'; }
+      catch (e) { pesan.textContent = 'Draf tidak dapat disimpan di perangkat ini.'; pesan.className = 'mi-dialog-pesan mi-gagal'; }
+    });
+    let mengirim = false;
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      if (!isiAktif) return;
+      if (!isiAktif || mengirim) return;
       const f = form.elements;
       const pesan = document.getElementById('mi-isi-pesan');
       const kirim = document.getElementById('mi-isi-kirim');
@@ -702,18 +728,35 @@
       if (f.situs.value) return; // jebakan bot
       const isi = { id_baris: r.id, status: f.status.value, penjelasan: f.penjelasan.value.trim() };
       if (f.kasus && f.kasus.value) isi.kasus = f.kasus.value;
-      kirim.disabled = true;
-      pesan.textContent = 'Mengirim…'; pesan.className = 'mi-dialog-pesan';
+      const berkas = f.bukti && f.bukti.files && f.bukti.files[0];
+      const wajib = buktiWajib(r, isi.kasus || '');
+      const buktiBaru = (TL.bukti && TL.bukti.get(r.id) || []).some((x) => { const k = (TL.baris.get(r.id) || {}).kirim; return !k || String(x.created_at) > String(k.created_at); });
+      if (wajib && !berkas && !buktiBaru) { salah('Bukti dukung wajib untuk tindakan ini. Lampirkan bukti, atau simpan draf dulu.'); if (f.bukti) f.bukti.focus(); return; }
+      if (berkas && (berkas.size > BUKTI_MAKS || BUKTI_TOLAK.test(berkas.name))) { salah(berkas.size > BUKTI_MAKS ? 'Berkas lebih dari 50 MB.' : 'Berkas program atau halaman web tidak diterima.'); f.bukti.focus(); return; }
+      mengirim = true; kirim.disabled = true;
+      pesan.textContent = berkas ? 'Mengunggah bukti…' : 'Mengirim…'; pesan.className = 'mi-dialog-pesan';
+      if (berkas) {
+        const aman = berkas.name.replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'bukti', objek = `${r.kode_satker}/${r.id}/${Date.now()}-${aman}`;
+        let galat = null;
+        try {
+          const u = await SB.storage.from('bukti-temuan').upload(objek, berkas, { contentType: berkas.type || 'application/octet-stream', upsert: false });
+          const c = u.error ? u : await SB.from('bukti_temuan').insert({ id_baris: r.id, objek, nama_berkas: berkas.name.slice(0, 200), ukuran: berkas.size, mime: berkas.type || null });
+          galat = c.error;
+        } catch (e) { galat = e; }
+        if (galat) { mengirim = false; kirim.disabled = false; return salah('Bukti gagal diunggah, penjelasan belum dikirim. Isian tetap ada; coba lagi atau ganti berkas.'); }
+      }
+      pesan.textContent = 'Mengirim…';
       let hasil = null;
       try {
         const { error } = await SB.from('tindak_lanjut').insert(isi);
-        hasil = error ? { ok: false, pesan: /row-level|permission|tidak ditemukan/i.test(error.message) ? 'Baris ini di luar cakupan akses Anda.' : /Terlalu banyak/.test(error.message) ? 'Terlalu banyak kiriman. Coba lagi dalam satu jam.' : /JWT|session/i.test(error.message) ? 'Sesi berakhir. Silakan masuk kembali.' : 'Kiriman ditolak. Periksa isian Anda.' } : { ok: true };
+        hasil = error ? { ok: false, pesan: /sudah diterima pemeriksa|Bukti dukung wajib|Jenis bulanan|belum dapat dikonfirmasi/i.test(error.message) ? error.message.replace(/^.*?:\s*(?=[A-Z])/, '') : /row-level|permission|tidak ditemukan/i.test(error.message) ? 'Baris ini di luar cakupan akses Anda.' : /Terlalu banyak/.test(error.message) ? 'Terlalu banyak kiriman. Coba lagi dalam satu jam.' : /JWT|session/i.test(error.message) ? 'Sesi berakhir. Silakan masuk kembali.' : 'Kiriman ditolak. Periksa isian Anda.' } : { ok: true };
       } catch (e) {
         hasil = null;
       }
-      kirim.disabled = false;
+      kirim.disabled = false; mengirim = false;
       if (!hasil) return salah('Gagal mengirim. Periksa koneksi, lalu coba lagi, atau hubungi narahubung di Aklap Care.');
       if (!hasil.ok) return salah(hasil.pesan || 'Kiriman ditolak. Periksa isian Anda.');
+      try { localStorage.removeItem('ak-draf:' + r.id); } catch (e) { /* abaikan */ }
       terkirim.add(r.id); muatTL();
       if (tombol) { tombol.classList.add('mi-terkirim'); tombol.textContent = 'Penjelasan terkirim · kirim ulang'; }
       pesan.textContent = hasil.pesan || 'Terima kasih, penjelasan sudah diterima Bagian Keuangan.';
@@ -890,8 +933,8 @@
           if (aktif) b.setAttribute('aria-pressed', aktif(r) ? 'true' : 'false');
           td.append(b);
         } else td.textContent = v == null || v === '' ? '' : num ? fmt(v) : v;
-        if (field === 'tindakan' && MI_FORM_URL && bolehKonfirmasi(r.jenis)) { td.append(document.createElement('br'), isiBtn(r)); const v2 = statusVerif(r); if (v2) td.append(v2); }
-        else if (field === 'tindakan' && MI_FORM_URL && BULANAN.includes(r.jenis)) { const n = document.createElement('span'); n.className = 'mi-note ak-bulanan'; n.textContent = 'Jenis bulanan: selesaikan di aplikasi sumber. Tidak perlu dikonfirmasi di sini.'; td.append(document.createElement('br'), n); }
+        if (field === 'tindakan' && MI_FORM_URL && bolehKonfirmasiBaris(r)) { td.append(document.createElement('br'), isiBtn(r)); const v2 = statusVerif(r); if (v2) td.append(v2); }
+        else if (field === 'tindakan' && MI_FORM_URL && barisBulanan(r)) { const n = document.createElement('span'); n.className = 'mi-note ak-bulanan'; n.textContent = 'Jenis bulanan: selesaikan di aplikasi sumber. Tidak perlu dikonfirmasi di sini.'; td.append(document.createElement('br'), n); }
         if (field === 'uraian') { const w = document.createElement('div'); w.className = 'mi-aksi-baris'; w.append(panduanBtn(r), konsulBtn(r)); td.append(w); }
         const kelas = [num ? 'mi-num' : '', cls || ''].filter(Boolean).join(' ');
         if (kelas) td.className = kelas;
