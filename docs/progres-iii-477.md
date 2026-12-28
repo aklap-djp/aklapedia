@@ -23,7 +23,13 @@ Aturan paket: tanpa push ke main, tanpa deploy, tanpa migrasi produksi, data sin
 - Tahap 3 (I01–I03, III-467, III-470, I02): migrasi 20261228120000_iii477_impor.sql, assets/js/impor-cetakan.js,
   assets/js/kelola-impor.js. Pengenal 16 jenis diuji lokal terhadap pengurai lama: jumlah baris sama untuk semua jenis.
 
-## Berikutnya (ID kerja berikutnya: V01.1, tahap 4)
-- Tahap 3 selesai kecuali III-465/466 (dikerjakan bersama V01). I04 dan III-464 selesai (migrasi 20261228130000, tautkan_koreksi di 20261228120000).
+- Tahap 4 bagian 1 (V01–V05, III-466, K01–K04, III-471 deteksi): migrasi 20261228140000_iii477_hak_kirim.sql dan
+  20261228150000_iii477_khusus.sql; dashboard.js (hak kirim per baris, bukti, draf, baca per 1.000 baris), lk.html (usulan
+  CaLK per periode laporan), khusus.js (jenis permintaan, pengelompokan, deteksi UYBDT). Aturan periode CaLK: akhir bulan
+  terakhir sebelum posisi data keputusan (perlu konfirmasi Thohir).
+- K05 tertahan: butuh contoh PDF buku besar 218111 dan pembaca PDF.
+
+## Berikutnya (ID kerja berikutnya: M01.1, tahap 4)
+- Sisa tahap 4: M01–M05, A05–A06, III-468, 472, 475, III-465 (pemicu berkala KDP, hibah bulanan, akun akhir tahun).
 - Sisa tahap 1: UI06 favicon/logo login, UI08 versi aset (cache), A03 Beranda draf aktif, M03.1/M03.3.
-- Belum di produksi: migrasi 20261228100000, 20261228110000, 20261228120000, isi master internal.
+- Belum di produksi: migrasi 20261228100000 sampai 20261228150000, isi master internal.
