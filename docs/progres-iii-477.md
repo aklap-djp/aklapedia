@@ -29,7 +29,11 @@ Aturan paket: tanpa push ke main, tanpa deploy, tanpa migrasi produksi, data sin
   terakhir sebelum posisi data keputusan (perlu konfirmasi Thohir).
 - K05 tertahan: butuh contoh PDF buku besar 218111 dan pembaca PDF.
 
+- Tahap 4 bagian 2: III-465 (20261228160000_iii477_periode.sql), III-472, III-468 dan III-475
+  (20261228170000_iii477_calk.sql), M02 (AK.bukuOI, satu susunan Excel).
+
 ## Berikutnya (ID kerja berikutnya: M01.1, tahap 4)
-- Sisa tahap 4: M01–M05, A05–A06, III-468, 472, 475, III-465 (pemicu berkala KDP, hibah bulanan, akun akhir tahun).
+- Sisa tahap 4: M01, M03–M05, A05–A06.
 - Sisa tahap 1: UI06 favicon/logo login, UI08 versi aset (cache), A03 Beranda draf aktif, M03.1/M03.3.
-- Belum di produksi: migrasi 20261228100000 sampai 20261228150000, isi master internal.
+- Tertahan: K05 (contoh PDF buku besar 218111).
+- Belum di produksi: migrasi 20261228100000 sampai 20261228170000, isi master internal.
