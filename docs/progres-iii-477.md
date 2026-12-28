@@ -45,3 +45,6 @@ Aturan paket: tanpa push ke main, tanpa deploy, tanpa migrasi produksi, data sin
 - Sisa tahap 1: UI06 favicon/logo login, UI08 versi aset (cache), A03 Beranda draf aktif, M03.1/M03.3.
 - Tahap 6 regresi sesudah semuanya; bukti visual Chrome menunggu izin push pratinjau t4 (28 Des: belum).
 - Belum di produksi: migrasi 20261228100000 sampai 20261228180000, isi master internal.
+
+## Produksi
+- 29 Des 06.3x WIB: atas persetujuan Thohir ("Jalankan perbaikan"), migrasi 20261228180000 (aturan tautan SharePoint) dijalankan di produksi lewat konektor Supabase. Diperiksa: aturan lama hilang, setelan_tautan_ok ada, tautan SharePoint contoh lolos, tautan lain ditolak, tabel 0 baris. Migrasi III-477 lain belum dijalankan.
