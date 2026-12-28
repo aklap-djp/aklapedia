@@ -83,3 +83,29 @@ test('N465 tampilan: kunci periode di tampilan sama dengan layanan', async () =>
     assert.equal(w.AK.periodeKewajiban(pm, pos, lk), sv, `${pm} ${pos}`);
   }
 });
+
+test('N472.1 / N472.2 lewat tenggat tetap aktif dan bisa dijawab; yang menunggu verifikasi tidak ditagih di konsep pesan', async () => {
+  const db = T.S.db;
+  const sa = await T.akun('t472.super@kemenkeu.go.id', [['super_admin', 'nasional']]), c = sa.palsu.klien;
+  const kemarin = new Date(Date.now() - 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+  const { data: p } = await c.from('mk_permintaan').insert({ judul: 'Konfirmasi BAST lewat tenggat', asal: 'Rocan', tenggat: kemarin, opsi_jawaban: ['Sudah', 'Belum'] }).select('id').single();
+  await c.from('mk_objek').insert({ permintaan_id: p.id, kode_satker: sk2, kunci: sk2 + '|B1', rincian: {} });
+  await c.from('mk_permintaan').update({ status: 'terbit' }).eq('id', p.id);
+  // Satker dengan beberapa baris Telaah Akun: semua dijawab lalu menunggu verifikasi.
+  const rin = (await db.query("select id from public.telaah_rincian where kode_satker = $1 and jenis = 'Telaah Akun'", [sk2])).rows;
+  const s2 = await T.akun('t472.s2@kemenkeu.go.id', [['user', 'satker', sk2]]);
+  for (const r of rin) await s2.palsu.klien.from('tindak_lanjut').insert({ id_baris: r.id, status: 'Akan diperbaiki', penjelasan: 'Sudah dijawab sebelum tenggat berikutnya.' });
+  const { d, galat } = await T.buka('#hal=hal-satker', s2.palsu); await T.jeda(500);
+  const kartu = d.getElementById('kh-satker'), det = [...kartu.querySelectorAll('details')].find((x) => /lewat tenggat/i.test(x.textContent) && /Konfirmasi BAST/.test(x.textContent));
+  assert.ok(det && det.querySelector('[data-lewat]'), 'berlabel Lewat tenggat');
+  det.open = true; det.querySelector('textarea').value = 'BAST sudah dicatat sesudah tenggat.';
+  [...det.querySelectorAll('button')].find((b) => /Kirim/.test(b.textContent)).click(); await T.jeda(400);
+  assert.equal((await db.query('select count(*)::int n from public.mk_respons r join public.mk_objek o on o.id = r.objek_id where o.permintaan_id = $1', [p.id])).rows[0].n, 1, 'jawaban terlambat diterima');
+  assert.deepEqual(galat, []);
+  const ad = await T.akun('t472.admin@kemenkeu.go.id', [['admin_aklap', 'nasional']]);
+  const lo = await T.buka('#hal=hal-lo', ad.palsu); await T.jeda(500);
+  const rek = (lo.w.MI_DATA.rekap || []).find((x) => x.kode_satker === sk2);
+  assert.ok(rin.length > 0 && Number(rek['Telaah Akun']) > 0, 'data uji punya Telaah Akun');
+  assert.equal(lo.w.AK.terutang(rek, 'Telaah Akun'), 0, 'menunggu verifikasi tidak ditagih');
+  assert.deepEqual(lo.galat, []);
+});

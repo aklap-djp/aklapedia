@@ -355,7 +355,10 @@
       const isi = objek.map((ob) => {
         const pr = P.get(ob.permintaan_id), a = resp.get(ob.id), d = kep.get(ob.id), w = el('details', 'ak-khusus-item');
         const status = (pr.jenis || 'tugas') === 'informasi' ? 'Informasi, tidak perlu dijawab' : d && a && d.respons_id === a.id ? { diterima: 'Diterima', dikembalikan: 'Dikembalikan, mohon perbaiki', ditunda: 'Sedang ditelaah', dilanjutkan: 'Sedang ditelaah' }[d.keputusan] : a ? 'Jawaban terkirim' : 'Belum dijawab';
-        const sm = el('summary'); sm.append(el('b', '', pr.judul), el('span', 'mi-note', ` · ${pr.asal}${pr.nomor ? ' ' + pr.nomor : ''}${pr.tenggat ? ' · tenggat ' + tglD(pr.tenggat) : ''} · ${status}`)); w.append(sm);
+        const sm = el('summary'); const hariIni = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+        // III-472: lewat tenggat tetap aktif dan tetap bisa dijawab; tidak ada penalti otomatis.
+        const lewat = (pr.jenis || 'tugas') === 'tugas' && pr.tenggat && pr.tenggat < hariIni && !(d && a && d.respons_id === a.id && d.keputusan === 'diterima') && !a;
+        sm.append(el('b', '', pr.judul), el('span', 'mi-note', ` · ${pr.asal}${pr.nomor ? ' ' + pr.nomor : ''}${pr.tenggat ? ' · tenggat ' + tglD(pr.tenggat) : ''} · ${status}`)); if (lewat) { const lb = el('span', 'mi-lencana ak-warn', 'Lewat tenggat'); lb.dataset.lewat = '1'; sm.append(' ', lb); } w.append(sm);
         if (pr.arahan) w.append(el('p', '', pr.arahan));
         if (ob.arahan_objek) w.append(el('p', 'mi-note', 'Arahan: ' + ob.arahan_objek));
         const STRUKTUR = ['baris_sumber', 'konflik_arahan', 'total', 'total_berbeda', 'jumlah_baris'], rc = ob.rincian || {};

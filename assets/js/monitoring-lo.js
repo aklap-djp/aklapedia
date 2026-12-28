@@ -6,6 +6,17 @@
   const LO = window.AK_LO.daftar.map((o) => ({ ...o, id: slug(o.nama) })), R = ((window.MI_DATA || {}).rekap || []).map((r) => ({ ...r, lo: LO.find((o) => o.nama === (window.AK.loDari(r.kode_satker) || {}).nama) || null }));
   const JENIS = window.miJenis || [], st = { wilayah: '', jenis: '' };
   const loKini = () => LO.find((o) => o.id === window.dash.params().lo) || null;
+  /* III-472: yang ditagih hanya yang masih terutang. Baris yang sudah dijawab dan menunggu verifikasi, atau sudah diterima,
+     tidak ditagih seolah belum dijawab. Jenis bulanan dan jenis tanpa rincian memakai angka Rekap. Lewat tenggat tidak
+     mengeluarkan kasus dari daftar. */
+  const RIN = ((window.MI_DATA || {}).rincian || []);
+  const terutang = (r, j) => {
+    const n = Number(r[j]) || 0, TLb = ((window.AK.terkirim || {}).baris) || new Map(), rin = RIN.filter((x) => x.kode_satker === r.kode_satker && x.jenis === j);
+    if (!n || !rin.length || (window.AK.barisBulanan && rin.every((x) => window.AK.barisBulanan(x)))) return n;
+    const selesai = rin.filter((x) => { const b = TLb.get(x.id); return b && (b.status === 'tunggu' || (b.status === 'diterima' && !b.lanjutan)); }).length;
+    return Math.max(0, rin.length - selesai);
+  };
+  window.AK.terutang = terutang;
   const nilai = (r) => Number(st.jenis ? r[st.jenis] : r.total);
   const pilih = () => { const o = loKini(); return R.filter((r) => (!o || r.lo === o) && (!st.wilayah || r.wilayah === st.wilayah) && nilai(r) > 0).sort((a, b) => nilai(b) - nilai(a) || a.nama_satker.localeCompare(b.nama_satker, 'id')); };
 
@@ -51,7 +62,7 @@
   const kelompok = () => {
     const o = loKini(), sp = sumberPilih();
     return JENIS.map(([j]) => j).filter((j) => (!dJen.value || j === dJen.value) && sp.some(([, , f]) => f(j)))
-      .map((j) => ({ j, s: R.filter((r) => (!o || r.lo === o) && r.wilayah === dWil.value && Number(r[j]) > 0).sort((a, b) => a.nama_satker.localeCompare(b.nama_satker, 'id')) }))
+      .map((j) => ({ j, s: R.filter((r) => (!o || r.lo === o) && r.wilayah === dWil.value && terutang(r, j) > 0).sort((a, b) => a.nama_satker.localeCompare(b.nama_satker, 'id')) }))
       .filter((g) => g.s.length);
   };
   const susunDlg = () => {
