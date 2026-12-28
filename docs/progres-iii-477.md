@@ -32,8 +32,16 @@ Aturan paket: tanpa push ke main, tanpa deploy, tanpa migrasi produksi, data sin
 - Tahap 4 bagian 2: III-465 (20261228160000_iii477_periode.sql), III-472, III-468 dan III-475
   (20261228170000_iii477_calk.sql), M02 (AK.bukuOI, satu susunan Excel).
 
-## Berikutnya (ID kerja berikutnya: M01.1, tahap 4)
-- Sisa tahap 4: M01, M03–M05, A05–A06.
+- Tahap 4 bagian 3: M01.1, M05 (daftar jenis lengkap), III-472.
+- Tahap 5 bagian 1: III-474 (satu rumus perubahan), L02.1 (label asal Nercob), III-473 (delapan lampiran wajib),
+  III-476 (progres dari syarat wajib), A07.1 (tautan pengumpulan per periode; migrasi 20261228180000 memperbaiki
+  aturan tautan yang menolak setiap simpan di produksi), L06 (gambar Word sesuai peran).
+- Tertahan: K05 (contoh PDF buku besar 218111), A07.2–A07.3 (tanpa pembacaan folder SharePoint),
+  E01–E05 (templat LK Eselon I belum dikirim; keputusan 9), L04.3 (penggabungan PDF lampiran belum ada pembacanya).
+
+## Berikutnya (ID kerja berikutnya: L05.1, tahap 5)
+- Sisa tahap 5: L01 (CaLK satu halaman bertingkat), L04.2, L05.
+- Sisa tahap 4: M03, M04, A05–A06.
 - Sisa tahap 1: UI06 favicon/logo login, UI08 versi aset (cache), A03 Beranda draf aktif, M03.1/M03.3.
-- Tertahan: K05 (contoh PDF buku besar 218111).
-- Belum di produksi: migrasi 20261228100000 sampai 20261228170000, isi master internal.
+- Tahap 6 regresi sesudah semuanya; bukti visual Chrome menunggu izin push pratinjau t4 (28 Des: belum).
+- Belum di produksi: migrasi 20261228100000 sampai 20261228180000, isi master internal.
