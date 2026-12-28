@@ -32,7 +32,7 @@ test('N475.1 tujuan TW III dipilih pemeriksa: hanya Studio TW III menerima, bagi
   assert.equal(fw.akUngkap.belum(), 0, 'Bulanan Nov tidak menerima walau posisi data 7 Des');
   isi('jenis', [...fd.querySelectorAll('[data-i="jenis"] option')].find((o) => /Triwulan/.test(o.textContent)).value); await T.jeda(600);
   assert.equal(fw.akUngkap.belum(), 2);
-  fd.querySelector('#index [data-to="calk"]').click(); await T.jeda(60);
+  fd.querySelector('#index [data-ca="5"]').click(); await T.jeda(60);
   fd.getElementById('ungkapBox').querySelector('button').click(); await T.jeda(60);
   const item = [...fd.querySelectorAll('.ungkap-item')].find((x) => x.querySelector('textarea'));
   assert.equal(item.querySelector('textarea').value, 'Redaksi disahkan pemeriksa untuk TW III.');

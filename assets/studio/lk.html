@@ -340,9 +340,12 @@ td input.txt{min-width:15em}.face td:first-child{min-width:200px}
 .dt td:first-child:not(.n){width:35%}
 .face td.n,.face th.n{max-width:184px}
 .dt.list td:first-child{width:96%}
-#calk nav{display:flex;gap:5px;overflow-x:auto;margin:16px 0 10px;padding:6px;background:#f1f4fc;border-radius:12px}
-#calk nav button{font-size:12px;white-space:nowrap;flex:1;border:0;background:none;min-width:max-content;padding:8px 12px;color:#4e607d}
-#calk nav .on{background:#fff;box-shadow:0 2px 5px #1d305a12;color:#1a42b5}
+#index .subv{margin:0 0 4px 14px;border-left:1px solid var(--line);padding-left:4px}#index .subv[hidden]{display:none}
+#index button .lbl{flex:1}#index button .st{flex:none;font-size:10px;font-weight:600;color:#66748c}#index .grup-v .chev{flex:none;transition:transform .15s}#index .grup-v[aria-expanded=false] .chev{transform:rotate(-90deg)}
+#index button[aria-current] .lbl{text-decoration:underline;text-underline-offset:3px}#index button[aria-current] .lbl:before{content:"▸ "}
+#pilihBagian{display:none;width:100%;margin:0 0 12px;padding:10px 12px;font:inherit;font-weight:650;border:1px solid var(--line);border-radius:10px;background:#fff;color:#132744}
+@media (max-width:760px){#pilihBagian{display:block}}
+[data-theme=dark] #pilihBagian{background:#172a48;color:#ecf2ff}[data-theme=dark] #index button .st{color:#cfdaed}
 .slice h3{color:var(--blue);margin:18px 0}
 .cov{background:linear-gradient(165deg,#f4f7ff,#eef1fa);border-top:7px solid #1b398d;border-bottom:5px solid #f4be31;border-radius:12px;padding:35px 15px;color:#0d2b64}
 .cov .big{font-size:36px;font-weight:800}
@@ -1251,31 +1254,44 @@ const $=id=>document.getElementById(id),all=(s,r=document)=>[...r.querySelectorA
 const ico=k=>'<svg class="ico" aria-hidden="true"><use href="#ic-'+k+'"/></svg>';
 const pages=[
 ['home','Ikhtisar','grid'],['identitas','Identitas satker','building'],['sampul','Sampul','book'],['sistem','Sistematika','list'],['kp3','Kata Pengantar','file'],['isi3','Daftar Isi','book'],['ptj3','Pernyataan Tanggung Jawab','shield'],
-['lra','Realisasi anggaran','chart'],['neraca','Neraca','scale'],['lo','Operasional','activity'],['lpe','Perubahan ekuitas','swap'],
-['calk','Catatan atas LK','edit'],['ringkasan','Ringkasan','file'],['lampiran','Lampiran','clip'],['periksa','Pemeriksaan','shield']];
-const tags={1:'Persiapan',7:'Laporan pokok',11:'Pelengkap',14:'Peninjauan'};
-$('index').innerHTML=pages.map(([id,label,k],i)=>(tags[i]?'<small>'+tags[i].toUpperCase()+'</small>':'')+'<button data-to="'+id+'">'+ico(k)+label+'</button>').join('');
-const tabs=['Umum','LRA','Neraca','LO','LPE','Lainnya'];
-const bodyCa=$('calk').querySelector('.body'),nav=document.createElement('nav');
-nav.className='noexp';nav.setAttribute('aria-label','Bagian CaLK');
-nav.innerHTML=tabs.map((s,i)=>'<button data-ca="'+i+'">'+'ABCDEF'[i]+'. '+s+'</button>').join('');
+['lra','I. Laporan Realisasi Anggaran','chart'],['neraca','II. Neraca','scale'],['lo','III. Laporan Operasional','activity'],['lpe','IV. Laporan Perubahan Ekuitas','swap'],
+['calk','V. Catatan atas LK','edit'],['ringkasan','Ringkasan','file'],['lampiran','Lampiran','clip'],['periksa','Pemeriksaan','shield']];
+/* III-477 L01: satu daftar kiri. Kelompok V (CaLK) dapat dilipat dengan V.A–V.F; tidak ada lagi tab A–F mendatar.
+   Status tertulis dan jumlah usulan ada per subbagian. Melipat kelompok tidak mengubah draf maupun status. */
+const tags={1:'Persiapan',7:'Laporan pokok',11:'Catatan atas LK',12:'Pelengkap',14:'Pemeriksaan'};
+const tabs=['Umum','LRA','Neraca','LO','LPE','Pengungkapan Lainnya'],HURUF='ABCDEF';
+const subLabel=i=>'V.'+HURUF[i]+' '+tabs[i];
+$('index').innerHTML=pages.map(([id,label,k],i)=>(tags[i]?'<small>'+tags[i].toUpperCase()+'</small>':'')+(id==='calk'
+ ?'<button type="button" class="grup-v" data-grup="calk" aria-expanded="true" aria-controls="grupV">'+ico(k)+'<span class="lbl">'+label+'</span><span class="chev" aria-hidden="true">▾</span></button><div id="grupV" class="subv" role="group" aria-label="Subbagian Catatan atas LK">'+tabs.map((s,j)=>'<button type="button" data-ca="'+j+'"><span class="lbl">'+subLabel(j)+'</span></button>').join('')+'</div>'
+ :'<button data-to="'+id+'">'+ico(k)+'<span class="lbl">'+label+'</span></button>')).join('');
+const bodyCa=$('calk').querySelector('.body');
 let slice;
-[...bodyCa.children].forEach(n=>{if(n.tagName==='H3'){slice=document.createElement('div');slice.className='slice';bodyCa.append(slice)}if(slice)slice.append(n)});
-bodyCa.insertBefore(nav,bodyCa.querySelector('.slice'));
+[...bodyCa.children].forEach(n=>{if(n.tagName==='H3'){slice=document.createElement('div');slice.className='slice';bodyCa.append(slice);n.tabIndex=-1}if(slice)slice.append(n)});
+const grupV=$('grupV'),grupBtn=document.querySelector('#index [data-grup="calk"]');
+function lipatV(buka){grupBtn.setAttribute('aria-expanded',buka);grupV.hidden=!buka}
+grupBtn.onclick=e=>{e.stopPropagation();lipatV(grupBtn.getAttribute('aria-expanded')!=='true')};
+/* Layar sempit: satu pemilih berlabel nama bagian. */
+const pilihBagian=document.createElement('select');pilihBagian.id='pilihBagian';pilihBagian.className='noexp';pilihBagian.setAttribute('aria-label','Bagian laporan');
+{let g=null;pages.forEach(([id,label],i)=>{if(tags[i]||!g){g=document.createElement('optgroup');g.label=tags[i]||'Awal';pilihBagian.append(g)}
+ if(id==='calk')tabs.forEach((_,j)=>g.append(new Option(subLabel(j),'calk:'+j)));else g.append(new Option(label,id))})}
+pilihBagian.onchange=()=>{const [t,j]=pilihBagian.value.split(':');showPage(t,j==null?0:+j,null,true)};
+$('work').prepend(pilihBagian);
 let current=0,part=0,dirty=false,lastSaved='',undo=null,notifyTimer,waiting=false;
 const dateInput=document.querySelector('[data-i="per"]');
-function showPage(target,sub=part,focus){
+function showPage(target,sub=part,focus,fokusJudul){
  current=Math.max(0,pages.findIndex(a=>a[0]===target));const id=pages[current][0];
  $('home').hidden=!!current;$('work').hidden=!current;
  all('.sheet').forEach(e=>e.classList.toggle('off',e.id!==id));
  all('#index button').forEach(e=>{if(e.dataset.to===id)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')});
  $('crumb').textContent=current?pages[current][1]:'';$('home3').classList.toggle('active',!current);
  part=+sub;all('.slice').forEach((e,i)=>e.classList.toggle('away',part!==i));
- all('[data-ca]').forEach((e,i)=>{e.classList.toggle('on',part===i);e.setAttribute('aria-pressed',part===i)});
- $('next').innerHTML=(current===14?'Ekspor':id==='calk'&&part<5?'CaLK '+ 'ABCDEF'[part+1]:pages[current+1]?.[1]||'Ikhtisar')+ico('right');
- $('prev').innerHTML=ico('left')+(id==='calk'&&part?'CaLK '+'ABCDEF'[part-1]:pages[current-1]?.[1]||'Ikhtisar');
+ all('#index [data-ca]').forEach((e,i)=>{if(id==='calk'&&part===i)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')});
+ if(id==='calk')lipatV(true);
+ pilihBagian.value=id==='calk'?'calk:'+part:id;
+ $('next').innerHTML=(current===14?'Ekspor':id==='calk'&&part<5?subLabel(part+1):pages[current+1]?.[1]||'Ikhtisar')+ico('right');
+ $('prev').innerHTML=ico('left')+(id==='calk'&&part?subLabel(part-1):pages[current-1]?.[1]||'Ikhtisar');
  closeRail();window.scrollTo(0,0);
- if(id==='calk')nav.querySelector('.on').scrollIntoView({block:'nearest',inline:'nearest'});
+ if(fokusJudul){const h=id==='calk'?all('.slice')[part]?.querySelector('h3'):$(id)?.querySelector('h2,h3');if(h){if(!h.hasAttribute('tabindex'))h.tabIndex=-1;h.focus({preventScroll:true})}}
  all('textarea[data-x]').filter(e=>e.offsetWidth).forEach(grow);
  if(focus){const t=document.querySelector(focus);if(t){t.scrollIntoView({block:'center'});t.animate?.([{background:'#fff2be'},{background:'transparent'}],{duration:1700})}}
 }
@@ -1784,6 +1800,13 @@ document.querySelectorAll('[data-face]').forEach(e=>e.innerHTML=face(e.dataset.f
 document.querySelectorAll('[data-rows]').forEach(e=>e.innerHTML=rowsHtml(e.dataset.rows));
 document.querySelectorAll('[data-oh]').forEach(e=>{if(STATIC_OH.has(e.dataset.oh))e.innerHTML=OH[e.dataset.oh]()});
 S=sample();fill();showPage('home');
+/* L01.3: rute lama tetap dibuka. #calk, #calk-C, #calk/2, #ca=2, #catatan-c dan #<id halaman> diarahkan ke bagian
+   yang sama, fokus ke judulnya. Draf tidak dimuat ulang, jadi jalur kembali tidak menghilangkan isian. */
+function ruteLama(){const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();if(!h)return;
+ const m=/^(?:calk|catatan|ca)(?:[-\/=_]?([a-f0-5]))?$/.exec(h);
+ if(m){const x=m[1];const j=x==null?0:/\d/.test(x)?+x:'abcdef'.indexOf(x);showPage('calk',j,null,true);return}
+ if(pages.some(a=>a[0]===h))showPage(h,0,null,true)}
+window.addEventListener('hashchange',ruteLama);ruteLama();
 /* ===== Tahap 4 konsolidasi 23 Des (LK-03, LK-05). Tambahan terpisah dari kode utama Studio. =====
    LK-05: di dalam portal (bingkai), menu bagian Studio tidak tampil berdampingan dengan menu Aklapedia; dibuka lewat
    satu tombol "Bagian LK", dengan nama halaman aktif di sebelahnya dan Simpan Draf, Pratinjau, Ekspor di kanan.
@@ -1916,7 +1939,7 @@ S=sample();fill();showPage('home');
   return Object.entries(sudah()).filter(([k,v])=>k.endsWith('|'+akhir)&&(U.has(k)?String(U.get(k).versi)!==String(v.versi):!v.ditinjau_versi_ok)).map(([k,v])=>({kunci:k,v,u:U.get(k)||null}))};
  const draf=u=>`Pada ${u.r.tanggal||'periode laporan'} terdapat transaksi ${u.r.jenis} dokumen ${u.r.dokumen||'-'} (${u.r.uraian||'tanpa uraian'})${u.r.nilai!=null?' senilai '+rp(u.r.nilai):''} yang belum dikoreksi sampai tanggal pelaporan.${u.kep.catatan?' Catatan penelaah: '+u.kep.catatan+'.':''} Penjelasan satker: ${u.kirim.penjelasan||'-'}`;
  function lencana(){
-  const n=belum().length+tinjau().length,b=document.querySelector('#index [data-to="calk"]');if(!b)return;
+  const n=belum().length+tinjau().length,b=document.querySelector('#index [data-ca="5"]');if(!b)return;/* L01: usulan semua menuju V.F */
   let s=b.querySelector('.ungkap-n');if(!n){if(s)s.remove();return}
   if(!s){s=document.createElement('span');s.className='ungkap-n';b.append(s)}
   s.textContent=n;s.setAttribute('aria-label',n+' transaksi perlu ditinjau untuk pengungkapan');
@@ -1995,7 +2018,12 @@ for(let [k,[t]] of Object.entries(opts4)){
 }
 $('chart3').style.display='none';
 let ix=0;
-document.querySelectorAll('#index button').forEach(b=>{let k=b.dataset.to,block=$(k),ts=block?[...block.querySelectorAll('textarea[data-x]')]:[],ok=ts.some(e=>e.value.trim()),progress=['home','periksa'].includes(k)?'':k==='sampul'?S.cov?2:0:k==='calk'?ok?1:0:['lra','neraca','lo','lpe'].includes(k)?(Object.keys(S.n).some(n=>n.startsWith((k==='neraca'?'nr':k)+'.'))?2:0):k==='lampiran'?1:2;b.dataset.prog=progress});
+const ST=['Belum diisi','Draf','Terisi'];
+const tulis=(b,progress)=>{b.dataset.prog=progress;let t=b.querySelector('.st');if(progress===''){if(t)t.remove();return}if(!t){t=document.createElement('span');t.className='st';b.append(t)}t.textContent=ST[progress]};
+document.querySelectorAll('#index button[data-to]').forEach(b=>{let k=b.dataset.to,block=$(k),progress=['home','periksa'].includes(k)?'':k==='sampul'?S.cov?2:0:['lra','neraca','lo','lpe'].includes(k)?(Object.keys(S.n).some(n=>n.startsWith((k==='neraca'?'nr':k)+'.'))?2:0):k==='lampiran'?1:2;tulis(b,progress)});
+/* L01: status per subbagian V.A–V.F, bukan satu status untuk seluruh CaLK. */
+const sl=all('#calk .slice'),pv=[];document.querySelectorAll('#index [data-ca]').forEach(b=>{const ts=sl[+b.dataset.ca]?[...sl[+b.dataset.ca].querySelectorAll('textarea[data-x]')]:[],n=ts.filter(e=>e.value.trim()).length,pr=!n?0:n===ts.length?2:1;pv.push(pr);tulis(b,pr)});
+{const g=document.querySelector('#index [data-grup="calk"]');if(g)tulis(g,pv.every(x=>x===2)?2:pv.some(x=>x>0)?1:0)}
 
 
  /* III-169–172: nominal dikunci hanya bila laporan pokok sudah diisi dari impor berkas sumber. */
