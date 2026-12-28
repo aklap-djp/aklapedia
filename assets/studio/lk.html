@@ -1643,10 +1643,12 @@ function pOUT(rows){const out=[];let keg='',kro='',pg=0;
 const KIND={rev:'Monitoring Revisi DIPA',out:'Laporan Output Anggaran',lra:'Laporan Realisasi Anggaran',lo:'Laporan Operasional',tb:'Neraca Percobaan Akrual'};
 async function importFiles(files){
  if(waiting)return;panel('import');waiting=true;$('bImp').disabled=true;try{const res=document.getElementById('impRes');res.innerHTML='<p class="msg">Membaca file...</p>';impBox.scrollIntoView?.({behavior:'smooth',block:'start'});
- const reps=[],notes=[],warn=[];
+ const reps=[],notes=[],warn=[],calon=[];
  for(const f of files){let rows;
   try{rows=await readRows(f)}catch(e){console.error(e.stack);warn.push(e?.message==='multi'?f.name+' • Pilih satu lembar laporan per berkas untuk mencegah penggabungan data.':e&&e.message==='lib'?`${f.name}: pembaca Excel tidak bisa dimuat. Periksa koneksi internet lalu coba lagi.`:`${f.name}: file tidak bisa dibaca.`);continue}
   const m=meta(rows);
+  /* III-473: berkas sumber yang dikenali dipakai ulang sebagai lampiran wajib, tanpa unggah dua kali. */
+  {const hd=rows.slice(0,10).map(r=>r.join(' ')).join(' ').toUpperCase(),j=m.kind==='lra'?'lra':m.kind==='lo'?'lo':m.kind==='tb'?'nca':m.kind==='tbx'?'nck':m.kind==='x'?(/PERUBAHAN EKUITAS/.test(hd)?'lpe':'nr'):null;if(j)calon.push({jenis:j,file:f})}
   if(!m.kind){warn.push(`${f.name}: bukan laporan yang dikenali template.`);continue}
   if(m.kind==='tbx'){warn.push(`${f.name}: Neraca Percobaan basis kas belum dipakai. Gunakan yang basis akrual.`);continue}
   if(m.kind==='x'){warn.push(`${f.name}: laporan ini tidak perlu diunggah, karena angkanya dihitung dari Neraca Percobaan dan Laporan Operasional.`);continue}
@@ -1686,7 +1688,7 @@ async function importFiles(files){
  res.innerHTML+='<p>Tujuan • '+esc(kodes[0]||(!S.sample&&S.id.kode)||'Periksa kode satker')+' · '+perTxt(per)+'. Angka pada bagian yang diimpor akan diganti. Pos tanpa data pada Neraca Percobaan dapat dihitung nol.</p>';
  if(missing)res.innerHTML+='<label class="bad"><input type="checkbox" id="confirmCode"> Saya sudah mencocokkan satker secara manual untuk berkas tanpa kode.</label>';
  act('Batal',shut);
- const go=act('Terapkan data',()=>{
+ const go=act('Terapkan data',()=>{try{window.akSumberTerapkan&&window.akSumberTerapkan(calon)}catch(e){}
  const original=JSON.stringify(S);
  try{apply()}catch(err){console.error(err);S=norm(JSON.parse(original));fill();res.innerHTML='<p class="bad">Gagal mengolah angka. Draf dipulihkan.</p>'}
  },'primary');
@@ -1795,13 +1797,42 @@ S=sample();fill();showPage('home');
  const FILES=new Map();
  const meta=()=>(S.lampFile??={});
  const kb=n=>n<1024*1024?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
- const kurang=()=>[...(!S.cov?[['Sampul',-1]]:[]),...LAMP.map((l,i)=>[l,i]).filter(([,i])=>i>0&&S.c['l.'+i]&&!FILES.has(i))];
+ /* III-473: delapan lampiran wajib untuk semua periode. Berkas sumber yang sudah dipakai mengisi angka dipakai ulang;
+    angka turunan (mis. LO dari Neraca Percobaan) tidak menggantikan berkas cetakan. Berkas kosong atau rusak tidak lolos. */
+ const WAJIB8=[['lra','Laporan Realisasi Anggaran'],['nr','Neraca'],['lo','Laporan Operasional'],['lpe','Laporan Perubahan Ekuitas'],['nck','Neraca Percobaan Kas'],['nca','Neraca Percobaan Akrual'],['kkt','Kertas Kerja Telaah Laporan Keuangan'],['bmn','Laporan Barang Milik Negara']];
+ const TERCAKUP=new Set([1,2,4]); // Nercob, KK Telaah dan BMN kini wajib (III-473), tidak diminta dua kali.
+ const WF=new Map(),wMeta=()=>(S.wajibFile??={}),sMeta=()=>(S.sumberBerkas??={});
+ const baca8=f=>f.slice(0,8).arrayBuffer?f.slice(0,8).arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(f.slice(0,8))});
+ const tandaSah=async f=>{try{if(!f||!f.size)return false;if(/\.(csv|tsv|txt|html?)$/i.test(f.name))return true;const b=new Uint8Array(await baca8(f)),h=[...b.slice(0,4)].map(x=>x.toString(16).padStart(2,'0')).join('');
+   if(/\.(csv|tsv|txt)$/i.test(f.name))return true;return h==='25504446'||h.startsWith('504b0304')||h==='d0cf11e0'||h.startsWith('ffd8ff')||h==='89504e47'||/\.(html?)$/i.test(f.name)}catch(e){return false}};
+ window.akSumberTerapkan=list=>{(list||[]).forEach(({jenis,file})=>{tandaSah(file).then(ok=>{if(!ok)return;WF.set(jenis,{file,dari:'sumber'});sMeta()[jenis]={nama:file.name,ukuran:file.size};touch();refresh()})})};
+ const wajibStatus=j=>{const x=WF.get(j),m=wMeta()[j]||sMeta()[j];if(x&&x.sah!==false)return{ok:true,teks:(x.dari==='sumber'?'Dari berkas sumber · ':'Diunggah · ')+x.file.name};if(x&&x.sah===false)return{ok:false,teks:'Berkas kosong atau tidak dapat dibuka'};if(m)return{ok:false,teks:'Perlu ditautkan ulang · '+m.nama};
+  if(j==='lo'&&(S.src||{})&&Object.values(S.src||{}).includes('tb'))return{ok:false,teks:'Cetakan LO belum tersedia · angka LO dari Neraca Percobaan tidak menggantikan berkas'};return{ok:false,teks:'Belum ada berkas'}};
+ const kurangWajib=()=>WAJIB8.filter(([j])=>!wajibStatus(j).ok).map(([j,l])=>[l+' (wajib)',j]);
+ function gambarWajib(){const sec=$('lampiran');if(!sec)return;let box=$('lampWajib');if(!box){box=document.createElement('div');box.id='lampWajib';box.className='noexp';const ref=sec.querySelector('[data-oh="lampChk"]');ref?ref.before(box):sec.append(box)}
+  const n=WAJIB8.filter(([j])=>wajibStatus(j).ok).length,h=document.createElement('p');h.innerHTML='<b>Lampiran wajib</b> · '+n+' dari 8 tersedia';
+  const tw=tw3()?Object.assign(document.createElement('p'),{className:'lamp-tw',textContent:'Untuk penyusunan LK Triwulan III, Anda dapat menggunakan Laporan BMN Semester I tahun anggaran yang sama.'}):null;
+  const ul=document.createElement('div');WAJIB8.forEach(([j,l])=>{const st=wajibStatus(j),w=document.createElement('div');w.className='lamp-baris';w.dataset.wajib=j;
+   const t=document.createElement('span');t.className='lamp-st '+(st.ok?'ok':'wajib');t.textContent=l+' · '+st.teks;
+   const pilih=document.createElement('input');pilih.type='file';pilih.hidden=true;pilih.accept='.pdf,.xlsx,.xls,.csv,.tsv,.txt,.jpg,.jpeg,.png';pilih.dataset.wajibFile=j;
+   pilih.onchange=async()=>{const x=pilih.files&&pilih.files[0];if(!x)return;if(x.size>BATAS){msg('Berkas lebih dari 20 MB. Kecilkan dulu sebelum dilampirkan.');return}const ok=await tandaSah(x);WF.set(j,{file:x,dari:'unggah',sah:ok});if(ok)wMeta()[j]={nama:x.name,ukuran:x.size};else msg(x.name+': berkas kosong atau tidak dapat dibuka.');touch();refresh()};
+   const b=document.createElement('button');b.type='button';b.textContent=st.ok?'Ganti':'Unggah';b.onclick=()=>pilih.click();
+   w.append(t,b,pilih);if(st.ok){const hp=document.createElement('button');hp.type='button';hp.textContent='Hapus';hp.onclick=()=>{WF.delete(j);delete wMeta()[j];delete sMeta()[j];touch();refresh()};w.append(hp)}ul.append(w)});
+  box.replaceChildren(h,...(tw?[tw]:[]),ul)}
+ const kurang=()=>[...(!S.cov?[['Sampul',-1]]:[]),...kurangWajib(),...LAMP.map((l,i)=>[l,i]).filter(([,i])=>i>0&&!TERCAKUP.has(i)&&S.c['l.'+i]&&!FILES.has(i))];
+ /* III-476: progres = syarat wajib terpenuhi ÷ seluruh syarat wajib yang relevan (identitas, sampul, empat laporan pokok,
+    delapan lampiran wajib, lampiran tambahan yang dipilih, pemeriksaan manual). Narasi opsional tidak menurunkan progres. */
+ const progres=()=>{const aktif=['lra','nr','lo','lpe'].map(t=>Object.keys(S.n).some(k=>k.startsWith(t+'.')&&k.endsWith('.c')&&has(k)));
+  const man=MAN.every((_,i)=>S.c['m.'+i]);const sy=[!!(S.id.kode&&S.id.nama),!!S.cov,...aktif,...WAJIB8.map(([j])=>wajibStatus(j).ok),...LAMP.map((_,i)=>[i]).filter(([i])=>i>0&&!TERCAKUP.has(i)&&S.c['l.'+i]).map(([i])=>FILES.has(i)),man];
+  const n=sy.filter(Boolean).length;return{terpenuhi:n,total:sy.length,persen:sy.length?Math.round(n/sy.length*100):null}};
+ window.akProgres=progres;
  const BATAS=20*1024*1024;
  function baris(i){
   const inp=document.querySelector(`input[data-c="l.${i}"]`);if(!inp)return;
   const lbl=inp.closest('label');let w=lbl.nextElementSibling;
   if(!w||!w.classList.contains('lamp-baris')){w=document.createElement('div');w.className='lamp-baris noexp';w.dataset.lamp=i;lbl.after(w)}
-  if(!i){S.c['l.0']=inp.checked=inp.disabled=true;w.textContent='Otomatis · mengikuti sumber laporan pokok';return}const dipilih=!!S.c['l.'+i],f=FILES.get(i),m=meta()[i];
+  if(!i){S.c['l.0']=inp.checked=inp.disabled=true;w.textContent='Wajib · berkas LRA, Neraca, LO dan LPE ada di Lampiran wajib';return}
+  if(TERCAKUP.has(i)){S.c['l.'+i]=inp.checked=inp.disabled=true;w.textContent='Wajib · unggah di Lampiran wajib di atas';return}const dipilih=!!S.c['l.'+i],f=FILES.get(i),m=meta()[i];
   const st=document.createElement('span');st.className='lamp-st';
   if(!dipilih)st.textContent=f?'Tidak disertakan · berkas tetap tersimpan sementara':'Tidak disertakan';
   else if(f){st.textContent='Diunggah · '+f.name+' ('+kb(f.size)+')';st.classList.add('ok')}
@@ -1816,8 +1847,8 @@ S=sample();fill();showPage('home');
   if(f){aksi.push(b('Lihat',()=>{const u=URL.createObjectURL(f);window.open(u,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(u),60000)}),b('Ganti',()=>pilih.click()),b('Hapus',()=>{FILES.delete(i);delete meta()[i];touch();refresh()}))}
   w.replaceChildren(st,...aksi,pilih);
  }
- const gambarLamp=()=>LAMP.forEach((_,i)=>baris(i));
- window.akLampiran={berkas:()=>new Map(FILES),kurang:()=>kurang().map(([l])=>l)};
+ const gambarLamp=()=>{LAMP.forEach((_,i)=>baris(i));gambarWajib();const pr=progres();if($('done')&&pr.persen!=null){$('done').textContent=`${pr.terpenuhi} dari ${pr.total} syarat wajib terpenuhi (${pr.persen}%)`;$('track').style.width=pr.persen+'%'}};
+ window.akLampiran={berkas:()=>new Map(FILES),kurang:()=>kurang().map(([l])=>l),wajib:()=>WAJIB8.filter(([j])=>wajibStatus(j).ok).length,wajibStatus};
 
  /* Ekspor final diblokir bila ada lampiran dipilih tanpa berkas. Pratinjau dan simpan draf tetap bisa. */
  const FINAL=['bDoc','bHtml','printBtn'];

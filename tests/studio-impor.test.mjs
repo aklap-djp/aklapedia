@@ -84,22 +84,22 @@ test('S40 LK-03: lampiran tambahan yang dipilih wajib diunggah; ekspor final ter
   const s = await buka(), { w, d, jeda, tombol } = s;
   const ekspor = async () => { d.querySelector('#bar [data-ui="export"]').click(); await jeda(); };
   const tutup = async () => { d.getElementById('close').click(); await jeda(); };
-  const cek = d.querySelector('input[data-c="l.2"]'); cek.checked = true; cek.dispatchEvent(new w.Event('change', { bubbles: true })); await jeda();
-  const st = () => d.querySelector('[data-lamp="2"] .lamp-st').textContent;
+  const cek = d.querySelector('input[data-c="l.3"]'); cek.checked = true; cek.dispatchEvent(new w.Event('change', { bubbles: true })); await jeda();
+  const st = () => d.querySelector('[data-lamp="3"] .lamp-st').textContent;
   assert.equal(st(), 'Dipilih · unggah berkas');
   await ekspor();
   assert.equal(d.getElementById('bDoc').disabled, true); assert.equal(d.getElementById('printBtn').disabled, true);
-  assert.match(d.getElementById('lampBlok').textContent, /Lengkapi berkas[\s\S]*Sampul[\s\S]*Kertas Kerja Telaah/);
+  assert.match(d.getElementById('lampBlok').textContent, /Lengkapi berkas[\s\S]*Sampul[\s\S]*Hasil Rekonsiliasi SAKTI/);
   assert.equal(d.getElementById('bSave').disabled, false, 'simpan draf tetap bisa');
   await tutup();
   // Unggah berkas fiktif.
-  const inp = d.querySelector('[data-lamp="2"] input[type=file]');
-  Object.defineProperty(inp, 'files', { value: [new w.File(['%PDF-1.4 fiktif'], 'kertas-kerja-fiktif.pdf', { type: 'application/pdf' })], configurable: true });
+  const inp = d.querySelector('[data-lamp="3"] input[type=file]');
+  Object.defineProperty(inp, 'files', { value: [new w.File(['%PDF-1.4 fiktif'], 'rekon-fiktif.pdf', { type: 'application/pdf' })], configurable: true });
   inp.dispatchEvent(new w.Event('change')); await jeda();
-  assert.match(st(), /^Diunggah · kertas-kerja-fiktif\.pdf/);
+  assert.match(st(), /^Diunggah · rekon-fiktif\.pdf/);
   await ekspor();
-  // Batch III (III-109–114): sampul wajib sebelum ekspor final, jadi yang tersisa hanya Sampul.
-  assert.equal(d.getElementById('bDoc').disabled, true); assert.doesNotMatch(d.getElementById('lampBlok').textContent, /Kertas Kerja/);
+  // Batch III (III-109–114, III-473): yang tersisa sampul dan lampiran wajib, bukan lampiran tambahan ini.
+  assert.equal(d.getElementById('bDoc').disabled, true); assert.doesNotMatch(d.getElementById('lampBlok').textContent, /Hasil Rekonsiliasi SAKTI/);
   await tutup();
   // Simpan draf: JSON hanya memuat nama berkas. Buka ulang: perlu ditautkan ulang dan ekspor kembali terblokir.
   let json = '';
@@ -107,7 +107,7 @@ test('S40 LK-03: lampiran tambahan yang dipilih wajib diunggah; ekspor final ter
   w.HTMLAnchorElement.prototype.click = function () {};
   d.getElementById('bSave').click(); await jeda(100);
   const draf = JSON.parse(json);
-  assert.deepEqual(draf.lampFile['2'], { nama: 'kertas-kerja-fiktif.pdf', ukuran: 15, tipe: 'application/pdf' });
+  assert.deepEqual(draf.lampFile['3'], { nama: 'rekon-fiktif.pdf', ukuran: 15, tipe: 'application/pdf' });
   assert.doesNotMatch(json, /PDF-1\.4/, 'isi berkas tidak masuk draf');
   if (!w.Blob.prototype.text) w.Blob.prototype.text = function () { return new Promise((r) => { const fr = new w.FileReader(); fr.onload = () => r(fr.result); fr.readAsText(this); }); };
   const fo = d.getElementById('fOpen');
@@ -115,12 +115,12 @@ test('S40 LK-03: lampiran tambahan yang dipilih wajib diunggah; ekspor final ter
   fo.dispatchEvent(new w.Event('change'));
   let ya; for (let i = 0; i < 40 && !(ya = tombol(/^\s*Buka draf/)); i++) await jeda(40);
   assert.ok(ya, 'konfirmasi buka draf: ' + d.getElementById('msg').textContent); ya.click(); await jeda(150);
-  assert.match(st(), /^Perlu ditautkan ulang · kertas-kerja-fiktif\.pdf/);
+  assert.match(st(), /^Perlu ditautkan ulang · rekon-fiktif\.pdf/);
   await ekspor(); assert.equal(d.getElementById('bHtml').disabled, true); await tutup();
   // Batalkan pilihan: tidak lagi wajib.
-  const c2 = d.querySelector('input[data-c="l.2"]'); c2.checked = false; c2.dispatchEvent(new w.Event('change', { bubbles: true })); await jeda();
+  const c2 = d.querySelector('input[data-c="l.3"]'); c2.checked = false; c2.dispatchEvent(new w.Event('change', { bubbles: true })); await jeda();
   assert.equal(st(), 'Tidak disertakan');
-  await ekspor(); assert.doesNotMatch(d.getElementById('lampBlok').textContent, /Kertas Kerja/); assert.match(d.getElementById('lampBlok').textContent, /Sampul/);
+  await ekspor(); assert.doesNotMatch(d.getElementById('lampBlok').textContent, /Hasil Rekonsiliasi SAKTI/); assert.match(d.getElementById('lampBlok').textContent, /Sampul/);
 });
 
 test('S41 LK-05: di dalam portal (bingkai) menu bagian tidak tampil berdampingan; dibuka lewat tombol Bagian LK', async () => {
@@ -159,4 +159,26 @@ test('N474.1 / N474.2 / L03 satu rumus perubahan: dari nol, keduanya nol, pemban
   assert.match(R.nsd(-140, -100), /^defisit melebar sebesar Rp40 atau 40/);
   assert.match(R.nsd(20, -100), /^berubah dari defisit menjadi surplus \(selisih Rp120 atau 120/);
   for (const v of [R.pcN(50, 0), R.pcN(0, 0), R.pcN(1, 0)]) assert.ok(v === null || Number.isFinite(v), 'tanpa NaN atau Infinity');
+});
+
+test('N473.1 / N476.1 delapan lampiran wajib: berkas sumber dipakai ulang, BMN kosong ditolak, pesan TW III; progres ikut syarat wajib', async () => {
+  const s = await buka(), { w, d, jeda } = s;
+  await s.impor(['A.tsv', A]); await s.terapkan(); await jeda(100);
+  const L = w.akLampiran;
+  assert.equal(L.wajibStatus('nca').ok, true, 'Neraca Percobaan Akrual dari berkas sumber');
+  assert.match(L.wajibStatus('lo').teks, /Cetakan LO belum tersedia/);
+  const isi = (j, nama, isiBerkas) => { const inp = d.querySelector(`input[data-wajib-file="${j}"]`); Object.defineProperty(inp, 'files', { value: [new w.File([isiBerkas], nama, { type: 'application/pdf' })], configurable: true }); inp.dispatchEvent(new w.Event('change')); };
+  isi('bmn', 'bmn-kosong.pdf', ''); await jeda(120);
+  assert.equal(L.wajibStatus('bmn').ok, false, 'berkas kosong tidak lolos');
+  for (const j of ['lra', 'nr', 'lo', 'lpe', 'nck', 'kkt']) { isi(j, j + '.pdf', '%PDF-1.4 fiktif'); await jeda(60); }
+  assert.equal(L.wajib(), 7);
+  isi('bmn', 'bmn-smt1.pdf', '%PDF-1.4 fiktif'); await jeda(120);
+  assert.equal(L.wajib(), 8);
+  const id = (k, v) => { const e = d.querySelector(`[data-i="${k}"]`); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); };
+  id('jenis', [...d.querySelectorAll('[data-i="jenis"] option')].find((o) => /Triwulan/.test(o.textContent)).value); await jeda(80);
+  assert.match(d.getElementById('lampWajib').textContent, /Laporan BMN Semester I tahun anggaran yang sama/);
+  const p0 = w.akProgres(); assert.ok(p0.total > 0 && p0.persen < 100);
+  d.querySelector('[data-wajib="bmn"] button:last-of-type').click(); await jeda(80);
+  assert.equal(L.wajib(), 7); assert.ok(w.akProgres().terpenuhi < p0.terpenuhi, 'progres turun saat lampiran wajib dihapus');
+  assert.ok(L.kurang().some((x) => /Barang Milik Negara \(wajib\)/.test(x)), 'final tertahan');
 });
