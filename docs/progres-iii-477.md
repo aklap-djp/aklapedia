@@ -20,7 +20,10 @@ Aturan paket: tanpa push ke main, tanpa deploy, tanpa migrasi produksi, data sin
 - `tools/pratinjau.mjs` membuat halaman statis data sintetis; diukur di Chrome 28 Des: 120 kasus sesudah lulus semua.
 - Tangkapan: aklapedia-dokumen/batch-III-477/bukti-sesudah/ (internal).
 
-## Berikutnya (ID kerja berikutnya: I01)
-- Tahap 3 impor: I01–I04, III-464–467, III-470.
+- Tahap 3 (I01–I03, III-467, III-470, I02): migrasi 20261228120000_iii477_impor.sql, assets/js/impor-cetakan.js,
+  assets/js/kelola-impor.js. Pengenal 16 jenis diuji lokal terhadap pengurai lama: jumlah baris sama untuk semua jenis.
+
+## Berikutnya (ID kerja berikutnya: I04.1)
+- Sisa tahap 3: I04 (master dari SUM, simulasi per satker, antrean tinjau), III-464 (penautan koreksi), III-465/466 bersama V01.
 - Sisa tahap 1: UI06 favicon/logo login, UI08 versi aset (cache), A03 Beranda draf aktif, M03.1/M03.3.
-- Belum di produksi: migrasi 20261228100000 dan 20261228110000, isi master internal.
+- Belum di produksi: migrasi 20261228100000, 20261228110000, 20261228120000, isi master internal.
