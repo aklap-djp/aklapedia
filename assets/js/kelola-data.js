@@ -147,7 +147,56 @@
       if (er) return galat(pesanGalat(er));
       pm.textContent = 'Versi baru tersimpan.'; pm.className = 'mi-msg'; f.reset(); gambarMaster();
     });
-    kMaster.append(bar, info, t.w, el('h3', '', 'Tambah atau ubah aturan'), f);
+    // I04: usulan dari SUM Telaah Akun (kolom AKUN dan KETERANGAN), ditinjau dan disimulasikan sebelum disimpan sebagai Ditunda.
+    const kSum = el('section', 'kd-sum'); kSum.id = 'kd-sum';
+    const iSum = el('input'); iSum.type = 'file'; iSum.id = 'kd-sum-berkas'; iSum.accept = '.xlsx,.csv,.tsv,.txt';
+    const lSum = el('label', 'kd-unggah kd-zona'); lSum.append(el('span', '', 'Pilih workbook atau sheet SUM Telaah Akun. Hanya kolom AKUN (teks) dan KETERANGAN yang dipakai; jawaban satker dan catatan pemeriksa tidak dipakai.'), iSum);
+    const hSum = el('div', 'kd-hasil'); hSum.id = 'kd-sum-hasil';
+    const pSum = el('p', 'mi-msg'); pSum.setAttribute('role', 'status');
+    const LABEL_H = { sama: 'Sama', usulan: 'Usulan baru', baru: 'Kode baru', kosong: 'Keterangan kosong', kode_tidak_sah: 'Kode tidak sah', ganda: 'Kode ganda', terlalu_panjang: 'Perlu diringkas', status_beda: 'Status berbeda' };
+    const simulasi = async (kode, wadah) => {
+      const { data: r, error: e } = await SB.rpc('simulasi_master', { p_kode: kode });
+      if (e) { wadah.textContent = pesanGalat(e); return; }
+      const ts = tabel(['Satker', 'Baris', 'Nilai']);
+      isiBaris(ts.tb, r.satker.map((x) => [`${x.kode_satker} ${x.nama_satker}`, fmt(x.baris), fmt(x.nilai)]), 'Tidak ada satker dengan saldo Telaah Akun untuk kode ini pada posisi aktif.', 3);
+      wadah.replaceChildren(el('h4', '', `Simulasi ${kode} · versi ${r.versi || '-'} (${LABEL_ST[r.status_master] || 'belum ada'})${r.berlaku_sekarang ? '' : ': belum memberi tugas sampai diaktifkan'}`), ts.w,
+        ...(r.dikecualikan.length ? [el('p', 'kd-ket', `Dikecualikan: ${r.dikecualikan.map((x) => x.kode_satker).join(', ')}.`)] : []));
+    };
+    iSum.addEventListener('change', async () => {
+      const fl = iSum.files[0]; if (!fl || !window.AK_CETAKAN) return;
+      pSum.textContent = 'Membaca SUM…'; hSum.replaceChildren();
+      try {
+        const b = await window.AK_CETAKAN.bacaBerkas(fl.name, await fl.arrayBuffer());
+        const sh = b.sheets.find((x) => x.jenis === 'SUM Telaah Akun');
+        if (!sh) { pSum.textContent = 'Sheet SUM Telaah Akun tidak ditemukan (judul kolom AKUN, URAIAN AKUN, KETERANGAN, TELAAH, NERACA, SELISIH).'; return; }
+        const baris = window.AK_CETAKAN.bacaSum(sh).map((x) => ({ kode_akun: x.kode_akun, uraian: x.uraian, keterangan: x.keterangan, baris: x.baris }));
+        const { data: r, error: e } = await SB.rpc('tinjau_master_sum', { p_baris: baris });
+        if (e) { pSum.textContent = pesanGalat(e); return; }
+        pSum.textContent = '';
+        const hitungH = {}; r.baris.forEach((x) => { hitungH[x.hasil] = (hitungH[x.hasil] || 0) + 1; });
+        const ringkas = el('p', 'kd-ket', `${fmt(r.baris.length)} baris SUM · ` + Object.entries(hitungH).map(([k, n]) => `${LABEL_H[k] || k} ${fmt(n)}`).join(' · ') + (r.bentrok.length ? ` · aturan aktif tumpang tindih: ${r.bentrok.join(', ')}` : ''));
+        const tt = tabel(['Kode', 'Hasil', 'Berlaku sekarang', 'Usulan dari SUM', 'Alasan', '']);
+        const simWadah = el('div', 'kd-sim'); simWadah.id = 'kd-sum-sim';
+        isiBaris(tt.tb, r.baris.map((x) => { const bS = tombol('Simulasi'); bS.disabled = !/^\d{6}$/.test(x.kode_akun); bS.addEventListener('click', () => simulasi(x.kode_akun, simWadah));
+          return [x.kode_akun, LABEL_H[x.hasil] || x.hasil, x.instruksi_berlaku || '-', x.usulan || '-', x.alasan || '', bS]; }), 'Tidak ada baris.', 6);
+        const nUsul = r.baris.filter((x) => x.hasil === 'usulan' || x.hasil === 'baru').length;
+        const lA = el('label', 'kd-field'), iA = el('input', 'ak-input'); iA.id = 'kd-sum-alasan'; iA.maxLength = 300; lA.append(el('span', '', 'Alasan usulan'), iA);
+        const bU = tombol(`Simpan ${fmt(nUsul)} usulan sebagai Ditunda`, 'mi-btn-utama'); bU.id = 'kd-sum-usulkan'; bU.disabled = !nUsul;
+        bU.addEventListener('click', async () => {
+          if (iA.value.trim().length < 5) { pSum.textContent = 'Tuliskan alasan usulan.'; iA.focus(); return; }
+          bU.disabled = true;
+          const { data: u, error: e2 } = await SB.rpc('usulkan_master', { p_baris: baris, p_alasan: iA.value.trim() });
+          bU.disabled = false;
+          if (e2) { pSum.textContent = pesanGalat(e2); return; }
+          pSum.textContent = `${fmt(u.ditunda)} usulan tersimpan sebagai Ditunda; ${fmt(u.dilewati)} baris tidak diusulkan. Aktifkan satu per satu lewat formulir di bawah setelah ditinjau.`;
+          gambarMaster();
+        });
+        hSum.replaceChildren(ringkas, tt.w, simWadah, lA, bU);
+      } catch (er) { pSum.textContent = 'Berkas SUM tidak bisa dibaca: ' + String(er.message || er); }
+      finally { iSum.value = ''; }
+    });
+    kSum.append(el('h3', '', 'Usulan dari SUM Telaah Akun'), lSum, hSum, pSum);
+    kMaster.append(bar, info, t.w, kSum, el('h3', '', 'Tambah atau ubah aturan'), f);
   };
 
   let dimuat = false;

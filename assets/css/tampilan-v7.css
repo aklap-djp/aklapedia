@@ -475,3 +475,5 @@ html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
 }
 .kd-kartu{grid-template-columns:minmax(0,1fr)}
 .kd-cakupan{min-inline-size:0}
+.kd-sum{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);margin-top:8px}
+.kd-sim{display:grid;gap:6px}

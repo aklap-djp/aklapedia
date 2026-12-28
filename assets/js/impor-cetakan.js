@@ -219,7 +219,8 @@
   };
   const bacaSum = (sh) => {
     const rows = sh.rows || [], h = cariJudul(rows, DIKENAL_LAIN[2][1]).i, out = [];
-    for (let i = h + 1; i < rows.length; i++) { const r = rows[i] || [], a = String(r[0] || '').trim(); if (!/^\d{6}$/.test(a)) continue; out.push({ kode_akun: a, uraian: c(r, 1), keterangan: c(r, 2), telaah: num(c(r, 3)), neraca: num(c(r, 4)), selisih: num(c(r, 5)), baris: i + 1 }); }
+    // Kode disimpan sebagai teks apa adanya; yang bukan 6 angka tetap dikirim agar server menandainya untuk ditinjau.
+    for (let i = h + 1; i < rows.length; i++) { const r = rows[i] || [], a = String(r[0] == null ? '' : r[0]).trim(); if (!a || /total|jumlah/i.test(a)) continue; out.push({ kode_akun: a, uraian: c(r, 1), keterangan: c(r, 2), telaah: num(c(r, 3)), neraca: num(c(r, 4)), selisih: num(c(r, 5)), baris: i + 1 }); }
     return out;
   };
   const BULAN_RE = 'januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember';

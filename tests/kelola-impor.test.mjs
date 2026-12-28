@@ -90,3 +90,25 @@ test('I01.1 / I01.2 tiga jenis dari berkas bernama acak, rekap sebagai pembandin
   assert.deepEqual(galat.filter((g) => !/Could not parse CSS/.test(g)), []);
   assert.deepEqual(h2.galat.filter((g) => !/Could not parse CSS/.test(g)), []);
 });
+
+test('I04 usulan dari SUM: tinjau per baris, simulasi satker, simpan sebagai Ditunda tanpa aktif otomatis', async () => {
+  const db = T.S.db;
+  await db.query("insert into public.master_instruksi (kode_akun, status, instruksi, alasan) values ('970141', 'aktif', 'Jelaskan saldo akun uji SUM.', 'Uji UI')");
+  await db.query("insert into public.telaah_rincian (id, urut, kode_satker, jenis, dokumen, uraian, nilai) values ('tsum-1', 95001, $1, 'Telaah Akun', 'Akun 970141', 'uji', 10)", [S1.kode_satker]);
+  const sa = await T.akun('ki.sum@kemenkeu.go.id', [['super_admin', 'nasional']]);
+  const { w, d, galat } = await T.buka('#hal=hal-kelola', sa.palsu); pasang(w); await T.jeda(600);
+  const sum = xlsx([{ nama: 'SUM', rows: [['AKUN', 'URAIAN AKUN', 'KETERANGAN', 'TELAAH', 'NERACA', 'SELISIH'],
+    ['970141', 'Akun uji SUM', 'Jelaskan saldo akun uji SUM beserta rencana penyelesaiannya.', 10, 10, 0],
+    ['970142', 'Akun kosong', '', 0, 0, 0], ['97014', 'Kode pendek', 'Teks.', 0, 0, 0]] }]);
+  const i = d.getElementById('kd-sum-berkas'); Object.defineProperty(i, 'files', { value: [berkas('sum-acak.xlsx', sum)], configurable: true });
+  i.dispatchEvent(new w.Event('change')); await T.jeda(900);
+  const isi = d.getElementById('kd-sum-hasil').textContent;
+  assert.match(isi, /970141\s*Usulan baru/); assert.match(isi, /Keterangan kosong/); assert.match(isi, /Kode tidak sah/);
+  [...d.querySelectorAll('#kd-sum-hasil button')].find((b) => b.textContent === 'Simulasi').click(); await T.jeda(600);
+  assert.match(d.getElementById('kd-sum-sim').textContent, new RegExp(S1.kode_satker));
+  d.getElementById('kd-sum-alasan').value = 'Usulan dari SUM uji tampilan';
+  d.getElementById('kd-sum-usulkan').click(); await T.jeda(1200);
+  const v = (await db.query("select versi, status from public.master_instruksi where kode_akun = '970141' order by versi")).rows;
+  assert.deepEqual(v.map((x) => x.status), ['aktif', 'ditunda']);
+  assert.deepEqual(galat.filter((g) => !/Could not parse CSS/.test(g)), []);
+});

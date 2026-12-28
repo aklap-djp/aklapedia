@@ -169,7 +169,7 @@
           pesan.textContent = `Mengunggah rincian ${fmt(Math.min(urut, rincian.length))} dari ${fmt(rincian.length)}…`;
         }
         const sSum = ikut.find((s) => s.jenis === 'SUM Telaah Akun');
-        if (sSum) { const r = await SB.from('sum_telaah_akun').insert(sSum.hasil.sum.map((x) => ({ paket_id: id, kode_akun: x.kode_akun, telaah: x.telaah, neraca: x.neraca, selisih: x.selisih }))); if (r.error) throw r.error; }
+        if (sSum) { const r = await SB.from('sum_telaah_akun').insert(sSum.hasil.sum.filter((x) => /^\d{6}$/.test(x.kode_akun)).map((x) => ({ paket_id: id, kode_akun: x.kode_akun, telaah: x.telaah, neraca: x.neraca, selisih: x.selisih }))); if (r.error) throw r.error; }
         st.draf = id; await ctx.muat(); await pratinjau(id, false);
       } catch (e) { pesan.textContent = pesanGalat(e) + ' Posisi aktif tidak berubah.'; }
       finally { bUnggah.disabled = false; }
