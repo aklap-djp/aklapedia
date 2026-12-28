@@ -423,7 +423,7 @@
       const semuaHal = async (q0) => { try { const out = []; for (let i = 0; ; i += 1000) { const r = await q0().order('id', { ascending: true }).range(i, i + 999); if (r.error) return r; out.push(...(r.data || [])); if ((r.data || []).length < 1000) return { data: out, error: null }; } } catch (e) { return { data: null, error: e }; } };
       const [a, k, m, bk] = await Promise.all([
         semuaHal(() => SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at,nilai')),
-        semuaHal(() => SB.from('tindak_lanjut_keputusan').select('id,tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,peristiwa,merujuk,created_at')).then((r) => (r.error ? semuaHal(() => SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at')) : r)),
+        semuaHal(() => SB.from('tindak_lanjut_keputusan').select('id,tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,peristiwa,merujuk,created_at,posisi_data')).then((r) => (r.error ? semuaHal(() => SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at')) : r)),
         semuaHal(() => SB.from('percakapan_temuan').select('id,id_baris,peran,isi,minta_bukti,created_at')),
         semuaHal(() => SB.from('bukti_temuan').select('id,id_baris,objek,nama_berkas,ukuran,created_at'))
       ]);
