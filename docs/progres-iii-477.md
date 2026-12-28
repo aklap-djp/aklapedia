@@ -13,10 +13,14 @@ Aturan paket: tanpa push ke main, tanpa deploy, tanpa migrasi produksi, data sin
 - M03: Susun Pesan dibuka di Monitoring; checklist kesiapan dihapus. M04: satker tunggal dari akun.
 - III-463 master 53 kode: migrasi 20261228100000 (46/1/6, aman berulang, konflik dicatat); UI07 Kelola Data.
 
-## Bukti visual
-- `tools/pratinjau.mjs` membuat halaman statis data sintetis sebelum/sesudah. Browser cloud dan Chrome tidak dapat membuka claude.ai;
-  gist ditolak proxy. Menunggu izin cabang pratinjau atau cara lain.
+- Tahap 2 (III-477, A01, A02, III-469): migrasi 20261228110000, Masuk meminta kode satker, Admin memutus permohonan.
+- Master: repo hanya mekanisme (pasang_master_awal); isi 53 kode di berkas internal migrasi-master53-isi.sql.
 
-## Berikutnya
-- Tahap 2: A01, A02, III-469, III-477.
-- UI06 favicon/logo login, UI08 versi aset (cache), A03 Beranda draf aktif.
+## Bukti visual
+- `tools/pratinjau.mjs` membuat halaman statis data sintetis; diukur di Chrome 28 Des: 120 kasus sesudah lulus semua.
+- Tangkapan: aklapedia-dokumen/batch-III-477/bukti-sesudah/ (internal).
+
+## Berikutnya (ID kerja berikutnya: I01)
+- Tahap 3 impor: I01–I04, III-464–467, III-470.
+- Sisa tahap 1: UI06 favicon/logo login, UI08 versi aset (cache), A03 Beranda draf aktif, M03.1/M03.3.
+- Belum di produksi: migrasi 20261228100000 dan 20261228110000, isi master internal.
