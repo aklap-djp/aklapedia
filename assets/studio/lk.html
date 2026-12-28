@@ -1889,7 +1889,9 @@ S=sample();fill();showPage('home');
    const add=document.createElement('button');add.type='button';add.className='primary';add.textContent='Tambahkan ke CaLK';
    add.onclick=()=>{if(sudah()[u.kunci]||add.disabled)return;add.disabled=true;const x=sel.value,l=sel.options[sel.selectedIndex].text,teks=ta.value.trim();if(!teks){add.disabled=false;return}
     S.x[x]=(S.x[x]?S.x[x].replace(/\s+$/,'')+'\n\n':'')+teks;sudah()[u.kunci]={baris:u.baris,tujuan:x,label:l,versi:u.versi,waktu:new Date().toISOString()};
-    const e=document.querySelector(`textarea[data-x="${x}"]`);if(e){e.value=S.x[x];grow(e)}touch();refresh();msg('Ditambahkan ke '+l+'.')};
+    const e=document.querySelector(`textarea[data-x="${x}"]`);if(e){e.value=S.x[x];grow(e)}touch();refresh();msg('Ditambahkan ke '+l+'.');
+    /* III-468: narasi sudah masuk draf laporan ini; kirim hanya metadata status (tanpa isi draf). */
+    try{const P=window.parent;if(P&&P!==window&&P.AK&&P.AK.tutupCalk)P.AK.tutupCalk(u.baris,'studio',akhirLaporan(),l).then(h=>{const e2=sudah()[u.kunci];if(!e2)return;e2.sinkron=h&&!h.error?'ok':'gagal';touch();if(e2.sinkron!=='ok')msg('Ditambahkan ke '+l+'. Tersimpan di perangkat, status pengungkapan belum tersinkron; coba buka ulang Studio saat tersambung.')})}catch(err){}};
    w.append(t,ta,sel,add);k.append(w);
   });
   tinjau().forEach(({kunci,v,u})=>{
@@ -1906,6 +1908,8 @@ S=sample();fill();showPage('home');
  .ungkap-item{border-top:1px solid #f0d58a;padding-top:10px;margin-top:10px}.ungkap-ref{font-size:12.5px;color:#5d4a10}.ungkap-ubah{color:#8a3b00;font-weight:650}
  .ungkap-item select{margin:0 8px 8px 0}`;document.head.append(css);
  const rf=refresh;refresh=function(){const h=rf.apply(this,arguments);try{lencana();kotak()}catch(e){}return h};
+ /* Penyelesaian yang belum tersinkron dicoba lagi saat Studio dibuka (hanya metadata). */
+ setTimeout(()=>{try{const P=window.parent;if(!P||P===window||!P.AK||!P.AK.tutupCalk)return;Object.values(sudah()).filter(v=>v&&v.sinkron==='gagal').forEach(v=>P.AK.tutupCalk(v.baris,'studio',akhirLaporan(),v.label).then(h=>{if(h&&!h.error){v.sinkron='ok';touch()}}))}catch(e){}},1500);
  window.akUngkap={usulan:()=>usulan().length,belum:()=>belum().length,tinjau:()=>tinjau().length,periodeDari,akhirLaporan};
  lencana();kotak();
 })();

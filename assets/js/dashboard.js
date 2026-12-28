@@ -440,6 +440,9 @@
         semuaHal(() => SB.from('percakapan_temuan').select('id,id_baris,peran,isi,minta_bukti,created_at')),
         semuaHal(() => SB.from('bukti_temuan').select('id,id_baris,objek,nama_berkas,ukuran,created_at'))
       ]);
+      // III-468: penutupan kewajiban CaLK (opsional; tabel belum ada = tidak ada penutupan).
+      const ck = await semuaHal(() => SB.from('calk_pengungkapan').select('id,keputusan_id,id_baris,metode,created_at'));
+      TL.calk = new Map((ck.error ? [] : ck.data || []).map((x) => [Number(x.keputusan_id), x]));
       // V05.3: bila bacaan ulang gagal, data terakhir dipertahankan dan gangguan ditandai; hitungan tidak berubah diam-diam.
       if (a.error) { if (TL.status === 'ok') { TL.gangguan = new Date(); tandaGangguan(true); return; } TL.status = 'gagal'; dash.refresh(); return; }
       TL.gangguan = null; tandaGangguan(false);
@@ -461,11 +464,27 @@
   window.AK.bukaRiwayat = (r) => bukaRiwayat(r);
   window.AK.penelaah = () => penelaah();
   const penelaah = () => ((window.AK_AKSES || {}).peran || []).some((p) => PENELAAH.includes(p));
+  /* III-468: kewajiban CaLK ditutup sekali per keputusan, lewat Studio atau tombol manual satker pemilik. */
+  const calkSelesai = window.AK.calkSelesai = (id) => { const b = TL.baris.get(id); return !!(b && b.kep && b.kep.perlu_calk && TL.calk && TL.calk.has(Number(b.kep.id))); };
+  const tutupCalk = window.AK.tutupCalk = async (id, metode, laporan = null, bagian = null) => {
+    const b = TL.baris.get(id); if (!b || !b.kep || !b.kep.perlu_calk || !b.kep.id) return { error: { message: 'Tidak ada kewajiban CaLK' } };
+    if (calkSelesai(id)) return { error: null, sudah: true };
+    const r = await SB.from('calk_pengungkapan').insert({ keputusan_id: b.kep.id, metode, laporan, bagian });
+    if (r.error && /duplicate|unique/i.test(r.error.message || '')) { await muatTL(); return { error: null, sudah: true }; }
+    if (!r.error) await muatTL();
+    return r;
+  };
   const statusVerif = (r) => {
     const b = TL.baris.get(r.id); if (!b) return null;
     const w = document.createElement('div'); w.className = 'ak-verif ak-verif-' + b.status;
     const teks = b.lanjutan ? 'Penelaah meminta konfirmasi lanjutan' : { tunggu: TL.verifikasi ? 'Menunggu verifikasi' : 'Penjelasan terkirim', kembali: 'Dikembalikan penelaah', diterima: 'Diterima penelaah' }[b.status];
-    const p = document.createElement('span'); p.className = 'mi-pill'; p.textContent = teks + (b.kep && b.kep.perlu_calk ? ' · perlu pengungkapan CaLK' : ''); w.append(p);
+    const p = document.createElement('span'); p.className = 'mi-pill'; p.textContent = teks + (b.kep && b.kep.perlu_calk ? (calkSelesai(r.id) ? ' · sudah diungkapkan dalam CaLK' : ' · perlu pengungkapan CaLK') : ''); w.append(p);
+    const peranKu = (window.AK_AKSES || {}).peran || [];
+    if (b.kep && b.kep.perlu_calk && !calkSelesai(r.id) && !peranKu.includes('super_admin') && !peranKu.includes('admin_aklap')) {
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'mi-konsul ak-calk-btn'; t.textContent = 'Sudah diungkapkan dalam CaLK'; t.dataset.idBaris = r.id;
+      t.addEventListener('click', async (ev) => { ev.stopPropagation(); if (t.disabled) return; t.disabled = true; const h = await tutupCalk(r.id, 'manual'); if (h.error) { t.disabled = false; t.textContent = 'Gagal dicatat · coba lagi'; } else dash.refresh(); });
+      w.append(t);
+    }
     if (b.status === 'kembali' && b.kep.catatan) { const c = document.createElement('p'); c.className = 'ak-verif-alasan'; c.textContent = 'Alasan: ' + b.kep.catatan; w.append(c); }
     const jml = (TL.riwayat.get(r.id) || []).length;
     if (jml) {

@@ -118,6 +118,10 @@ test('S50 LK-05: keputusan penelaah "perlu CaLK" muncul di Studio satker yang sa
   item.querySelector('select').value = 'f.lain'; const tb = item.querySelector('button.primary'); tb.click(); tb.click(); await T.jeda(80);
   assert.match(fd.querySelector('textarea[data-x="f.lain"]').value, /Koreksi dijadwalkan tahun depan/);
   assert.equal(fd.querySelector('textarea[data-x="f.lain"]').value.split('Koreksi dijadwalkan tahun depan').length - 1, 1, 'V04.2 klik dua kali tetap satu paragraf');
+  // N468.1: narasi masuk draf → satu penutupan metode studio, tanpa isi draf.
+  await T.jeda(300);
+  const cp = (await T.S.db.query('select metode, laporan, bagian from public.calk_pengungkapan where id_baris = $1', [ta.id])).rows;
+  assert.equal(cp.length, 1); assert.equal(cp[0].metode, 'studio'); assert.equal(cp[0].laporan, '2026-11-30');
   assert.equal(fw.akUngkap.belum(), 0); assert.equal(fd.getElementById('ungkapBox'), null, 'tanpa pemberitahuan bila kosong');
   assert.equal(fd.querySelector('#index [data-to="calk"] .ungkap-n'), null);
   // V04.2: koreksi keputusan sesudah teks dipakai: tidak ada paragraf kedua, muncul tanda Tinjau kembali, tulisan penyusun tetap.

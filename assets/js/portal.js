@@ -191,7 +191,7 @@
     if (!TL_LABEL[kode] || !t || t.status !== 'ok') return () => true;
     if ((kode === 'calk' || kode === 'riwayat') && !t.verifikasi) return () => false;
     return { perlu: (x) => ['', 'kembali'].includes(statusBaris(x.id)), tunggu: (x) => statusBaris(x.id) === 'tunggu', riwayat: (x) => statusBaris(x.id) === 'diterima',
-      calk: (x) => { const b = t.baris.get(x.id); return !!(b && b.kep && b.kep.perlu_calk); } }[kode];
+      calk: (x) => { const b = t.baris.get(x.id); return !!(b && b.kep && b.kep.perlu_calk) && !(window.AK.calkSelesai && window.AK.calkSelesai(x.id)); } }[kode];
   };
   /* Satker satu cakupan: data yang boleh dibaca (RLS) hanya berisi satu satker. */
   /* M04: identitas satker dari akun (peran dan penugasan satker), bukan dari banyaknya baris rekap. Satker tanpa baris rekap
