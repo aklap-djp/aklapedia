@@ -1854,7 +1854,7 @@ S=sample();fill();showPage('home');
   const kode=String(S.id.kode||''),akhir=akhirLaporan();
   if(!/^\d{6}$/.test(kode)||!akhir)return[];
   const rin=new Map(((P.MI_DATA||{}).rincian||[]).map(r=>[r.id,r])),posMeta=String((P.MI_META||{}).posisi||'');
-  return[...P.AK.terkirim.baris.entries()].filter(([id,b])=>b.kep&&b.kep.perlu_calk&&rin.has(id)&&rin.get(id).kode_satker===kode&&periodeDari(b.kep.posisi_data||posMeta)===akhir)
+  return[...P.AK.terkirim.baris.entries()].filter(([id,b])=>b.kep&&b.kep.perlu_calk&&rin.has(id)&&rin.get(id).kode_satker===kode&&(b.kep.calk_periode?String(b.kep.calk_periode).slice(0,10):periodeDari(b.kep.posisi_data||posMeta))===akhir)
    .map(([id,b])=>{const r=rin.get(id);return{kunci:id+'|'+akhir,baris:id,versi:String(b.kep.id||b.kep.tindak_lanjut_id+'@'+b.kep.created_at),r,kep:b.kep,kirim:b.kirim}});
  };
  /* Penanda per temuan + periode laporan; entri lama (kunci kiriman@waktu) dipetakan ke periode laporan ini sekali. */
@@ -1884,15 +1884,19 @@ S=sample();fill();showPage('home');
   U.forEach(u=>{
    const w=document.createElement('div');w.className='ungkap-item';w.dataset.kunci=u.kunci;
    const t=document.createElement('p');t.className='ungkap-ref';t.textContent=`${u.r.jenis} · ${u.r.dokumen||'-'} · ${rp(u.r.nilai)} · keputusan ${u.kep.keputusan} ${String(u.kep.created_at).slice(0,10)}`;
-   const ta=document.createElement('textarea');ta.value=draf(u);ta.setAttribute('aria-label','Draf pengungkapan');
+   const ta=document.createElement('textarea');ta.value=u.kep.calk_redaksi||draf(u);ta.setAttribute('aria-label','Draf pengungkapan');
    const sel=document.createElement('select');TUJUAN.forEach(([v,l])=>sel.append(new Option(l,v)));sel.setAttribute('aria-label','Bagian tujuan');
+   /* III-475: bagian dari keputusan pemeriksa; tujuan yang belum dipetakan menunggu, tanpa tombol tambah. */
+   if(u.kep.calk_bagian&&TUJUAN.some(([v])=>v===u.kep.calk_bagian))sel.value=u.kep.calk_bagian;
+   if(u.kep.calk_catatan){const c=document.createElement('p');c.className='ungkap-ref';c.textContent='Catatan pemeriksa untuk satker: '+u.kep.calk_catatan;w._cat=c}
+   if(u.kep.calk_bagian==='peta'){const g=document.createElement('p');g.className='ungkap-ubah';g.textContent='Tujuan bagian belum dipetakan pemeriksa. Usulan menunggu pemetaan.';w.append(t,...(w._cat?[w._cat]:[]),g);k.append(w);return}
    const add=document.createElement('button');add.type='button';add.className='primary';add.textContent='Tambahkan ke CaLK';
    add.onclick=()=>{if(sudah()[u.kunci]||add.disabled)return;add.disabled=true;const x=sel.value,l=sel.options[sel.selectedIndex].text,teks=ta.value.trim();if(!teks){add.disabled=false;return}
     S.x[x]=(S.x[x]?S.x[x].replace(/\s+$/,'')+'\n\n':'')+teks;sudah()[u.kunci]={baris:u.baris,tujuan:x,label:l,versi:u.versi,waktu:new Date().toISOString()};
     const e=document.querySelector(`textarea[data-x="${x}"]`);if(e){e.value=S.x[x];grow(e)}touch();refresh();msg('Ditambahkan ke '+l+'.');
     /* III-468: narasi sudah masuk draf laporan ini; kirim hanya metadata status (tanpa isi draf). */
     try{const P=window.parent;if(P&&P!==window&&P.AK&&P.AK.tutupCalk)P.AK.tutupCalk(u.baris,'studio',akhirLaporan(),l).then(h=>{const e2=sudah()[u.kunci];if(!e2)return;e2.sinkron=h&&!h.error?'ok':'gagal';touch();if(e2.sinkron!=='ok')msg('Ditambahkan ke '+l+'. Tersimpan di perangkat, status pengungkapan belum tersinkron; coba buka ulang Studio saat tersambung.')})}catch(err){}};
-   w.append(t,ta,sel,add);k.append(w);
+   w.append(t,...(w._cat?[w._cat]:[]),ta,sel,add);k.append(w);
   });
   tinjau().forEach(({kunci,v,u})=>{
    const w=document.createElement('div');w.className='ungkap-item';w.dataset.kunci=kunci;

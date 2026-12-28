@@ -436,7 +436,7 @@
       const semuaHal = async (q0) => { try { const out = []; for (let i = 0; ; i += 1000) { const r = await q0().order('id', { ascending: true }).range(i, i + 999); if (r.error) return r; out.push(...(r.data || [])); if ((r.data || []).length < 1000) return { data: out, error: null }; } } catch (e) { return { data: null, error: e }; } };
       const [a, k, m, bk] = await Promise.all([
         semuaHal(() => SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at,nilai,periode_kewajiban')).then((r) => (r.error && /periode_kewajiban/.test(r.error.message || '') ? semuaHal(() => SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at,nilai')) : r)),
-        semuaHal(() => SB.from('tindak_lanjut_keputusan').select('id,tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,peristiwa,merujuk,created_at,posisi_data')).then((r) => (r.error ? semuaHal(() => SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at')) : r)),
+        semuaHal(() => SB.from('tindak_lanjut_keputusan').select('id,tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,peristiwa,merujuk,created_at,posisi_data,calk_periode,calk_bagian,calk_catatan,calk_redaksi')).then((r) => (r.error && /calk_/.test(r.error.message || '') ? semuaHal(() => SB.from('tindak_lanjut_keputusan').select('id,tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,peristiwa,merujuk,created_at,posisi_data')) : r)).then((r) => (r.error ? semuaHal(() => SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at')) : r)),
         semuaHal(() => SB.from('percakapan_temuan').select('id,id_baris,peran,isi,minta_bukti,created_at')),
         semuaHal(() => SB.from('bukti_temuan').select('id,id_baris,objek,nama_berkas,ukuran,created_at'))
       ]);
@@ -641,6 +641,12 @@
         + '<fieldset class="ak-verif-pilih" aria-describedby="ak-verif-galat-pilih"><legend>Keputusan</legend><label><input type="radio" name="keputusan" value="diterima"> <span>Terima</span></label><label><input type="radio" name="keputusan" value="dikembalikan"> <span>Kembalikan untuk diperbaiki</span></label><label><input type="radio" name="keputusan" value="lanjutan"> <span>Minta konfirmasi lanjutan</span></label><p class="ak-verif-galat" id="ak-verif-galat-pilih" role="alert"></p></fieldset>'
         + '<label class="ak-verif-catatan" for="ak-verif-catatan">Catatan penelaah <span class="mi-note" id="ak-verif-catatan-ket">(wajib bila dikembalikan atau meminta konfirmasi, minimal 10 karakter)</span></label><textarea id="ak-verif-catatan" name="catatan" maxlength="2000" aria-describedby="ak-verif-catatan-ket ak-verif-galat-catatan"></textarea><p class="ak-verif-galat" id="ak-verif-galat-catatan" role="alert"></p>'
         + '<label class="ak-verif-calk"><input type="checkbox" name="perlu_calk"> <span>Perlu diungkapkan di CaLK</span></label>'
+        + '<fieldset class="ak-verif-calk-tujuan" id="ak-verif-calk-tujuan" hidden><legend>Tujuan pengungkapan</legend>'
+        + '<label>Periode LK <select name="calk_periode" id="ak-verif-calk-periode"></select></label>'
+        + '<label>Bagian CaLK <select name="calk_bagian" id="ak-verif-calk-bagian"><option value="f.lain">F.11 Pengungkapan Lain-lain</option><option value="f.out">F.6 Outstanding</option><option value="f.bmn">F.7 Barang Milik Negara</option><option value="f.ll">F.4 Perbedaan LRA dan LO</option><option value="f.ksn">F.10 Kejadian setelah tanggal neraca</option><option value="peta">Belum jelas, perlu pemetaan</option></select></label>'
+        + '<label>Catatan untuk satker <textarea name="calk_catatan" maxlength="1000" rows="2"></textarea></label>'
+        + '<label>Usulan redaksi <textarea name="calk_redaksi" id="ak-verif-calk-redaksi" maxlength="4000" rows="4"></textarea></label>'
+        + '<p class="mi-note">Satker melihat periode, bagian, catatan untuk satker dan usulan redaksi. Catatan penelaah di atas tetap terpisah.</p></fieldset>'
         + '<p class="mi-dialog-pesan" id="ak-verif-pesan" role="status"></p><div class="mi-dialog-aksi"><button type="button" class="mi-btn2" id="ak-verif-batal">Batal</button><button type="submit" class="mi-btn-utama" id="ak-verif-kirim">Simpan keputusan</button></div></form>';
       (document.getElementById('mi-akar') || document.body).append(dlg);
       const tutup = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
@@ -648,6 +654,7 @@
       const galat = (id, t) => { const g = document.getElementById(id); g.textContent = t || ''; };
       dlg.querySelectorAll('input[name=keputusan]').forEach((i) => i.addEventListener('change', () => galat('ak-verif-galat-pilih')));
       dlg.querySelector('textarea').addEventListener('input', () => galat('ak-verif-galat-catatan'));
+      dlg.querySelector('input[name=perlu_calk]').addEventListener('change', (e) => { document.getElementById('ak-verif-calk-tujuan').hidden = !e.target.checked; });
       dlg.querySelector('form').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         if (dlg._menyimpan) return; // cegah simpan ganda
@@ -662,6 +669,7 @@
         }
         dlg._menyimpan = true; kirim.disabled = true; kirim.setAttribute('aria-busy', 'true'); pesan.textContent = 'Menyimpan…'; pesan.className = 'mi-dialog-pesan';
         const isi = { tindak_lanjut_id: x.kirim.id, keputusan: f.keputusan.value, catatan: f.catatan.value.trim() || null, perlu_calk: f.perlu_calk.checked };
+        if (f.perlu_calk.checked) Object.assign(isi, { calk_periode: f.calk_periode.value || null, calk_bagian: f.calk_bagian.value || null, calk_catatan: f.calk_catatan.value.trim() || null, calk_redaksi: f.calk_redaksi.value.trim() || null });
         if (TL.versi.size || x.berlaku) isi.versi_dasar = TL.versi.get(x.kirim.id) ?? null;
         let error = null;
         try { ({ error } = await SB.from('tindak_lanjut_keputusan').insert(isi)); } catch (e) { error = e; }
@@ -674,6 +682,17 @@
     dlg._aktif = b; dlg._menyimpan = false;
     const f = dlg.querySelector('form').elements;
     f.catatan.value = ''; f.perlu_calk.checked = false; [...dlg.querySelectorAll('input[name=keputusan]')].forEach((i) => { i.checked = false; });
+    /* III-475: usulan tujuan dari konteks temuan; Super Admin dapat menyunting sebelum menyimpan. Periode bawaan = laporan
+       yang sedang disusun pada posisi data (aturan V04), pilihan lain: Semester I, Triwulan III, Tahunan, bulan lain. */
+    document.getElementById('ak-verif-calk-tujuan').hidden = true;
+    const pos = String((window.MI_META || {}).posisi || ''), mp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(pos);
+    const akhirBln = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const bawaan = mp ? (akhirBln(+mp[1], +mp[2]) === pos ? pos : akhirBln(+mp[1], +mp[2] - 1)) : '';
+    const yy = mp ? +bawaan.slice(0, 4) : new Date().getFullYear(), namaBln = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const opsiP = [[bawaan, 'Laporan periode ' + (bawaan ? namaBln(bawaan) : '-') + ' (sesuai posisi data)'], [yy + '-06-30', 'Semester I ' + yy], [yy + '-09-30', 'Triwulan III ' + yy], [yy + '-12-31', 'Tahunan ' + yy]].filter(([v], i, a) => v && a.findIndex(([w]) => w === v) === i);
+    f.calk_periode.replaceChildren(...opsiP.map(([v, l]) => new Option(l, v)));
+    f.calk_bagian.value = /Persediaan|BMN|Aset/i.test(r.jenis || '') ? 'f.bmn' : 'f.lain'; f.calk_catatan.value = '';
+    f.calk_redaksi.value = `Terdapat ${r.jenis || 'transaksi'} ${r.dokumen || ''}${r.uraian ? ' (' + r.uraian + ')' : ''}${r.nilai != null && r.nilai !== '' ? ' senilai Rp' + Number(r.nilai).toLocaleString('id-ID') : ''} yang belum diselesaikan sampai tanggal pelaporan. Penjelasan satker: ${b.kirim.penjelasan || '-'}`.replace(/\s+/g, ' ').trim();
     ['ak-verif-pesan', 'ak-verif-galat-pilih', 'ak-verif-galat-catatan'].forEach((id) => { document.getElementById(id).textContent = ''; });
     document.getElementById('ak-verif-pesan').className = 'mi-dialog-pesan';
     const dl = document.getElementById('ak-verif-ket');

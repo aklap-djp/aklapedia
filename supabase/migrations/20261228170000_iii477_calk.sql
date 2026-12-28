@@ -48,3 +48,17 @@ create policy calk_baca on public.calk_pengungkapan for select to authenticated 
 drop policy if exists calk_tutup on public.calk_pengungkapan;
 create policy calk_tutup on public.calk_pengungkapan for insert to authenticated
   with check (oleh = auth.uid() and aklap.akun_aktif() and aklap.boleh_satker(kode_satker) and not aklap.punya_peran('super_admin', 'admin_aklap'));
+
+-- III-475: tujuan pengungkapan dipilih Super Admin saat memutus (periode LK = tanggal akhir periode laporan, bagian CaLK,
+-- catatan untuk satker, usulan redaksi). 'peta' = tujuan belum jelas, menunggu pemetaan. Catatan internal tidak di sini.
+alter table public.tindak_lanjut_keputusan add column if not exists calk_periode date;
+alter table public.tindak_lanjut_keputusan add column if not exists calk_bagian text;
+alter table public.tindak_lanjut_keputusan add column if not exists calk_catatan text;
+alter table public.tindak_lanjut_keputusan add column if not exists calk_redaksi text;
+alter table public.tindak_lanjut_keputusan drop constraint if exists tlk_calk_ok;
+alter table public.tindak_lanjut_keputusan add constraint tlk_calk_ok check (
+  (calk_bagian is null or calk_bagian ~ '^[a-z][a-z0-9.]{0,30}$')
+  and (calk_catatan is null or char_length(calk_catatan) <= 1000)
+  and (calk_redaksi is null or char_length(calk_redaksi) <= 4000)
+  and (perlu_calk or (calk_periode is null and calk_bagian is null and calk_catatan is null and calk_redaksi is null)));
+grant insert (calk_periode, calk_bagian, calk_catatan, calk_redaksi) on public.tindak_lanjut_keputusan to authenticated;
