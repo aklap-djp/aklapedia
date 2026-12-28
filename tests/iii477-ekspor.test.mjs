@@ -43,3 +43,29 @@ test('M02.2 / M02.3 saringan CaLK disebut di kepala dan tanpa jenis kosong; caku
   const k = await baca(w.AK.bukuOI({ kode: fx.data.rekap.filter((r) => wil.includes(r.wilayah)).map((r) => r.kode_satker), label: wil.join(', '), kanwil: true }));
   assert.deepEqual(k.nama.slice(0, 2), ['Rekap', 'Kanwil']);
 });
+
+test('M05.1–M05.3 daftar jenis: lebar relatif terhadap terbesar, jenis ketujuh terjangkau, angka tetap terbaca', async () => {
+  const ad = await T.akun('m05.admin@kemenkeu.go.id', [['admin_aklap', 'nasional']]);
+  const { w, d, galat } = await T.buka('#hal=beranda', ad.palsu); await T.jeda(300);
+  const ul = d.querySelector('.ak-ranks'); assert.ok(ul, 'daftar jenis');
+  const isi = () => [...ul.querySelectorAll('.ak-rank')];
+  const n = isi().map((b) => Number(b.querySelector('.ak-rank-n').firstChild.textContent.replace(/\./g, '')));
+  const lebar = isi().map((b) => parseFloat(b.querySelector('.ak-fill').style.width));
+  assert.equal(lebar[0], 100);
+  n.forEach((v, i) => assert.ok(Math.abs(lebar[i] - (v / n[0]) * 100) < 0.01, 'lebar sebanding nilai'));
+  const tb = ul.querySelector('.ak-rank-semua');
+  if (tb) { assert.equal(isi().length, 6); tb.click(); await T.jeda(150); assert.ok(isi().length > 6, 'jenis ketujuh terjangkau'); assert.equal(w.dash.params().rank, 'semua'); }
+  assert.deepEqual(galat, []);
+});
+
+test('M01.1 status per jenis: kelompok seragam berlabel tanpa angka berulang, kelompok campuran bersubtotal', async () => {
+  const sk = fx.data.rekap.find((r) => fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun') && fx.data.rincian.filter((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun').length >= 2);
+  const rin = fx.data.rincian.filter((x) => x.kode_satker === sk.kode_satker && x.jenis === 'Telaah Akun');
+  const sat = await T.akun('m01.satker@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
+  const baris = async () => { const { d } = await T.buka('#hal=hal-home', sat.palsu); await T.jeda(300); return [...d.querySelectorAll('.ak-ms-tabel tbody tr')].find((tr) => /Telaah Akun/.test(tr.textContent)); };
+  let tr = await baris();
+  if (Number(sk['Telaah Akun']) === rin.length) assert.equal(tr.children[2].textContent, 'Perlu tindak lanjut');
+  await sat.palsu.klien.from('tindak_lanjut').insert({ id_baris: rin[0].id, status: 'Akan diperbaiki', penjelasan: 'Satu baris sudah dijawab satker.' });
+  tr = await baris();
+  assert.match(tr.children[2].textContent, /^Perlu tindak lanjut \d+ · Menunggu verifikasi 1$/);
+});

@@ -72,7 +72,11 @@
     const w = el('div', 'mi-tablewrap'), t = el('table', 'mi-table'), th = el('thead'), tr = el('tr'), tb = el('tbody');
     ['Jenis', 'Jumlah (Rekap)', 'Status', ''].forEach((k, i) => { const c = el('th', i === 1 ? 'mi-num' : '', k); c.scope = 'col'; tr.append(c); }); th.append(tr); t.append(th, tb); w.append(t);
     tb.append(...(pilih.length ? pilih.map((x) => {
-      const r = el('tr'), st2 = !ok ? 'Status tindak lanjut belum tersedia' : [x.perlu ? `${fmt(x.perlu)} perlu tindak lanjut` : '', x.tunggu ? `${fmt(x.tunggu)} menunggu verifikasi` : '', x.calk ? `${fmt(x.calk)} pengungkapan CaLK` : '', !x.baris && x.jumlah ? 'Rincian belum tersedia' : '', !x.baris && !x.jumlah ? 'Tidak ada issue' : ''].filter(Boolean).join(' · ');
+      const r = el('tr');
+      /* M01.1: kelompok seragam cukup diberi label (angkanya sudah di kolom Jumlah); kelompok campuran memakai subtotal berlabel. */
+      const bag = [[x.perlu, 'Perlu tindak lanjut'], [x.tunggu, 'Menunggu verifikasi'], [x.calk, 'Pengungkapan CaLK']].filter(([n]) => n);
+      const st2 = !ok ? 'Status tindak lanjut belum tersedia' : !x.baris ? (x.jumlah ? 'Rincian belum tersedia' : 'Tidak ada issue')
+        : bag.length === 1 && bag[0][0] === x.jumlah ? bag[0][1] : bag.length ? bag.map(([n, l]) => `${l} ${fmt(n)}`).join(' · ') : 'Tidak ada yang perlu dijawab';
       const c1 = el('td'); c1.append(el('b', '', x.j), el('span', 'mi-note', ' ' + x.f));
       const buka = tombol('Buka', () => { window.dash.setParams({ satker: S.kode_satker, jenis: x.j, saring: null, tl: st.f || null }); window.miKe('hal-satker'); }, 'mi-lihat');
       buka.setAttribute('aria-label', `Buka rincian ${x.j}`);

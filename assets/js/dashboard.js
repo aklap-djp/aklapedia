@@ -185,7 +185,9 @@
     const d = dash.data('jenis');
     if (d.status !== 'ok') { const li = document.createElement('li'); li.className = 'mi-note'; li.textContent = 'Data per jenis gagal dimuat.'; el.replaceChildren(li); return; }
     const f = frek();
-    const rows = f ? d.data.filter((r) => r.frekuensi === f) : d.data.slice(0, 6);
+    // M05.2: jenis ketujuh dan seterusnya tetap dapat dijangkau lewat Tampilkan semua (pilihan disimpan di alamat).
+    const semua = dash.params().rank === 'semua', semuaRows = f ? d.data.filter((r) => r.frekuensi === f) : d.data;
+    const rows = f || semua ? semuaRows : d.data.slice(0, 6);
     const maks = d3.max(rows, (r) => r.jumlah) || 0;
     el.replaceChildren(...rows.map((r) => {
       const li = document.createElement('li');
@@ -198,7 +200,7 @@
       b.append(nm, tr, n, window.AK.svg('kanan', 'mi-ic ak-rank-panah'));
       b.onclick = () => { dash.setParams({ jenis: r.jenis, saring: null }); ke('hal-jenis'); };
       li.append(b); return li;
-    }));
+    }), ...(!f && d.data.length > 6 ? [(() => { const li = document.createElement('li'), t = document.createElement('button'); t.type = 'button'; t.className = 'mi-konsul ak-rank-semua'; t.textContent = semua ? 'Ringkas ke enam jenis teratas' : `Tampilkan semua ${d.data.length} jenis`; t.setAttribute('aria-expanded', semua ? 'true' : 'false'); t.onclick = () => dash.setParams({ rank: semua ? null : 'semua' }); li.append(t); return li; })()] : []));
   });
   dash.draw('pilih-jenis', (sel) => {
     const d = dash.data('jenis');
