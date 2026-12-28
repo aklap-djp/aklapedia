@@ -74,6 +74,18 @@
         <button type="submit" class="ms-utama" data-teks="tombol"></button>
       </form>
 
+      <!-- III-477 A01: kode unit Satker sesudah sandi dibuat (pendaftaran baru saja) -->
+      <form class="ms-langkah" id="l-satker" hidden novalidate>
+        <h1>Unit Satker Anda</h1>
+        <p class="ms-ket">Masukkan kode satker 6 angka. Kode yang belum dipakai akun lain langsung aktif untuk akun ini. Satu kode hanya untuk satu akun Satker.</p>
+        <label for="kode-satker">Kode satker</label>
+        <input id="kode-satker" name="kode" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required aria-describedby="kode-satker-hasil">
+        <p class="ms-bantu" id="kode-satker-hasil" aria-live="polite"></p>
+        <button type="button" class="ms-kedua" id="kode-satker-cek">Periksa kode</button>
+        <button type="submit" class="ms-utama" id="kode-satker-konfirmasi" disabled>Konfirmasi unit ini</button>
+        <button type="button" class="ms-tautan" id="kode-satker-lewati">Lewati, atur nanti melalui Super Admin</button>
+      </form>
+
       <!-- Selesai -->
       <div class="ms-langkah" id="l-selesai" hidden>
         <h1 data-teks="judul"></h1>

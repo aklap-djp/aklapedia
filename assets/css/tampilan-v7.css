@@ -329,3 +329,122 @@ button.ak-ms-kartu{cursor:pointer}button.ak-ms-kartu:hover{border-color:var(--ak
 /* Batch III tahap I: jenis tanpa issue dan pratinjau tema */
 .ak-ms-nol{display:flex;gap:.4rem;align-items:center;margin:.5rem 0;font-size:.9rem}
 .ak-skema-pratinjau{margin:.5rem 0 0;font-weight:600}
+
+/* ===== III-477 tahap 1 (28 Des): dialog portal, Tema, angka Beranda, pilihan Kanwil ===== */
+/* III-462: dialog selalu berpanel padat, tipografi portal, kepala dengan tombol tutup, isi bergulir di dalam panel. */
+html.mi-gelap-halaman .mi-dialog{background:var(--mi-surface,#172040);color:var(--mi-text,#eef1ff)}
+html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
+.mi-dialog::backdrop{background:rgba(8,12,40,.55)}
+.mi-dialog .mi-dialog-kepala{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.mi-dialog .mi-dialog-kepala h2{margin:0;padding-top:4px}
+.mi-dialog .mi-dialog-x{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;margin:-4px -6px 0 0;padding:0;border:0;border-radius:10px;background:transparent;color:var(--mi-muted,#5b6286);cursor:pointer}
+.mi-dialog .mi-dialog-x:hover{background:var(--mi-surface-2,#eef1f8);color:var(--mi-text)}
+.mi-dialog .mi-dialog-x:focus-visible,.mi-dialog button:focus-visible,.mi-dialog textarea:focus-visible,.mi-dialog input:focus-visible{outline:3px solid var(--ak-gold,#f5c542);outline-offset:2px}
+.mi-dialog .mi-dialog-aksi{position:sticky;bottom:-22px;margin:4px -22px -22px;padding:12px 22px 18px;background:var(--mi-surface,#fff);border-top:1px solid var(--mi-border-2,#e3e7f0);flex-wrap:wrap}
+.mi-dialog h3{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--mi-muted)}
+.mi-dialog .mi-dialog-pesan:empty{display:none}
+@media(max-width:420px){.mi-dialog form{padding:16px 14px 18px}.mi-dialog .mi-dialog-aksi{margin:4px -14px -18px;padding:12px 14px 14px}.mi-dialog .mi-dialog-aksi button{flex:1 1 auto}}
+
+/* Verifikasi: ringkasan objek, jawaban, bukti, keputusan per baris, galat di dekat isian. */
+.ak-verif-dlg{width:min(620px,calc(100vw - 24px))}
+.ak-verif-objek{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;padding:10px 12px;border-radius:10px;background:var(--mi-surface-2);border:1px solid var(--mi-border-2);font-size:13px}
+.ak-verif-objek dt{color:var(--mi-muted);font-weight:650}.ak-verif-objek dd{margin:0;color:var(--mi-text);overflow-wrap:break-word}
+.ak-verif-jawab p{margin:0}.ak-verif-status{font-size:12.5px;font-weight:650;color:var(--mi-muted)}
+.ak-verif-teks{white-space:pre-wrap;overflow-wrap:break-word;max-height:30vh;overflow:auto;padding:8px 10px;border-left:3px solid var(--mi-border);font-size:14px}
+.ak-verif-bukti ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.mi-dialog .ak-verif-pilih{display:grid;gap:6px}
+.mi-dialog .ak-verif-pilih label,.mi-dialog label.ak-verif-calk{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border:1px solid var(--mi-border-2);border-radius:10px;font-weight:500;font-size:14px;color:var(--mi-text);cursor:pointer}
+.mi-dialog .ak-verif-pilih label:has(input:checked){border-color:var(--mi-text);box-shadow:inset 0 0 0 1px var(--mi-text)}
+.mi-dialog label.ak-verif-catatan{margin-bottom:-8px}
+.ak-verif-galat{margin:0;font-size:12.5px;font-weight:650;color:var(--mi-bad,#c0392b)}.ak-verif-galat:empty{display:none}
+
+/* Tema: kartu palet penuh dapat dipilih, radio asli disembunyikan secara visual tetapi tetap dapat difokus. */
+.mi-dialog.ak-skema{width:min(680px,calc(100vw - 24px));padding:0;background:var(--ak-surface,#fff)}
+.mi-dialog.ak-skema form{display:flex;flex-direction:column;gap:14px;padding:20px 22px 22px}
+.ak-skema .ak-skema-daftar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.ak-skema .ak-skema-daftar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.ak-skema .ak-skema-daftar{grid-template-columns:minmax(0,1fr)}}
+.ak-skema label.ak-skema-opsi{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 22px;grid-template-areas:"warna cek" "nama nama";align-items:center;gap:8px;min-height:84px;padding:12px;border:1px solid var(--ak-border);border-radius:12px;background:var(--ak-surface);color:var(--ak-ink);font-size:13.5px;font-weight:600;cursor:pointer}
+.ak-skema .ak-skema-radio{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.ak-skema .ak-skema-warna{grid-area:warna;display:flex;height:28px}.ak-skema .ak-skema-warna i{flex:1;height:28px}
+.ak-skema .ak-skema-nama{grid-area:nama;line-height:1.3}
+.ak-skema .ak-skema-cek{grid-area:cek;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ak-border);color:transparent}
+.ak-skema label.ak-skema-opsi:has(input:checked){border-color:var(--ak-ink);box-shadow:inset 0 0 0 1px var(--ak-ink)}
+.ak-skema label.ak-skema-opsi:has(input:checked) .ak-skema-cek{background:var(--ak-pil-on);border-color:var(--ak-pil-on);color:var(--ak-pil-on-teks)}
+.ak-skema label.ak-skema-opsi:has(input:focus-visible){outline:3px solid var(--ak-gold,#f5c542);outline-offset:2px}
+.ak-skema label.ak-skema-opsi:hover{border-color:var(--ak-kontrol,var(--ak-ink))}
+.ak-skema .ak-skema-mix label{display:grid;flex-direction:initial;gap:4px}
+.ak-skema .ak-skema-aksi{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0;padding:0;border:0;position:static}
+.ak-skema .ak-skema-aksi-kanan{display:flex;gap:8px;margin-left:auto}
+.ak-skema .ak-skema-reset{background:transparent;border-color:transparent;text-decoration:underline;padding-inline:4px}
+@media(max-width:420px){.ak-skema .ak-skema-aksi{flex-direction:column-reverse;align-items:stretch}.ak-skema .ak-skema-aksi-kanan{margin:0}.ak-skema .ak-skema-aksi-kanan button{flex:1}}
+
+/* III-191/UI02: kartu angka Beranda. Satu ukuran angka per kartu dari nilai terpanjang dan ruang kartu; label per kata utuh. */
+.z-main-copy{container-type:inline-size;container-name:zcopy}
+.z-stats{display:grid;grid-template-columns:repeat(3,max-content);gap:0;margin:6px 0 20px;max-width:100%}
+.z-stat{margin-right:0;padding:6px 14px;border-right:1px solid #ffffff40}
+.z-stat:first-child{padding-left:0}
+.z-stat:last-child{border-right:0;padding-right:0}
+.z-stat-n{white-space:nowrap;letter-spacing:0;font-size:clamp(18px,calc((100cqi - 60px) / 3 / (var(--z-digit,1) * .6 + .4)),44px)}
+.z-stat-l{overflow-wrap:normal;word-break:normal;hyphens:none;max-width:none;display:flex;flex-direction:column}
+.z-stat-l>span{white-space:nowrap}
+.z-monitor.z-angka-panjang .z-main-copy{width:100%}
+.z-monitor.z-angka-panjang .z-art{width:24%;top:8%;transform:none;opacity:.55}
+@container zcopy (max-width:300px){
+  .z-stats{grid-template-columns:minmax(0,1fr)}
+  .z-stat,.z-stat:first-child,.z-stat:last-child{flex-direction:row;align-items:center;gap:12px;padding:6px 0;border-right:0;border-bottom:1px solid #ffffff30}
+  .z-stat:last-child{border-bottom:0}
+  .z-stat-l{flex-direction:row;flex-wrap:wrap;column-gap:.3em}
+}
+
+/* III-402/415 UI03: Pilih beberapa Kanwil setinggi dan sepusat dengan Nasional; satu chevron SVG. */
+.mi-app .ak-mt-cakupan .ak-pil{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;height:40px;padding:0 18px;line-height:1.2;font-size:14px;vertical-align:middle}
+.mi-app .ak-mt-jamak>summary.ak-pil{list-style:none;cursor:pointer;user-select:none}
+.mi-app .ak-mt-jamak>summary.ak-pil::marker{content:""}
+.mi-app .ak-mt-jamak>summary.ak-pil::after{margin-left:11px;flex:none;width:18px;height:18px}
+.mi-app .ak-mt-jamak>summary.ak-pil:focus-visible{outline:3px solid var(--ak-gold,#f5c542);outline-offset:2px}
+.ak-mt-daftar label{display:flex;align-items:center;gap:8px;min-height:36px;padding:2px 6px;border-radius:8px}
+@media(max-width:700px){.mi-app .ak-mt-cakupan .ak-pil{height:44px;min-height:44px;padding:0 14px}}
+/* A04: kotak ikon kartu Satker berisi SVG; kartu satu baris sama tinggi, ikon dan angka sejajar walau judul membungkus. */
+.ak-ms-kartu3{align-items:stretch}
+.ak-ms-kartu{height:100%;align-items:flex-start}
+.ak-ms-ikon{display:inline-grid;place-items:center;border:0;color:var(--ak-ink)}
+.ak-ms-total{background:color-mix(in srgb,#2f6fb5 16%,var(--ak-surface));color:#2f6fb5}
+.ak-ms-perlu{background:color-mix(in srgb,#d99a00 18%,var(--ak-surface));color:#9a6b00}
+.ak-ms-rekon-selesai{background:var(--ak-ok-bg,#e6f4ec);color:var(--ak-ok,#137a3b)}
+.ak-ms-rekon-belum{background:var(--ak-warning-bg,#fff3c4);color:var(--ak-warning,#8a5a00)}
+.ak-ms-rekon-konfirmasi{background:color-mix(in srgb,#7a4cc2 16%,var(--ak-surface));color:#7a4cc2}
+.ak-ms-rekon-gagal{background:var(--ak-surface-alt);color:var(--ak-muted)}
+.mi-gelap .ak-ms-total{color:#9cc1ff}.mi-gelap .ak-ms-perlu{color:#ffd36b}.mi-gelap .ak-ms-rekon-konfirmasi{color:#c9a8ff}
+.ak-ms-teks{align-content:start}.ak-ms-nilai{font-variant-numeric:tabular-nums lining-nums}
+/* Chevron tunggal juga untuk .ak-select (sebelumnya dikecualikan) dan pilihan profil. */
+.mi-app select.ak-select:not([multiple]),.mi-app .ak-profil select{appearance:none;-webkit-appearance:none;padding-right:40px;background:var(--ak-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868ca8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center / 18px no-repeat}
+/* UI05: tiga kartu Monitor satu baris sejajar; margin elemen bertumpuk tidak menambah tinggi. */
+.ak-kpis{align-items:stretch}.ak-kpi{height:100%}.ak-kpi>*>:first-child{margin-top:0}.ak-kpi>*>:last-child{margin-bottom:0}
+/* A04: motif per tema pada kartu utama Beranda (halus, hanya hiasan; tanpa motif tetap tersedia). */
+.mi-app[data-motif=galaksi] .z-main:before{background-image:radial-gradient(#fff6 1px,transparent 1.2px),radial-gradient(#fff4 .7px,transparent .9px);background-size:23px 23px,11px 11px;background-position:0 0,5px 7px}
+.mi-app[data-motif=geometri] .z-main:before{background-image:repeating-linear-gradient(45deg,#ffffff1c 0 1px,transparent 1px 14px),repeating-linear-gradient(-45deg,#ffffff14 0 1px,transparent 1px 14px);background-size:auto}
+.mi-app[data-motif=daun] .z-main:before{background-image:radial-gradient(ellipse 5px 2.5px,#ffffff30 98%,transparent);background-size:22px 18px}
+.mi-app[data-motif=pinus] .z-main:before{background-image:conic-gradient(from 150deg at 50% 30%,#ffffff22 0 60deg,transparent 60deg);background-size:18px 20px}
+.mi-app[data-motif=kelopak] .z-main:before{background-image:radial-gradient(circle at 30% 30%,#ffffff28 2px,transparent 2.5px),radial-gradient(circle at 70% 70%,#ffffff20 2px,transparent 2.5px);background-size:20px 20px}
+.mi-app[data-motif=lingkaran] .z-main:before{background-image:repeating-radial-gradient(circle at 85% 20%,#ffffff1a 0 1px,transparent 1px 16px);background-size:auto}
+.mi-app[data-motif=gelombang] .z-main:before{background-image:radial-gradient(circle at 50% 100%,transparent 8px,#ffffff22 8.5px 9.5px,transparent 10px);background-size:24px 12px}
+/* UI07: master instruksi. Kontrol satu baris seragam (tinggi, radius, border, font, fokus), label di atas, galat di dekat isian. */
+.kd-master-saring{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:8px 0}
+.kd-master-saring>.ak-input{flex:1 1 220px}
+.kd-inline{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:650;color:var(--ak-muted)}
+.kd-master-kisi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.kd-master-kisi .kd-field:nth-child(5),.kd-master-kisi .kd-field:nth-child(6){grid-column:1/-1}
+.kd-field{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:650;color:var(--ak-muted)}
+.kd-field>span{min-height:1.3em;line-height:1.3}
+.mi-app .kd-master-form .ak-input,.mi-app .kd-master-form .ak-select,.mi-app .kd-master-saring .ak-input,.mi-app .kd-master-saring .ak-select{box-sizing:border-box;height:40px;min-height:40px;padding:0 12px;border:1px solid var(--ak-kontrol,var(--ak-border));border-radius:10px;background-color:var(--ak-surface);color:var(--ak-ink);font:inherit;font-size:14px;font-weight:400;width:100%}
+.mi-app .kd-master-form .kd-area{height:auto;min-height:64px;padding:8px 12px;resize:vertical}
+.mi-app .kd-master-form .ak-select,.mi-app .kd-master-saring .ak-select{padding-right:40px}
+.mi-app .kd-master-form :is(.ak-input,.ak-select):focus-visible,.mi-app .kd-master-saring :is(.ak-input,.ak-select):focus-visible{outline:3px solid var(--ak-gold,#f5c542);outline-offset:1px}
+.kd-master-aksi{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+.kd-master-aksi .mi-msg{margin:0}
+@media(max-width:760px){.kd-master-kisi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.kd-master-kisi{grid-template-columns:minmax(0,1fr)}}
+/* UI02 ruang sempit: ilustrasi dipindah ke pojok kanan atas lebih kecil, angka dan label memakai lebar penuh kartu. */
+@media(max-width:420px){.z-monitor .z-main-copy{width:100%}.z-monitor .z-art{width:21%;top:10px;right:10px;transform:none}.z-monitor .z-main-copy>b{max-width:68%}}
+.mi-app .kd-master-saring .ak-select{width:auto;flex:0 1 200px}

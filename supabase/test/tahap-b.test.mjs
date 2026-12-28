@@ -72,5 +72,7 @@ test('B05 master instruksi: Super Admin menulis versi baru, Admin Aklap hanya me
   await q(sup, "insert into public.master_instruksi (kode_akun, status, instruksi, alasan) values ('990211', 'ditunda', 'Periksa kembali dokumen sumber.', 'Usulan awal')");
   await q(sup, "insert into public.master_instruksi (kode_akun, status, instruksi, alasan) values ('990211', 'aktif', 'Periksa kembali dokumen sumber belanja.', 'Disetujui uji')");
   assert.deepEqual((await q(adm, "select versi from public.master_instruksi where kode_akun = '990211' order by versi")).rows.map((r) => r.versi), [1, 2]);
-  assert.deepEqual((await q(sat, "select versi from public.master_instruksi")).rows.map((r) => r.versi), [2]);
+  // III-463: master 53 kode sudah terpasang; satker hanya melihat versi aktif, termasuk versi 2 kode uji ini.
+  assert.deepEqual((await q(sat, "select versi from public.master_instruksi where kode_akun = '990211'")).rows.map((r) => r.versi), [2]);
+  assert.ok((await q(sat, "select status from public.master_instruksi")).rows.every((r) => r.status === 'aktif'));
 });

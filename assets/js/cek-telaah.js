@@ -45,7 +45,9 @@
     }));
     cek.replaceChildren(kepala, ul);
   };
-  const gambar = () => { const r = cari(window.dash.params().satker); if (r) { gambarKerja(r); cek.hidden = !!window.AK.satkerTunggal(); if (!cek.hidden) gambarCek(r); } };
+  /* M03/MON-01: checklist kesiapan LK tidak lagi dibuat di Monitor untuk peran apa pun; status rekon tetap di kartu atas. */
+  const gambar = () => { const r = cari(window.dash.params().satker); if (r) { gambarKerja(r); cek.hidden = true; cek.replaceChildren(); } };
+  void gambarCek;
   window.AK.bukaSatker = buka;
 
   /* ---------- Saringan tindak lanjut ---------- */

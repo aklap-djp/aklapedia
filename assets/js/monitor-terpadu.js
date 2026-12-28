@@ -51,6 +51,9 @@
       const pilih = [...daftar.querySelectorAll('input:checked')].map((c) => c.value); dash.setParams({ wilayah: pilih.length ? pilih.join(';') : null }); det.open = false;
     });
     bTerap.id = 'mt-terapkan'; det.append(sum, daftar, bTerap); det.id = 'mt-jamak';
+    /* UI03: Esc menutup panel tanpa menghapus pilihan dan mengembalikan fokus ke tombol. Klik di luar juga menutup. */
+    det.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && det.open) { ev.preventDefault(); det.open = false; sum.focus(); } });
+    document.addEventListener('click', (ev) => { if (det.open && !det.contains(ev.target)) det.open = false; });
     grup.append(bNas, bSaya, det);
     const aksi = el('div', 'ak-mt-aksi');
     const bXls = tombol('Unduh Excel', 'mi-btn2', () => unduhCakupan()); bXls.id = 'mt-unduh';
@@ -97,10 +100,10 @@
 
     /* Cakupan awal (III-405): Admin Aklap membuka wilayah dampingannya; Super Admin nasional. Sekali per sesi. */
     try {
-      if (adminAklap && !superAdmin && !dash.params().wilayah && !sessionStorage.getItem('ak-cakupan-awal')) {
+      if (adminAklap && !superAdmin && !dash.params().wilayah && !sessionStorage.getItem('ak-cakupan-awal:' + ((window.AK_PENGGUNA || {}).id || ''))) {
         const w = wilayahSaya(); if (w.length) dash.setParams({ wilayah: w.join(';') });
       }
-      sessionStorage.setItem('ak-cakupan-awal', '1');
+      sessionStorage.setItem('ak-cakupan-awal:' + ((window.AK_PENGGUNA || {}).id || ''), '1');
     } catch (e) { /* penyimpanan sesi tidak tersedia */ }
 
     dash.onData(() => {
@@ -119,12 +122,10 @@
     /* Susun Pesan (III-411): disusun untuk satu Kanwil di Monitoring LO, tidak dikirim otomatis. */
     const susunPesan = () => {
       const s = dash.wilSet(); if (!s || s.size !== 1) return;
-      const w = [...s][0]; tinggalkan(); AK.ke('hal-lo');
-      setTimeout(() => {
-        const sw = document.getElementById('lom-wilayah');
-        if (sw && [...sw.options].some((o) => o.value === w)) { sw.value = w; sw.dispatchEvent(new Event('change')); }
-        const b = document.getElementById('lom-buat'); if (b) b.click();
-      }, 60);
+      const w = [...s][0];
+      if (AK.susunPesan) { AK.susunPesan(w); return; }
+      tinggalkan(); AK.ke('hal-lo');
+      setTimeout(() => { const b = document.getElementById('lom-buat'); if (b) b.click(); }, 60);
     };
 
     /* Unduh Excel sesuai cakupan (III-256–265, 284, 403, 411): Rekap di depan, ringkasan per Kanwil, lalu satu sheet per jenis

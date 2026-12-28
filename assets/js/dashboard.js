@@ -573,37 +573,63 @@
   const bukaVerif = (r, b) => {
     let dlg = document.getElementById('ak-verif-dlg');
     if (!dlg) {
-      dlg = document.createElement('dialog'); dlg.id = 'ak-verif-dlg'; dlg.className = 'mi-dialog'; dlg.setAttribute('aria-labelledby', 'ak-verif-h');
-      dlg.innerHTML = '<form method="dialog" novalidate><h2 id="ak-verif-h">Verifikasi penjelasan</h2><p class="mi-dialog-ket" id="ak-verif-ket"></p>'
-        + '<fieldset class="ak-verif-pilih"><legend>Keputusan</legend><label><input type="radio" name="keputusan" value="diterima"> Terima</label><label><input type="radio" name="keputusan" value="dikembalikan"> Kembalikan untuk diperbaiki</label><label><input type="radio" name="keputusan" value="lanjutan"> Minta konfirmasi lanjutan</label></fieldset>'
-        + '<label>Catatan penelaah <span class="mi-note">(wajib bila dikembalikan, minimal 10 karakter)</span><textarea name="catatan" maxlength="2000"></textarea></label>'
-        + '<label class="ak-verif-calk"><input type="checkbox" name="perlu_calk"> Perlu diungkapkan di CaLK</label>'
+      dlg = document.createElement('dialog'); dlg.id = 'ak-verif-dlg'; dlg.className = 'mi-dialog ak-verif-dlg'; dlg.setAttribute('aria-labelledby', 'ak-verif-h');
+      /* III-462 urutan: ringkasan objek, jawaban, bukti dukung, keputusan, catatan, CaLK, tindakan. */
+      dlg.innerHTML = '<form method="dialog" novalidate><h2 id="ak-verif-h">Verifikasi penjelasan</h2>'
+        + '<dl class="ak-verif-objek" id="ak-verif-ket"></dl>'
+        + '<section class="ak-verif-jawab" aria-labelledby="ak-verif-jawab-h"><h3 id="ak-verif-jawab-h">Jawaban satker</h3><p class="ak-verif-status" id="ak-verif-status"></p><p class="ak-verif-teks" id="ak-verif-teks"></p></section>'
+        + '<section class="ak-verif-bukti" aria-labelledby="ak-verif-bukti-h"><h3 id="ak-verif-bukti-h">Bukti dukung</h3><ul id="ak-verif-bukti"></ul></section>'
+        + '<fieldset class="ak-verif-pilih" aria-describedby="ak-verif-galat-pilih"><legend>Keputusan</legend><label><input type="radio" name="keputusan" value="diterima"> <span>Terima</span></label><label><input type="radio" name="keputusan" value="dikembalikan"> <span>Kembalikan untuk diperbaiki</span></label><label><input type="radio" name="keputusan" value="lanjutan"> <span>Minta konfirmasi lanjutan</span></label><p class="ak-verif-galat" id="ak-verif-galat-pilih" role="alert"></p></fieldset>'
+        + '<label class="ak-verif-catatan" for="ak-verif-catatan">Catatan penelaah <span class="mi-note" id="ak-verif-catatan-ket">(wajib bila dikembalikan atau meminta konfirmasi, minimal 10 karakter)</span></label><textarea id="ak-verif-catatan" name="catatan" maxlength="2000" aria-describedby="ak-verif-catatan-ket ak-verif-galat-catatan"></textarea><p class="ak-verif-galat" id="ak-verif-galat-catatan" role="alert"></p>'
+        + '<label class="ak-verif-calk"><input type="checkbox" name="perlu_calk"> <span>Perlu diungkapkan di CaLK</span></label>'
         + '<p class="mi-dialog-pesan" id="ak-verif-pesan" role="status"></p><div class="mi-dialog-aksi"><button type="button" class="mi-btn2" id="ak-verif-batal">Batal</button><button type="submit" class="mi-btn-utama" id="ak-verif-kirim">Simpan keputusan</button></div></form>';
       (document.getElementById('mi-akar') || document.body).append(dlg);
       const tutup = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
       dlg.querySelector('#ak-verif-batal').addEventListener('click', tutup);
+      const galat = (id, t) => { const g = document.getElementById(id); g.textContent = t || ''; };
+      dlg.querySelectorAll('input[name=keputusan]').forEach((i) => i.addEventListener('change', () => galat('ak-verif-galat-pilih')));
+      dlg.querySelector('textarea').addEventListener('input', () => galat('ak-verif-galat-catatan'));
       dlg.querySelector('form').addEventListener('submit', async (ev) => {
         ev.preventDefault();
+        if (dlg._menyimpan) return; // cegah simpan ganda
         const f = ev.target.elements, pesan = document.getElementById('ak-verif-pesan'), kirim = document.getElementById('ak-verif-kirim'), x = dlg._aktif;
         const salah = (t) => { pesan.textContent = t; pesan.className = 'mi-dialog-pesan mi-gagal'; };
-        if (!f.keputusan.value) return salah('Pilih keputusan.');
-        if (['dikembalikan', 'lanjutan'].includes(f.keputusan.value) && f.catatan.value.trim().length < 10) return salah(f.keputusan.value === 'lanjutan' ? 'Tuliskan pertanyaan lanjutan minimal 10 karakter.' : 'Tuliskan alasan pengembalian minimal 10 karakter.');
-        kirim.disabled = true; pesan.textContent = 'Menyimpan…'; pesan.className = 'mi-dialog-pesan';
+        galat('ak-verif-galat-pilih'); galat('ak-verif-galat-catatan'); pesan.textContent = ''; pesan.className = 'mi-dialog-pesan';
+        /* Validasi gagal: isian dipertahankan, pesan di dekat isian, fokus ke masalah. */
+        if (!f.keputusan.value) { galat('ak-verif-galat-pilih', 'Pilih keputusan.'); salah('Pilih keputusan.'); dlg.querySelector('input[name=keputusan]').focus(); return; }
+        if (['dikembalikan', 'lanjutan'].includes(f.keputusan.value) && f.catatan.value.trim().length < 10) {
+          const t = f.keputusan.value === 'lanjutan' ? 'Tuliskan pertanyaan lanjutan minimal 10 karakter.' : 'Tuliskan alasan pengembalian minimal 10 karakter.';
+          galat('ak-verif-galat-catatan', t); salah(t); f.catatan.focus(); return;
+        }
+        dlg._menyimpan = true; kirim.disabled = true; kirim.setAttribute('aria-busy', 'true'); pesan.textContent = 'Menyimpan…'; pesan.className = 'mi-dialog-pesan';
         const isi = { tindak_lanjut_id: x.kirim.id, keputusan: f.keputusan.value, catatan: f.catatan.value.trim() || null, perlu_calk: f.perlu_calk.checked };
         if (TL.versi.size || x.berlaku) isi.versi_dasar = TL.versi.get(x.kirim.id) ?? null;
         let error = null;
         try { ({ error } = await SB.from('tindak_lanjut_keputusan').insert(isi)); } catch (e) { error = e; }
-        kirim.disabled = false;
-        if (error) { if (/pemeriksa lain|sudah diputus/.test(error.message || '')) await muatTL(); return salah(/row-level|permission/i.test(error.message || '') ? 'Anda tidak berwenang memverifikasi baris ini.' : /sendiri/.test(error.message || '') ? 'Penelaah tidak boleh memutus kirimannya sendiri.' : /pemeriksa lain|sudah diputus/.test(error.message || '') ? 'Kiriman ini sudah diputus pemeriksa lain. Keputusan terbaru sudah dimuat.' : 'Keputusan gagal disimpan. Coba lagi.'); }
+        dlg._menyimpan = false; kirim.disabled = false; kirim.removeAttribute('aria-busy');
+        if (error) { if (/pemeriksa lain|sudah diputus/.test(error.message || '')) await muatTL(); return salah(/row-level|permission/i.test(error.message || '') ? 'Anda tidak berwenang memverifikasi baris ini.' : /sendiri/.test(error.message || '') ? 'Penelaah tidak boleh memutus kirimannya sendiri.' : /pemeriksa lain|sudah diputus/.test(error.message || '') ? 'Kiriman ini sudah diputus pemeriksa lain. Daftar diperbarui.' : 'Gagal menyimpan keputusan. Coba lagi.'); }
         pesan.textContent = 'Keputusan tersimpan.'; pesan.className = 'mi-dialog-pesan mi-berhasil';
         await muatTL(); tutup(); toastBatal(x.kirim.id);
       });
     }
-    dlg._aktif = b;
+    dlg._aktif = b; dlg._menyimpan = false;
     const f = dlg.querySelector('form').elements;
     f.catatan.value = ''; f.perlu_calk.checked = false; [...dlg.querySelectorAll('input[name=keputusan]')].forEach((i) => { i.checked = false; });
-    document.getElementById('ak-verif-pesan').textContent = '';
-    document.getElementById('ak-verif-ket').textContent = `${r.kode_satker} · ${r.dokumen || ''} · Status satker: ${b.kirim.status}. Penjelasan: ${b.kirim.penjelasan || '(tidak terbaca)'}`;
+    ['ak-verif-pesan', 'ak-verif-galat-pilih', 'ak-verif-galat-catatan'].forEach((id) => { document.getElementById(id).textContent = ''; });
+    document.getElementById('ak-verif-pesan').className = 'mi-dialog-pesan';
+    const dl = document.getElementById('ak-verif-ket');
+    const baris = [['Satker', r.kode_satker + (r.nama_satker ? ' · ' + r.nama_satker : '')], ['Objek', r.dokumen || '–'], ['Jenis', r.jenis || '–']];
+    dl.replaceChildren(...baris.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
+    // Teks ringkas lama tetap tersedia untuk pembaca layar dan uji: kode satker, objek, status, penjelasan.
+    dl.setAttribute('aria-label', `${r.kode_satker} · ${r.dokumen || ''} · Status satker: ${b.kirim.status}. Penjelasan: ${b.kirim.penjelasan || '(tidak terbaca)'}`);
+    document.getElementById('ak-verif-status').textContent = 'Status satker: ' + (b.kirim.status || '–');
+    document.getElementById('ak-verif-teks').textContent = b.kirim.penjelasan || '(penjelasan tidak terbaca)';
+    const ul = document.getElementById('ak-verif-bukti'), daftar = (TL.bukti && TL.bukti.get(r.id)) || [];
+    ul.replaceChildren(...(daftar.length ? daftar.map((x) => {
+      const li = document.createElement('li'), u = document.createElement('button'); u.type = 'button'; u.className = 'mi-konsul'; u.textContent = x.nama_berkas || 'Bukti dukung';
+      u.addEventListener('click', async () => { if (!SB || !SB.storage) return; const { data } = await SB.storage.from('bukti-temuan').createSignedUrl(x.objek, 300); if (data && data.signedUrl) window.open(data.signedUrl, '_blank', 'noopener'); });
+      li.append(u); return li;
+    }) : [Object.assign(document.createElement('li'), { className: 'mi-note', textContent: 'Belum ada bukti dukung diunggah.' })]));
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   };
   let isiAktif = null;

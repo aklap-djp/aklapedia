@@ -81,6 +81,8 @@
   };
   buat.addEventListener('click', () => { isiDlg(); gambarPesan(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); dWil.focus(); });
   dWil.addEventListener('change', () => gambarPesan()); dJen.addEventListener('change', () => gambarPesan());
+  /* M03: Susun Pesan dibuka langsung di konteks Monitoring untuk satu Kanwil, tanpa pindah ke halaman Monitoring LO. */
+  window.AK.susunPesan = (w) => { isiDlg(); if ([...dWil.options].some((x) => x.value === w)) dWil.value = w; gambarPesan(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); dWil.focus(); };
   tutup.addEventListener('click', () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); buat.focus(); });
   const gambar = () => {
     const o = loKini();

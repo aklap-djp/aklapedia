@@ -10,7 +10,7 @@
   const BASE = location.pathname.replace(/masuk\/?(index\.html)?$/, '');
   const $ = (id) => document.getElementById(id);
   const app = $('ms-app'), pesan = $('ms-pesan');
-  const langkah = ['l-masuk', 'l-email', 'l-kode', 'l-password', 'l-selesai'];
+  const langkah = ['l-masuk', 'l-email', 'l-kode', 'l-password', 'l-satker', 'l-selesai'];
   const LOKAL = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*";
   const RE_DAFTAR = new RegExp('^' + LOKAL + '@kemenkeu\\.go\\.id$', 'i');           // pendaftaran baru
   const RE_AKUN = new RegExp('^' + LOKAL + '@(kemenkeu|pajak)\\.go\\.id$', 'i');      // masuk dan lupa password (akun lama @pajak.go.id)
@@ -162,8 +162,37 @@
       return tulis(/should be at least|characters/i.test(m) ? `Password minimal ${MIN} karakter.` : /different from the old|same/i.test(m) ? 'Gunakan password yang berbeda dari sebelumnya.' : /weak|pwned|leaked/i.test(m) ? 'Password ini terlalu mudah ditebak. Pilih yang lain.' : /session|JWT|expired/i.test(m) ? 'Sesi verifikasi sudah berakhir. Silakan ulangi dari awal.' : 'Password gagal disimpan. Silakan coba lagi.', 'gagal');
     }
     f.elements.password.value = ''; f.elements.konfirmasi.value = '';
-    // Semua sesi dicabut (termasuk sesi verifikasi ini). Pengguna masuk kembali dengan password.
-    await sb.auth.signOut({ scope: 'global' }).catch(() => null);
-    sibuk(f, false); tulis(''); tampil('l-selesai', TEKS[alur].selesai); history.replaceState(null, '', '#selesai');
+    sibuk(f, false); tulis('');
+    if (alur === 'register' && sb.rpc) { tampil('l-satker'); $('kode-satker').focus(); return; }
+    await selesai();
   });
+  // Semua sesi dicabut (termasuk sesi verifikasi ini). Pengguna masuk kembali dengan password.
+  const selesai = async () => { await sb.auth.signOut({ scope: 'global' }).catch(() => null); tulis(''); tampil('l-selesai', TEKS[alur].selesai); history.replaceState(null, '', '#selesai'); };
+
+  /* ---------- III-477 A01: pilih kode satker (teks 6 angka), tampilkan nama dan wilayah, lalu konfirmasi ---------- */
+  let kodeCocok = null;
+  const hasilKode = $('kode-satker-hasil'), bKonf = $('kode-satker-konfirmasi');
+  $('kode-satker').addEventListener('input', () => { kodeCocok = null; bKonf.disabled = true; hasilKode.textContent = ''; });
+  $('kode-satker-cek').addEventListener('click', async () => {
+    const kode = $('kode-satker').value.trim();
+    kodeCocok = null; bKonf.disabled = true;
+    if (!/^\d{6}$/.test(kode)) { hasilKode.textContent = 'Kode satker terdiri dari 6 angka.'; return; }
+    hasilKode.textContent = 'Memeriksa…';
+    const { data, error } = await sb.rpc('cek_kode_satker', { kode });
+    if (error) { hasilKode.textContent = 'Kode belum bisa diperiksa. Coba lagi.'; return; }
+    const r = (data || [])[0];
+    if (!r) { hasilKode.textContent = 'Kode ini tidak ada di direktori unit aktif.'; return; }
+    if (r.terisi) { hasilKode.textContent = `${r.nama_satker} (${r.wilayah || 'tanpa wilayah'}) sudah dipakai akun Satker lain. Setelah masuk, ajukan penggantian dengan SK kepada Super Admin.`; return; }
+    kodeCocok = kode; bKonf.disabled = false;
+    hasilKode.textContent = `${r.nama_satker} · ${r.wilayah || 'tanpa wilayah'}. Pastikan ini unit Anda, lalu tekan Konfirmasi.`;
+  });
+  $('l-satker').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!kodeCocok) return;
+    const f = e.currentTarget; sibuk(f, true); tulis('Menyimpan…');
+    const { error } = await sb.rpc('daftar_satker', { kode: kodeCocok });
+    sibuk(f, false);
+    if (error) { bKonf.disabled = true; kodeCocok = null; return tulis(String(error.message || 'Kode belum bisa disimpan.'), 'gagal'); }
+    await selesai();
+  });
+  $('kode-satker-lewati').addEventListener('click', selesai);
 })();

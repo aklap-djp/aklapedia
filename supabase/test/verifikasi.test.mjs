@@ -16,7 +16,9 @@ const loLain = await S.aktif('ver.admin@kemenkeu.go.id'); await S.beri(loLain.id
 const luar = await S.aktif('ver.luar@kemenkeu.go.id'); await S.beri(luar.id, 'user', 'kanwil', lain.kode_kanwil);
 // III-195: peran editor dan lo lama ditolak.
 await assert.rejects(S.beri(luar.id, 'lo', 'kanwil', lain.kode_kanwil), /dilebur ke Admin Aklap/);
-const satkerLain = await S.aktif('ver.satker2@kemenkeu.go.id'); await S.beri(satkerLain.id, 'user', 'satker', sk.kode_satker);
+// III-477: satu akun Satker per kode, jadi akun kedua untuk unit yang sama memakai cakupan Kanwil unit itu.
+const kwSk = (await db.query('select kode_kanwil from public.satker where kode_satker = $1', [sk.kode_satker])).rows[0].kode_kanwil;
+const satkerLain = await S.aktif('ver.satker2@kemenkeu.go.id'); await S.beri(satkerLain.id, 'user', 'kanwil', kwSk);
 const tl = (await ins(satker, "insert into public.tindak_lanjut (id_baris, status, penjelasan) values ($1, 'Akan diperbaiki', 'Kiriman pertama uji verifikasi.') returning id", [ta])).rows[0].id;
 
 test('V01 Super Admin mengembalikan dengan alasan wajib; server mengisi satker, baris dan penelaah', async () => {

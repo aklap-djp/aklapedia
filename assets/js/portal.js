@@ -194,7 +194,20 @@
       calk: (x) => { const b = t.baris.get(x.id); return !!(b && b.kep && b.kep.perlu_calk); } }[kode];
   };
   /* Satker satu cakupan: data yang boleh dibaca (RLS) hanya berisi satu satker. */
-  const satkerTunggal = () => { const r = (window.MI_DATA || {}).rekap || []; return r.length === 1 ? r[0] : null; };
+  /* M04: identitas satker dari akun (peran dan penugasan satker), bukan dari banyaknya baris rekap. Satker tanpa baris rekap
+     tetap melihat identitas unitnya; akun pengelola tidak pernah dianggap satker tunggal walau hanya satu baris terbaca. */
+  const satkerTunggal = () => {
+    const a = window.AK_AKSES || {}, peran = a.peran || [], ck = (a.cakupan || []).filter((x) => x.scope_type === 'satker' && x.scope_kode);
+    const r = (window.MI_DATA || {}).rekap || [];
+    if (!a.peran) return r.length === 1 ? r[0] : null; // akses belum dimuat (mode lama/uji tanpa RPC)
+    if (peran.includes('super_admin') || peran.includes('admin_aklap') || a.status === 'nasional') return null;
+    const kode = [...new Set(ck.map((x) => String(x.scope_kode)))];
+    if (kode.length !== 1) return null;
+    const baris = r.find((x) => String(x.kode_satker) === kode[0]);
+    if (baris) return baris;
+    const ref = ((window.MI_DATA || {}).satker || []).find((x) => String(x.kode_satker) === kode[0]) || {};
+    return { kode_satker: kode[0], nama_satker: ref.nama_satker || 'Satker ' + kode[0], wilayah: ref.wilayah || '', kode_kanwil: ref.kode_kanwil || '', total: 0, kosong: true };
+  };
 
   window.AK = { satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini, TL_LABEL, saringTL, statusBaris, satkerTunggal };
 })();

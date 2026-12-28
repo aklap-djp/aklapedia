@@ -16,13 +16,15 @@
     ['espresso', 'Espresso & Peach', '#422B27', '#80493B', '#84374B', '#FFD5BF', 'gelombang']
   ];
   const AWAL = { id: 'cobalt' };
+  /* A04: Mix & Match dapat memakai motif tema mana pun atau mematikannya. */
+  const MOTIF = [['titik', 'Titik halus'], ['galaksi', 'Galaksi'], ['geometri', 'Geometri'], ['daun', 'Daun'], ['pinus', 'Pinus'], ['kelopak', 'Kelopak'], ['lingkaran', 'Lingkaran'], ['gelombang', 'Gelombang'], ['tanpa', 'Tanpa motif']];
   const kunci = () => 'ak-skema:' + ((window.AK_PENGGUNA || {}).id || (window.AK_PENGGUNA || {}).email || 'tamu');
   let kini = AWAL;
   const baca = () => { try { const v = JSON.parse(localStorage.getItem(kunci()) || 'null'); return v && v.id ? v : null; } catch (e) { return null; } };
   const simpan = (v) => { try { localStorage.setItem(kunci(), JSON.stringify(v)); return true; } catch (e) { return false; } };
   const hex = (v, cad) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : cad);
   const nilai = (v) => {
-    if (v.id === 'mix') { const m = TEMA[TEMA.length - 1]; return { side: hex(v.side, '#134052'), mon: hex(v.mon, '#087170'), std: hex(v.std, '#933259'), aksen: hex(v.aksen, '#FFE3AE'), motif: v.motif === 'tanpa' ? 'tanpa' : 'titik' }; }
+    if (v.id === 'mix') { const m = TEMA[TEMA.length - 1]; return { side: hex(v.side, '#134052'), mon: hex(v.mon, '#087170'), std: hex(v.std, '#933259'), aksen: hex(v.aksen, '#FFE3AE'), motif: MOTIF.some(([k]) => k === v.motif) ? v.motif : 'titik' }; }
     const t = TEMA.find((x) => x[0] === v.id) || TEMA[0];
     return { side: t[2], mon: t[3], std: t[4], aksen: t[5], motif: t[6] };
   };
@@ -46,18 +48,23 @@
   const kabar = el('p', 'mi-note'); kabar.setAttribute('role', 'status');
   const pilihan = (id, nama, warna) => {
     const l = el('label', 'ak-skema-opsi'), r = el('input'); r.type = 'radio'; r.name = 'ak-skema'; r.value = id; r.id = 'ak-skema-' + id;
+    r.className = 'ak-skema-radio';
     const c = el('span', 'ak-skema-warna'); c.setAttribute('aria-hidden', 'true'); warna.forEach((w) => { const i = el('i'); i.style.background = w; c.append(i); });
-    l.append(r, c, el('span', '', nama)); r.addEventListener('change', () => lihat({ id })); return l;
+    /* III-462/A04: seluruh kartu dapat dipilih; radio asli tetap untuk keyboard dan pembaca layar, tanpa lingkaran bawaan mengambang. */
+    const cek = el('span', 'ak-skema-cek'); cek.setAttribute('aria-hidden', 'true');
+    cek.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>';
+    l.append(r, c, el('span', 'ak-skema-nama', nama), cek); r.addEventListener('change', () => lihat({ id })); return l;
   };
   daftar.append(...TEMA.map((t) => pilihan(t[0], t[1], t.slice(2, 6))), pilihan('mix', 'Mix & Match', ['#134052', '#087170', '#933259', '#FFE3AE']));
   const mix = el('fieldset', 'ak-skema-mix'), lg = el('legend', '', 'Mix & Match'); mix.append(lg);
   const warna = (k, label) => { const l = el('label'), i = el('input'); i.type = 'color'; i.id = 'ak-mix-' + k; i.addEventListener('input', () => lihat({ ...mixNilai(), id: 'mix' })); l.append(el('span', '', label), i); mix.append(l); return i; };
   const wSide = warna('side', 'Sidebar'), wMon = warna('mon', 'Monitor'), wStd = warna('std', 'Studio'), wAks = warna('aksen', 'Aksen');
-  const lm = el('label'), sm = el('select', 'ak-select'); sm.id = 'ak-mix-motif'; sm.append(new Option('Titik halus', 'titik'), new Option('Tanpa motif', 'tanpa')); sm.addEventListener('change', () => lihat({ ...mixNilai(), id: 'mix' })); lm.append(el('span', '', 'Motif'), sm); mix.append(lm);
+  const lm = el('label'), sm = el('select', 'ak-select'); sm.id = 'ak-mix-motif'; sm.append(...MOTIF.map(([v, l]) => new Option(l, v))); sm.addEventListener('change', () => lihat({ ...mixNilai(), id: 'mix' })); lm.append(el('span', '', 'Motif'), sm); mix.append(lm);
   const mixNilai = () => ({ side: wSide.value, mon: wMon.value, std: wStd.value, aksen: wAks.value, motif: sm.value });
   /* III-79: pilihan hanya pratinjau; tema ditetapkan dengan Terapkan, dan Batal mengembalikan tema tersimpan. */
-  const aksi = el('div', 'mi-alat'), reset = el('button', 'mi-btn2', 'Kembali ke tema awal'), batal = el('button', 'mi-btn2', 'Batal'), tutup = el('button', 'mi-btn-utama', 'Terapkan');
-  reset.type = 'button'; batal.type = 'button'; tutup.type = 'button'; reset.id = 'ak-skema-reset'; batal.id = 'ak-skema-batal'; tutup.id = 'ak-skema-terapkan'; aksi.append(reset, batal, tutup);
+  const aksi = el('div', 'mi-dialog-aksi ak-skema-aksi'), reset = el('button', 'mi-btn2 ak-skema-reset', 'Kembali ke tema awal'), batal = el('button', 'mi-btn2', 'Batal'), tutup = el('button', 'mi-btn-utama', 'Terapkan');
+  reset.type = 'button'; batal.type = 'button'; tutup.type = 'button'; reset.id = 'ak-skema-reset'; batal.id = 'ak-skema-batal'; tutup.id = 'ak-skema-terapkan';
+  const kanan = el('div', 'ak-skema-aksi-kanan'); kanan.append(batal, tutup); aksi.append(reset, kanan);
   const pratinjau = el('p', 'mi-note ak-skema-pratinjau'); pratinjau.hidden = true; pratinjau.textContent = 'Pratinjau. Tekan Terapkan untuk menyimpan tema ini.';
   f.append(h, daftar, mix, pratinjau, aksi, kabar); dlg.append(f); (document.getElementById('mi-akar') || document.body).append(dlg);
 

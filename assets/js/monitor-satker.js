@@ -11,10 +11,20 @@
   const st = { f: '' };
   const tombol = (teks, klik, kelas) => { const b = el('button', kelas, teks); b.type = 'button'; b.addEventListener('click', klik); return b; };
   const TEKS_REKON = { selesai: 'Selesai', belum: 'Belum selesai', konfirmasi: 'Perlu konfirmasi' };
+  /* A04: ikon SVG semantik; status rekon dibedakan teks dan ikon, tidak hanya warna. Data gagal tidak memakai centang. */
+  const sv = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const IKON = {
+    total: sv('<path d="M4 5h16M4 12h16M4 19h10"/>'),
+    perlu: sv('<path d="M12 8v5"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'),
+    'rekon-selesai': sv('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/>'),
+    'rekon-belum': sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    'rekon-konfirmasi': sv('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/>'),
+    'rekon-gagal': sv('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>')
+  };
 
   const kartu = (ikon, judul, nilai, ket, aksi) => {
     const c = el(aksi ? 'button' : 'div', 'ak-ms-kartu'); if (aksi) { c.type = 'button'; c.addEventListener('click', aksi); }
-    const i = el('span', 'ak-ms-ikon ak-ms-' + ikon); i.setAttribute('aria-hidden', 'true');
+    const i = el('span', 'ak-ms-ikon ak-ms-' + ikon); i.setAttribute('aria-hidden', 'true'); i.innerHTML = IKON[ikon] || IKON.total;
     const t = el('span', 'ak-ms-teks'); t.append(el('span', 'ak-ms-judul', judul), el('span', 'ak-ms-nilai', nilai), el('span', 'ak-ms-ket', ket));
     c.append(i, t); return c;
   };
@@ -37,7 +47,7 @@
 
     const status = rk ? (TEKS_REKON[rk.gabungan] || 'Data belum tersedia') : 'Data belum tersedia';
     const dasar = el('details', 'ak-ms-dasar'); dasar.hidden = true;
-    const kartuRekon = kartu('rekon', 'Status Rekonsiliasi', status, 'Ketuk untuk melihat dasar status', () => { dasar.hidden = !dasar.hidden; dasar.open = !dasar.hidden; });
+    const kartuRekon = kartu(rk && TEKS_REKON[rk.gabungan] ? 'rekon-' + rk.gabungan : 'rekon-gagal', 'Status Rekonsiliasi', status, 'Ketuk untuk melihat dasar status', () => { dasar.hidden = !dasar.hidden; dasar.open = !dasar.hidden; });
     dasar.append(el('summary', '', 'Dasar status rekonsiliasi'), el('p', '', rk ? [`Rekap: ${rk.rekap.teks || 'belum ada'}.`, rk.tdk ? `Rincian TDK: ${rk.tdk.teks}.` : '', rk.ket || ''].filter(Boolean).join(' ') : 'Status rekonsiliasi belum ada di data.'));
     const kartuPerlu = kartu('perlu', 'Perlu Tindak Lanjut', perlu == null ? '–' : fmt(perlu), perlu == null ? 'Status tindak lanjut belum tersedia' : 'baris yang perlu respons satker', perlu ? () => { st.f = 'perlu'; gambar(); akar.querySelector('.ak-ms-tabel')?.scrollIntoView({ block: 'start' }); } : null);
     const deret = el('div', 'ak-ms-kartu3');
