@@ -69,3 +69,15 @@ test('M01.1 status per jenis: kelompok seragam berlabel tanpa angka berulang, ke
   tr = await baris();
   assert.match(tr.children[2].textContent, /^Perlu tindak lanjut \d+ · Menunggu verifikasi 1$/);
 });
+
+test('M04.1 Wilayah Saya: gabungan unik Kanwil yang dibawahi dan unit yang ditugaskan langsung', async () => {
+  const ad = await T.akun('m04.admin@kemenkeu.go.id', [['admin_aklap', 'nasional']]);
+  const { w, galat } = await T.buka('#hal=hal-home', ad.palsu); await T.jeda(200);
+  const rk = w.MI_DATA.rekap, kw = [...new Set(rk.map((r) => r.kode_kanwil).filter((k) => k && k !== '-'))];
+  const lain = rk.find((r) => r.kode_kanwil !== kw[0] && r.kode_kanwil !== kw[1]);
+  w.AK_AKSES.wilayah = [kw[0], kw[1], kw[0]]; w.AK_AKSES.cakupan = [...(w.AK_AKSES.cakupan || []), { scope_type: 'satker', scope_kode: lain.kode_satker }];
+  const hasil = w.AK.wilayahSaya();
+  const harap = [...new Set(rk.filter((r) => [kw[0], kw[1]].includes(r.kode_kanwil) || r.kode_satker === lain.kode_satker).map((r) => r.wilayah))].sort((a, b) => a.localeCompare(b, 'id'));
+  assert.deepEqual(JSON.parse(JSON.stringify(hasil)), harap); assert.equal(new Set(hasil).size, hasil.length, 'tanpa ganda');
+  assert.deepEqual(galat, []);
+});

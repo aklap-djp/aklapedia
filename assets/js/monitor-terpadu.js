@@ -13,7 +13,12 @@
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
   const JENIS = (window.miJenis || []).map(([j]) => j);
   const tombol = (teks, kelas, klik) => { const b = el('button', kelas, teks); b.type = 'button'; if (klik) b.addEventListener('click', klik); return b; };
-  const wilayahSaya = () => { const k = new Set(((window.AK_AKSES || {}).wilayah || []).map(String)); return [...new Set(REKAP.filter((r) => k.has(String(r.kode_kanwil))).map((r) => r.wilayah))].sort((a, b) => a.localeCompare(b, 'id')); };
+  /* M04.1: gabungan unik dari Kanwil yang dibawahi dan wilayah unit yang ditugaskan langsung. */
+  const wilayahSaya = () => {
+    const a = window.AK_AKSES || {}, k = new Set((a.wilayah || []).map(String)), u = new Set((a.cakupan || []).filter((x) => x.scope_type === 'satker' && x.scope_kode).map((x) => String(x.scope_kode)));
+    return [...new Set(REKAP.filter((r) => k.has(String(r.kode_kanwil)) || u.has(String(r.kode_satker))).map((r) => r.wilayah))].sort((a2, b) => a2.localeCompare(b, 'id'));
+  };
+  AK.wilayahSaya = wilayahSaya;
   const labelCakupan = () => {
     const s = dash.wilSet(); if (!s) return 'Nasional';
     const saya = wilayahSaya();
