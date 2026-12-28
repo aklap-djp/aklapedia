@@ -8,8 +8,7 @@
   /* ---------- ZIP + XLSX ---------- */
   const u16 = (b, i) => b[i] | (b[i + 1] << 8), u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
   const inflate = async (data) => {
-    const ds = new DecompressionStream('deflate-raw');
-    const out = new Response(new Blob([data]).stream().pipeThrough(ds));
+    const out = new Response(new Response(data).body.pipeThrough(new DecompressionStream('deflate-raw')));
     return new Uint8Array(await out.arrayBuffer());
   };
   const bukaZip = async (buf) => {
@@ -177,16 +176,16 @@
   /* Memetakan sheet yang sudah dikenali menjadi baris rincian. Baris bermasalah ditahan dengan nomor barisnya. */
   const petakan = (sh, jenis, judulIdx) => {
     const j = JENIS.find((x) => x.jenis === jenis); if (!j) return { rincian: [], ditahan: [] };
-    const rows = sh.rows || [], mulai = (judulIdx == null ? cariJudul(rows, j.kolom).i : judulIdx) + 1, rincian = [], ditahan = [];
+    const rows = sh.rows || [], mulai = (judulIdx == null ? cariJudul(rows, j.kolom).i : judulIdx) + 1, rincian = [], ditahan = [], rekon = [];
     for (let i = mulai; i < rows.length; i++) {
       const r = rows[i] || []; if (!r.some((x) => String(x || '').trim())) continue;
       if (String(r[0] || '').startsWith('...')) continue;
-      if (j.lewati && j.lewati(r)) continue;
+      if (j.lewati && j.lewati(r)) { const p = j.peta(r), k = kodeSatker(String(p.kode).replace(/v$/i, '')); if (k.kode) rekon.push({ kode_satker: k.kode, jenis, dokumen: p.dokumen || null, tanggal: null, uraian: p.uraian || null, nilai: p.nilai, tindakan: null, akun: p.akun || null, sumber_baris: i + 1 }); continue; }
       const p = j.peta(r), k = kodeSatker(p.kode);
       if (!k.kode) { ditahan.push({ baris: i + 1, alasan: `Kode satker "${k.raw}" bukan 6 angka; tidak dipotong otomatis.` }); continue; }
       rincian.push({ kode_satker: k.kode, jenis, dokumen: p.dokumen || null, tanggal: p.tanggal || null, uraian: p.uraian || null, nilai: p.nilai, tindakan: p.tindakan || null, akun: p.akun || null, sumber_baris: i + 1 });
     }
-    return { rincian, ditahan };
+    return { rincian, ditahan, rekon };
   };
 
   /* Rekap: identitas satker dan pembanding jumlah, bukan sumber temuan. */
@@ -247,5 +246,30 @@
     return { nama, format: b[0] === 0x50 ? 'xlsx' : 'teks', sheets: sheets.map((sh) => ({ berkas: nama, ...sh, ...kenali({ ...sh, berkas: nama }), posisi: judulPosisi(sh) || posisiDari(nama) })) };
   };
 
-  G.AK_CETAKAN = { bacaBerkas, bacaXlsx, bacaTeks, kenali, petakan, bacaRekap, bacaNercob, bacaSum, posisiDari, JENIS_16 };
+  /* Format lama Telaah MyIntress (window.MI_DATA di HTML atau mi-data.json): diubah menjadi sheet siap pakai. */
+  const potongObjek = (teks, nama) => {
+    const m = new RegExp('window\\.' + nama + '\\s*=\\s*').exec(teks); if (!m) return null;
+    let i = m.index + m[0].length, d = 0; const s0 = i; let str = false, q = '';
+    for (; i < teks.length; i++) { const ch = teks[i]; if (str) { if (ch === '\\') { i++; continue; } if (ch === q) str = false; continue; } if (ch === '"' || ch === "'") { str = true; q = ch; continue; } if (ch === '{' || ch === '[') d++; else if (ch === '}' || ch === ']') { d--; if (d === 0) { i++; break; } } }
+    return teks.slice(s0, i);
+  };
+  const jsonLonggar = (t) => { try { return JSON.parse(t); } catch (e) { /* lanjut */ } try { return JSON.parse(t.replace(/'((?:[^'\\]|\\.)*)'/g, (_, x) => JSON.stringify(x.replace(/\\'/g, "'"))).replace(/([{,]\s*)([A-Za-z_][\w]*)\s*:/g, '$1"$2":')); } catch (e) { return null; } };
+  const INTI = ['no', 'kode_kanwil', 'wilayah', 'kode_satker', 'nama_satker', 'status_rekon', 'kelompok_status', 'total'];
+  const bacaMiData = (nama, teks) => {
+    let meta = null, data = null;
+    if (/^\s*\{/.test(teks)) { const o = jsonLonggar(teks); if (o) { meta = o.meta; data = o.data || o; } }
+    else { const mt = potongObjek(teks, 'MI_META'), dt = potongObjek(teks, 'MI_DATA'); meta = mt && jsonLonggar(mt); data = dt && jsonLonggar(dt); }
+    if (!data || !Array.isArray(data.rekap) || !Array.isArray(data.rincian)) return [{ berkas: nama, sheet: 'MI_DATA', jenis: null, gagal: true, keyakinan: 0, alasan: 'MI_DATA (rekap dan rincian) tidak ditemukan.', rows: [] }];
+    const posisi = meta && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.posisi || '')) ? meta.posisi : posisiDari(nama);
+    const satker = [], ditahan = [];
+    data.rekap.forEach((r, i) => { const k = kodeSatker(r.kode_satker); if (!k.kode || !r.nama_satker) { ditahan.push({ baris: i + 1, alasan: 'Kode atau nama satker rekap tidak sah.' }); return; } const jumlah = {}; for (const [a, b] of Object.entries(r)) if (!INTI.includes(a)) jumlah[a] = Number(b) || 0;
+      satker.push({ no: r.no == null ? null : Number(r.no), kode_satker: k.kode, nama_satker: String(r.nama_satker), kode_kanwil: String(r.kode_kanwil == null ? '-' : r.kode_kanwil), wilayah: String(r.wilayah || '-'), status_rekon: r.status_rekon || null, kelompok_status: r.kelompok_status || null, jumlah, total: Number(r.total) || 0 }); });
+    const out = [{ berkas: nama, sheet: 'Rekap', jenis: 'Rekap', keyakinan: 1, alasan: 'MI_DATA.rekap', posisi, rekapSiap: satker, rows: [] }];
+    const per = new Map();
+    data.rincian.forEach((r, i) => { const k = kodeSatker(r.kode_satker); if (!per.has(r.jenis)) per.set(r.jenis, []); if (!k.kode) return; per.get(r.jenis).push({ kode_satker: k.kode, jenis: String(r.jenis), dokumen: r.dokumen == null ? null : String(r.dokumen), tanggal: r.tanggal == null ? null : String(r.tanggal), uraian: r.uraian == null ? null : String(r.uraian), nilai: r.nilai === null || r.nilai === '' || r.nilai === undefined ? null : Number(r.nilai), tindakan: r.tindakan == null ? null : String(r.tindakan), akun: (/^Akun (\d{6})$/.exec(String(r.dokumen || '')) || [])[1] || null, sumber_baris: i + 1 }); });
+    per.forEach((rows, jn) => out.push({ berkas: nama, sheet: jn, jenis: jn, keyakinan: 1, alasan: 'MI_DATA.rincian', posisi, siap: rows, rows: [] }));
+    return out;
+  };
+
+  G.AK_CETAKAN = { bacaMiData, bacaBerkas, bacaXlsx, bacaTeks, kenali, petakan, bacaRekap, bacaNercob, bacaSum, posisiDari, JENIS_16 };
 })();

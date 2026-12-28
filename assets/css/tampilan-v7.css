@@ -448,3 +448,14 @@ html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
 /* UI02 ruang sempit: ilustrasi dipindah ke pojok kanan atas lebih kecil, angka dan label memakai lebar penuh kartu. */
 @media(max-width:420px){.z-monitor .z-main-copy{width:100%}.z-monitor .z-art{width:21%;top:10px;right:10px;transform:none}.z-monitor .z-main-copy>b{max-width:68%}}
 .mi-app .kd-master-saring .ak-select{width:auto;flex:0 1 200px}
+/* III-477 tahap 3: impor multi-berkas di Kelola Data */
+.kd-cakupan{border:1px solid var(--mi-border,#e2e8f0);border-radius:12px;padding:10px 14px;margin:0}
+.kd-cakupan legend{font-weight:700;padding:0 6px}
+.kd-cakupan-isi{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.kd-cek{display:flex;gap:8px;align-items:center;font-size:13px}
+.kd-zona{border:2px dashed var(--mi-border,#cbd5e1);border-radius:14px;padding:16px;cursor:pointer}
+.kd-zona.kd-seret{border-color:var(--mi-accent,#2563eb);background:color-mix(in srgb,var(--mi-accent,#2563eb) 8%,transparent)}
+.kd-galat-teks{color:#b45309;font-weight:650}
+.kd-nercob{display:grid;gap:8px}
+#kd-daftar td .ak-select{min-width:180px}
+#kd-daftar td input[type=date]{max-width:150px}

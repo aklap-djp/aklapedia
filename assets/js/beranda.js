@@ -118,7 +118,8 @@
  };
  function draw(){
   const [jd,ju]=judul();document.getElementById('z-judul').textContent=jd;document.getElementById('z-unit').textContent=ju;
-  document.getElementById('z-posisi').textContent=(window.MI_META||{}).posisi?'Data Monitor per '+teksPosisi.panjang:'Data Monitor belum tersedia';
+  const lamaJ=Object.entries((window.MI_META||{}).posisi_jenis||{}).filter(([,v])=>v&&v<(window.MI_META||{}).posisi).length;
+  document.getElementById('z-posisi').textContent=(window.MI_META||{}).posisi?'Data Monitor per '+teksPosisi.panjang+(lamaJ?` · ${lamaJ} jenis belum diperbarui`:''):'Data Monitor belum tersedia';
   const wadah=root.querySelector('.z-stats'),t=window.AK.terkirim||{status:'gagal'},rin=(window.MI_DATA||{}).rincian;
   let perlu=null,tunggu=null,calk=null,ket=t.status==='memuat'?'Memuat…':'Data belum tersedia';
   if(t.status==='ok'&&Array.isArray(rin)){perlu=rin.filter(window.AK.saringTL('perlu')).length;tunggu=rin.filter(window.AK.saringTL('tunggu')).length;if(t.verifikasi)calk=rin.filter(window.AK.saringTL('calk')).length}

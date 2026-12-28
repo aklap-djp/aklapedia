@@ -362,7 +362,13 @@
   const SB = window.akSupabase;
   const MI_FORM_URL = SB ? 'supabase' : '';
   const terkirim = new Set();
-  const sudahKirim = (r) => terkirim.has(r.id);
+  /* III-467: kenaikan nominal atas objek yang sudah dijelaskan membuka permintaan tambahan sampai penjelasan baru dikirim
+     (kiriman baru menyalin nilai terkini, jadi nilainya sama dengan nilai baris). */
+  const sudahKirim = (r) => {
+    if (!terkirim.has(r.id)) return false;
+    if (r.tambahan == null) return true;
+    const b = TL.baris.get(r.id); return !!(b && b.kirim && b.kirim.nilai != null && Number(b.kirim.nilai) === Number(r.nilai));
+  };
   /* Dipakai juga oleh Beranda dan saringan Perlu Tindak Lanjut / Menunggu Verifikasi / Pengungkapan CaLK.
      status: memuat, ok, gagal. VER-01: per baris, kiriman terakhir dan keputusan penelaah sesudahnya menentukan
      tunggu (belum diputus), kembali (dikembalikan, kembali ke Perlu Tindak Lanjut) atau diterima (Riwayat).
@@ -399,7 +405,7 @@
     try {
       /* III-316: ID temuan stabil antar-impor, jadi riwayat tindak lanjut tidak lagi dipotong per posisi data. */
       const [a, k, m, bk] = await Promise.all([
-        SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at'),
+        SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at,nilai'),
         SB.from('tindak_lanjut_keputusan').select('id,tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,peristiwa,merujuk,created_at').then((r) => (r.error ? SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at') : r)),
         SB.from('percakapan_temuan').select('id,id_baris,peran,isi,minta_bukti,created_at'),
         SB.from('bukti_temuan').select('id,id_baris,objek,nama_berkas,ukuran,created_at')
@@ -654,6 +660,7 @@
       ['Satker', `${r.kode_satker} ${s ? s.nama_satker : (r.nama_satker || '')}`],
       ['Akun', `${r.dokumen || ''}${r.uraian ? ' · ' + r.uraian : ''}`],
       r.nilai != null && r.nilai !== '' ? ['Nilai', `Rp ${fmt(r.nilai)}`] : null,
+      r.tambahan != null ? ['Perlu dijelaskan', `tambahan Rp ${fmt(r.tambahan)}; Rp ${fmt(r.nilai_dijelaskan)} sudah dijelaskan sebelumnya dan tetap berlaku`] : null,
       r.tindakan ? ['Catatan penelaah', r.tindakan] : null
     ].filter(Boolean);
     ket.replaceChildren(...bagian.flatMap(([k, v], i) => {
@@ -928,7 +935,10 @@
   });
   dash.draw('j-mutu', (el) => {
     const m = mutuJenis(); el.hidden = !m; if (!m) return;
-    el.replaceChildren(...[['Posisi data', window.AK.teksPosisi.panjang], ['Periodisasi', m.frekuensi], ['Periode telaah', m.periode.telaah], ['Rentang tanggal dokumen', m.periode.rentang], ['Status rincian', m.status.label],
+    // III-470: jenis yang memakai data sebelumnya menampilkan posisinya sendiri dan tanda belum diperbarui.
+    const pj = ((window.MI_META || {}).posisi_jenis || {})[m.jenis], lama = pj && pj < (window.MI_META || {}).posisi;
+    const tgl = (d) => { try { return new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+    el.replaceChildren(...[['Posisi data', lama ? `${tgl(pj)} · belum diperbarui (data lain per ${window.AK.teksPosisi.panjang})` : window.AK.teksPosisi.panjang], ['Periodisasi', m.frekuensi], ['Periode telaah', m.periode.telaah], ['Rentang tanggal dokumen', m.periode.rentang], ['Status rincian', m.status.label],
       ...(m.tanpa || m.sebagian ? [['Satker tanpa rincian', `${fmt(m.tanpa)} satker${m.sebagian ? `, ${fmt(m.sebagian)} lagi sebagian` : ''}`]] : [])].map(([a, b], i) => {
       const w = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a;
       if (i === 4) { const sp = document.createElement('span'); sp.className = 'mi-pill ak-mutu-' + m.status.kode; sp.textContent = b; dd.append(sp); } else dd.textContent = b;
