@@ -1881,8 +1881,14 @@ window.addEventListener('hashchange',ruteLama);ruteLama();
   if(f){aksi.push(b('Lihat',()=>{const u=URL.createObjectURL(f);window.open(u,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(u),60000)}),b('Ganti',()=>pilih.click()),b('Hapus',()=>{FILES.delete(i);delete meta()[i];touch();refresh()}))}
   w.replaceChildren(st,...aksi,pilih);
  }
- const gambarLamp=()=>{LAMP.forEach((_,i)=>baris(i));gambarWajib();const pr=progres();if($('done')&&pr.persen!=null){$('done').textContent=`${pr.terpenuhi} dari ${pr.total} syarat wajib terpenuhi (${pr.persen}%)`;$('track').style.width=pr.persen+'%'}};
- window.akLampiran={berkas:()=>new Map(FILES),kurang:()=>kurang().map(([l])=>l),wajib:()=>WAJIB8.filter(([j])=>wajibStatus(j).ok).length,wajibStatus};
+ /* III-477 L04.2: kekurangan lampiran tambahan ditampilkan terpisah dari lampiran wajib. Membatalkan pilihan opsional
+    membatalkan kewajibannya; berkas yang dihapus kembali menjadi kekurangan. */
+ const tambahan=()=>{const dip=LAMP.map((_,i)=>i).filter(i=>i>0&&!TERCAKUP.has(i)&&S.c['l.'+i]);const ada=dip.filter(i=>FILES.has(i));return{dipilih:dip.length,diunggah:ada.length,kurang:dip.length-ada.length}};
+ function gambarTambahan(){const sec=$('lampiran');if(!sec)return;let p=$('lampTambah');const t=tambahan();
+  if(!p){p=document.createElement('p');p.id='lampTambah';p.className='noexp';const ref=sec.querySelector('[data-oh="lampChk"]');ref?ref.before(p):sec.append(p)}
+  p.innerHTML='<b>Lampiran tambahan</b> · '+(t.dipilih?t.dipilih+' dipilih, '+t.diunggah+' diunggah, '+(t.kurang?t.kurang+' kurang':'lengkap'):'tidak ada yang dipilih')+'. Batalkan centang lampiran yang tidak diperlukan agar tidak lagi diminta.'}
+ const gambarLamp=()=>{LAMP.forEach((_,i)=>baris(i));gambarWajib();gambarTambahan();const pr=progres();if($('done')&&pr.persen!=null){$('done').textContent=`${pr.terpenuhi} dari ${pr.total} syarat wajib terpenuhi (${pr.persen}%)`;$('track').style.width=pr.persen+'%'}};
+ window.akLampiran={tambahan:()=>tambahan(),berkas:()=>new Map(FILES),kurang:()=>kurang().map(([l])=>l),wajib:()=>WAJIB8.filter(([j])=>wajibStatus(j).ok).length,wajibStatus};
 
  /* Ekspor final diblokir bila ada lampiran dipilih tanpa berkas. Pratinjau dan simpan draf tetap bisa. */
  const FINAL=['bDoc','bHtml','printBtn'];
