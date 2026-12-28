@@ -80,7 +80,7 @@
       r.append(c1, el('td', 'mi-num', fmt(x.jumlah)), el('td', '', st2), c4); return r;
     }) : [(() => { const r = el('tr'), c = el('td', '', st.f ? 'Tidak ada jenis dengan status ini.' : 'Tidak ada Outstanding Issue untuk satker ini.'); c.colSpan = 4; r.append(c); return r; })()]));
     const alat = el('div', 'mi-alat');
-    alat.append(tombol('Unduh Excel', () => window.miUnduh && window.miXlsx && window.miUnduh(`Outstanding Issue ${S.kode_satker}${st.f ? ' ' + st.f : ''}.xlsx`, window.miXlsx([{ nama: 'Rincian', lebar: [30, 14, 14, 18, 18], baris: [['Aklapedia: Rincian Outstanding Issue'], [`${S.kode_satker} ${S.nama_satker}`], ['Data per ' + window.AK.teksPosisi.panjang], ['Saringan', { '': 'Semua', perlu: 'Perlu Tindak Lanjut', tunggu: 'Menunggu Verifikasi' }[st.f]], [], ['Jenis', 'Frekuensi', 'Jumlah (Rekap)', 'Perlu tindak lanjut', 'Menunggu verifikasi'], ...pilih.map((x) => [x.j, x.f, x.jumlah, x.perlu, x.tunggu])] }])), 'mi-btn2'),
+    alat.append(tombol('Unduh Excel', () => window.miUnduh && window.AK.bukuOI && window.miUnduh(`Outstanding Issue ${S.kode_satker}${st.f ? ' ' + st.f : ''}.xlsx`, window.AK.bukuOI({ kode: [S.kode_satker], label: `${S.kode_satker} ${S.nama_satker}`, saring: st.f || '' })), 'mi-btn2'),
       tombol('Cetak', () => { try { window.print(); } catch (e) { /* tidak tersedia */ } }, 'mi-btn2'));
     /* III-101: jenis bernilai nol tetap bisa dibuka. */
     const nol = el('label', 'ak-ms-nol'), cb = el('input'); cb.type = 'checkbox'; cb.id = 'ak-ms-nol'; cb.checked = !!st.nol;

@@ -841,13 +841,16 @@
       const beku = opsi.beku ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${opsi.beku}" topLeftCell="A${opsi.beku + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : '';
       const saring = opsi.filter && /^[A-Z]+\d+:[A-Z]+\d+$/.test(opsi.filter) ? `<autoFilter ref="${opsi.filter}"/>` : '';
       const cols = lebar && lebar.length ? '<cols>' + lebar.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>' : '';
+      const tautan = [];
       const body = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => {
         if (v == null || v === '') return '';
         const ref = kol(ci) + (ri + 1);
+        // M02: tautan dalam buku kerja, { t: teks, ke: "'Lembar'!A1" }.
+        if (typeof v === 'object' && v.t != null) { if (v.ke) tautan.push(`<hyperlink ref="${ref}" location="${esc(v.ke)}" display="${esc(v.t)}"/>`); v = v.t; }
         if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"><v>${v}</v></c>`;
         return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
       }).join('') + '</row>').join('');
-      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${beku}${cols}<sheetData>${body}</sheetData>${saring}</worksheet>`;
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${beku}${cols}<sheetData>${body}</sheetData>${saring}${tautan.length ? '<hyperlinks>' + tautan.join('') + '</hyperlinks>' : ''}</worksheet>`;
     };
     const files = [
       ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
@@ -879,6 +882,41 @@
     return new Blob([...parts, ...pusat, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   };
   window.miXlsx = xlsxBuat;
+  /* M02: satu susunan buku kerja Outstanding Issue untuk semua pintu (satker, pencarian Admin, cakupan wilayah):
+     lembar Rekap lebih dulu, lembar Kanwil hanya untuk cakupan lebih dari satu Kanwil, lalu satu lembar per jenis yang
+     punya rincian sesudah saringan. Kode satker sebagai teks (nol depan utuh), nilai sebagai angka, tautan dua arah
+     Rekap ↔ jenis. Saringan status (perlu/tunggu/calk) disebut di kepala dan diterapkan pada rincian. */
+  window.AK.bukuOI = ({ kode, label, saring = '', kanwil = false, catatan = [] }) => {
+    const K = new Set([...kode].map(String)), JN = (window.miJenis || []).map(([j]) => j);
+    const REK = ((window.MI_DATA || {}).rekap || []).filter((r) => K.has(String(r.kode_satker))).slice().sort((a, b) => String(a.wilayah).localeCompare(String(b.wilayah), 'id') || String(a.nama_satker).localeCompare(String(b.nama_satker), 'id'));
+    const peta = new Map(REK.map((r) => [String(r.kode_satker), r])), f = saring && window.AK.saringTL ? window.AK.saringTL(saring) : () => true;
+    const RIN = ((window.MI_DATA || {}).rincian || []).filter((x) => K.has(String(x.kode_satker)) && f(x));
+    const namaL = (j) => j.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), jenisAda = JN.filter((j) => RIN.some((x) => x.jenis === j));
+    const SARING = { '': 'Tanpa saringan status', perlu: 'Perlu Tindak Lanjut', tunggu: 'Menunggu Verifikasi', calk: 'Pengungkapan CaLK', riwayat: 'Riwayat terverifikasi' };
+    const kepala = [['Aklapedia: Outstanding Issue'], ['Data telaah MyIntress per ' + window.AK.teksPosisi.panjang], ['Cakupan', label], ['Saringan', SARING[saring] || saring], ...catatan.map((c) => [c]), []];
+    const kolHuruf = (n) => { let t = ''; n += 1; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
+    const lembar = (nama, judul, baris, lebar) => ({ nama, baris: [...kepala, judul, ...baris], lebar, beku: kepala.length + 1, filter: `A${kepala.length + 1}:${kolHuruf(judul.length - 1)}${kepala.length + 1 + Math.max(baris.length, 1)}` });
+    const hitung = (r, j) => (saring ? RIN.filter((x) => x.jenis === j && String(x.kode_satker) === String(r.kode_satker)).length : Number(r[j]) || 0);
+    const sh = [lembar('Rekap', ['No', 'Kode satker', 'Nama satker', 'Kanwil atau unit', 'Status rekonsiliasi', saring ? 'Rincian tersaring' : 'Total Outstanding Issue', ...JN.map((j) => (jenisAda.includes(j) ? { t: j, ke: `'${namaL(j)}'!A1` } : j))],
+      REK.map((r, i) => [i + 1, String(r.kode_satker), r.nama_satker, r.wilayah, r.status_rekon || '', saring ? JN.reduce((a, j) => a + hitung(r, j), 0) : Number(r.total) || 0, ...JN.map((j) => hitung(r, j))]), [6, 12, 40, 30, 22, 14, ...JN.map(() => 12)])];
+    if (kanwil) {
+      const perW = new Map(); REK.forEach((r) => { if (!perW.has(r.wilayah)) perW.set(r.wilayah, []); perW.get(r.wilayah).push(r); });
+      const jml = (v, fn) => v.reduce((a, x) => a + (Number(fn(x)) || 0), 0);
+      const bw = [...perW].map(([w, v]) => [w, v.length, v.filter((r) => Number(r.total) > 0).length, jml(v, (r) => r.total), ...JN.map((j) => jml(v, (r) => hitung(r, j)))]);
+      bw.push(['Jumlah', REK.length, REK.filter((r) => Number(r.total) > 0).length, jml(REK, (r) => r.total), ...JN.map((j) => jml(REK, (r) => hitung(r, j)))]);
+      sh.push(lembar('Kanwil', ['Kanwil atau unit', 'Satker', 'Satker dengan Outstanding Issue', 'Total Outstanding Issue', ...JN], bw, [32, 10, 16, 14, ...JN.map(() => 12)]));
+    }
+    const angka = (v) => { if (v == null || v === '') return ''; const n = Number(v); return isFinite(n) && /^-?\d+(\.\d+)?$/.test(String(v).trim()) ? n : String(v); };
+    jenisAda.forEach((j) => {
+      const rows = RIN.filter((x) => x.jenis === j);
+      const l = lembar(namaL(j), ['Kode satker', 'Nama satker', 'Kanwil atau unit', 'Dokumen', 'Tanggal', 'Uraian', 'Tindakan', 'Nilai', 'Status tindak lanjut'],
+        rows.map((x) => { const r = peta.get(String(x.kode_satker)) || {}; const stt = window.AK.statusBaris ? window.AK.statusBaris(x.id) : ''; return [String(x.kode_satker), r.nama_satker || '', r.wilayah || '', x.dokumen == null ? '' : String(x.dokumen), x.tanggal || '', x.uraian || '', x.tindakan || '', angka(x.nilai), { '': 'Perlu tindak lanjut', kembali: 'Dikembalikan', tunggu: 'Menunggu verifikasi', diterima: 'Diterima' }[stt] || stt]; }),
+        [12, 34, 28, 28, 12, 60, 50, 18, 20]);
+      l.baris[0] = ['Aklapedia: Outstanding Issue · ' + j, { t: 'Kembali ke Rekap', ke: "'Rekap'!A1" }];
+      sh.push(l);
+    });
+    return xlsxBuat(sh);
+  };
 
   const angkaAtauTeks = (v) => { if (v == null || v === '') return ''; const n = Number(v); return typeof v === 'number' || (/^-?\d+(\.\d+)?$/.test(String(v).trim()) && isFinite(n)) ? n : String(v); };
   const namaFile = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -921,10 +959,9 @@
     ];
     const rincian = [['Jenis', 'Dokumen', 'Tanggal', 'Uraian', 'Tindak Lanjut', 'Nilai (Rp)'],
       ...rows.map((x) => [x.jenis, (x.dokumen == null ? "" : String(x.dokumen)), x.tanggal || '', x.uraian || '', x.tindakan || '', angkaAtauTeks(x.nilai)])];
-    const blob = xlsxBuat([
-      { nama: 'Ringkasan', baris: ringkas, lebar: [30, 40, 12, 14, 30, 34, 24, 70] },
-      { nama: 'Rincian', baris: rincian, lebar: [26, 28, 12, 60, 50, 18] }
-    ]);
+    void ringkas; void rincian;
+    // M02.1: susunan sama dengan pintu lain (Rekap, lalu lembar per jenis); peringatan kelengkapan masuk kepala Rekap.
+    const blob = window.AK.bukuOI({ kode: [s.kode_satker], label: `${s.kode_satker} ${s.nama_satker}`, saring: p.tl || '', catatan: awas.map((x) => 'Peringatan: ' + x) });
     unduh(namaFile(`Outstanding Issue ${s.kode_satker} ${s.nama_satker}${p.jenis ? ' ' + p.jenis : ''}.xlsx`), blob, document.getElementById('mi-unduh-pesan-satker'));
   }));
 

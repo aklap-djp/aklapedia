@@ -131,29 +131,8 @@
     /* Unduh Excel sesuai cakupan (III-256–265, 284, 403, 411): Rekap di depan, ringkasan per Kanwil, lalu satu sheet per jenis
        yang punya rincian dalam cakupan. Baris judul dibekukan dan kolom tabel diberi saringan. */
     const unduhCakupan = () => {
-      const rk = REKAP.filter((r) => dash.diWil(r.wilayah)).slice().sort((a, b) => a.wilayah.localeCompare(b.wilayah, 'id') || a.nama_satker.localeCompare(b.nama_satker, 'id'));
-      const kode = new Set(rk.map((r) => r.kode_satker)), peta = new Map(rk.map((r) => [r.kode_satker, r]));
-      const kepala = [['Aklapedia: Monitoring dan Telaah Akuntansi'], ['Data telaah MyIntress per ' + AK.teksPosisi.panjang], ['Cakupan', labelCakupan()], []];
-      const kol = (n) => { let s = ''; n += 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
-      const sheet = (nama, judul, baris, lebar) => ({ nama, baris: [...kepala, judul, ...baris], lebar, beku: kepala.length + 1, filter: `A${kepala.length + 1}:${kol(judul.length - 1)}${kepala.length + 1 + baris.length}` });
-      const sh = [];
-      sh.push(sheet('Rekap', ['No', 'Kode satker', 'Nama satker', 'Kanwil atau unit', 'Status rekonsiliasi', 'Total Outstanding Issue', ...JENIS],
-        rk.map((r, i) => [i + 1, r.kode_satker, r.nama_satker, r.wilayah, r.status_rekon || '', Number(r.total) || 0, ...JENIS.map((j) => Number(r[j]) || 0)]), [6, 12, 40, 30, 22, 14, ...JENIS.map(() => 12)]));
-      const perW = new Map(); rk.forEach((r) => { if (!perW.has(r.wilayah)) perW.set(r.wilayah, []); perW.get(r.wilayah).push(r); });
-      const jumlah = (v, f) => v.reduce((s, x) => s + (Number(f(x)) || 0), 0);
-      const barisW = [...perW].map(([w, v]) => [w, v.length, v.filter((r) => Number(r.total) > 0).length, jumlah(v, (r) => r.total), ...JENIS.map((j) => jumlah(v, (r) => r[j]))]);
-      barisW.push(['Jumlah', rk.length, rk.filter((r) => Number(r.total) > 0).length, jumlah(rk, (r) => r.total), ...JENIS.map((j) => jumlah(rk, (r) => r[j]))]);
-      sh.push(sheet('Kanwil', ['Kanwil atau unit', 'Satker', 'Satker dengan Outstanding Issue', 'Total Outstanding Issue', ...JENIS], barisW, [32, 10, 16, 14, ...JENIS.map(() => 12)]));
-      const angka = (v) => { if (v == null || v === '') return ''; const n = Number(v); return isFinite(n) && /^-?\d+(\.\d+)?$/.test(String(v).trim()) ? n : String(v); };
-      JENIS.forEach((j) => {
-        const rows = RINCIAN.filter((x) => x.jenis === j && kode.has(x.kode_satker));
-        if (!rows.length) return;
-        sh.push(sheet(j.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), ['Kode satker', 'Nama satker', 'Kanwil atau unit', 'Dokumen', 'Tanggal', 'Uraian', 'Tindakan', 'Nilai'],
-          rows.map((x) => { const s = peta.get(x.kode_satker) || {}; return [x.kode_satker, s.nama_satker || '', s.wilayah || '', x.dokumen == null ? '' : String(x.dokumen), x.tanggal || '', x.uraian || '', x.tindakan || '', angka(x.nilai)]; }),
-          [12, 34, 28, 28, 12, 60, 50, 18]));
-      });
-      const s = dash.wilSet(), namaCak = !s ? 'Nasional' : s.size === 1 ? [...s][0] : `${s.size} Kanwil`;
-      window.miUnduh(`Outstanding Issue ${namaCak} ${(window.MI_META || {}).posisi || ''}.xlsx`, window.miXlsx(sh), pesanUnduh);
+      const rk = REKAP.filter((r) => dash.diWil(r.wilayah)), s = dash.wilSet(), namaCak = !s ? 'Nasional' : s.size === 1 ? [...s][0] : `${s.size} Kanwil`;
+      window.miUnduh(`Outstanding Issue ${namaCak} ${(window.MI_META || {}).posisi || ''}.xlsx`, AK.bukuOI({ kode: rk.map((r) => r.kode_satker), label: labelCakupan(), kanwil: !s || s.size !== 1 }), pesanUnduh);
     };
   }
 
