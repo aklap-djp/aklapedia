@@ -383,6 +383,19 @@
   const barisBulanan = window.AK.barisBulanan = (r) => (r.jenis === 'TDK' ? !r.dokumen || /^Rekon \d{4}-(0[1-9]|1[0-2])$/.test(r.dokumen) : BULANAN.includes(r.jenis));
   const bolehKonfirmasi = window.AK.bolehKonfirmasi = (j) => !BULANAN.includes(j) && j !== 'UYBDT';
   const bolehKonfirmasiBaris = window.AK.bolehKonfirmasiBaris = (r) => r.jenis !== 'UYBDT' && !barisBulanan(r);
+  /* III-465: kunci periode kewajiban, sama dengan aklap.periode_kewajiban di layanan. */
+  const periodeKewajiban = window.AK.periodeKewajiban = (pemicu, pos, lk) => {
+    const m0 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(pos || '')); if (!m0 || !pemicu) return null;
+    const P = new Date(Date.UTC(+m0[1], +m0[2] - 1, +m0[3])), besok = new Date(P.getTime() + 864e5), E = besok.getUTCDate() === 1 ? P : new Date(Date.UTC(+m0[1], +m0[2] - 1, 0));
+    const y = E.getUTCFullYear(), m = E.getUTCMonth() + 1, pm = +m0[2], akhir = (pm === 12 && +m0[3] === 31) || pm <= 3, ty = +m0[1] - (pm <= 3 ? 1 : 0), aud = String(lk || '').toLowerCase() === 'audited' ? 'THN-A-' : 'THN-U-';
+    if (/^Tiap LK/i.test(pemicu)) return m === 12 ? aud + y : m >= 9 ? 'TW3-' + y : m >= 6 ? 'SMT1-' + y : aud + (y - 1);
+    if (/^Setiap bulan/i.test(pemicu)) return `BLN-${y}-${String(m).padStart(2, '0')}`;
+    if (/^Sesudah 31 Des/i.test(pemicu)) return akhir ? 'AKHIR-' + ty : 'TUNDA';
+    if (/^P11 pengingat/i.test(pemicu)) return akhir ? 'NIHIL-' + ty : 'PENGINGAT';
+    return null;
+  };
+  const masterBaris = (r) => (r.jenis === 'Telaah Akun' ? (window.AK_MASTER || {})[(String(r.dokumen || '').match(/\d{6}/) || [])[0]] || null : null);
+  const periodeBaris = window.AK.periodeBaris = (r) => { const m = masterBaris(r); return m ? periodeKewajiban(m.pemicu, (window.MI_META || {}).posisi, ((window.MI_META || {}).posisi_jenis || {}).jenis_lk) : null; };
   window.AK.jenisBulanan = (j) => BULANAN.includes(j);
   /* III-466: bukti wajib per tindakan (aklap.bukti_wajib). Daduk Telaah Akun dibaca dari master aktif bila tersedia. */
   const buktiWajib = (r, kasus) => (/^Kode Akun vs /.test(r.jenis) && ['reklas_barang', 'koreksi_spm'].includes(kasus)) || r.jenis === 'Jurnal Manual'
@@ -422,7 +435,7 @@
       // V05: baca semua halaman (PostgREST membatasi 1.000 baris per permintaan); satu halaman gagal = seluruh bacaan gagal.
       const semuaHal = async (q0) => { try { const out = []; for (let i = 0; ; i += 1000) { const r = await q0().order('id', { ascending: true }).range(i, i + 999); if (r.error) return r; out.push(...(r.data || [])); if ((r.data || []).length < 1000) return { data: out, error: null }; } } catch (e) { return { data: null, error: e }; } };
       const [a, k, m, bk] = await Promise.all([
-        semuaHal(() => SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at,nilai')),
+        semuaHal(() => SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at,nilai,periode_kewajiban')).then((r) => (r.error && /periode_kewajiban/.test(r.error.message || '') ? semuaHal(() => SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at,nilai')) : r)),
         semuaHal(() => SB.from('tindak_lanjut_keputusan').select('id,tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,peristiwa,merujuk,created_at,posisi_data')).then((r) => (r.error ? semuaHal(() => SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at')) : r)),
         semuaHal(() => SB.from('percakapan_temuan').select('id,id_baris,peran,isi,minta_bukti,created_at')),
         semuaHal(() => SB.from('bukti_temuan').select('id,id_baris,objek,nama_berkas,ukuran,created_at'))
@@ -439,7 +452,7 @@
   window.AK.muatTL = muatTL;
   if (TL.status === 'memuat') muatTL();
   // III-466: daduk per kode Telaah Akun dari master aktif, untuk menampilkan syarat bukti sebelum kirim (server tetap menegakkan).
-  if (SB && !window.AK_MASTER) { window.AK_MASTER = {}; SB.from('master_instruksi').select('kode_akun,kondisi,versi,status').eq('status', 'aktif').then((x) => { (x.data || []).forEach((m) => { const p = window.AK_MASTER[m.kode_akun]; if (!p || p.versi < m.versi) window.AK_MASTER[m.kode_akun] = { versi: m.versi, daduk: (m.kondisi || {}).daduk || '' }; }); }, () => {}); }
+  if (SB && !window.AK_MASTER) { window.AK_MASTER = {}; SB.from('master_instruksi').select('kode_akun,kondisi,versi,status').eq('status', 'aktif').then((x) => { (x.data || []).forEach((m) => { const p = window.AK_MASTER[m.kode_akun]; if (!p || p.versi < m.versi) window.AK_MASTER[m.kode_akun] = { versi: m.versi, daduk: (m.kondisi || {}).daduk || '', pemicu: (m.kondisi || {}).pemicu || '', tindakan: (m.kondisi || {}).tindakan || '' }; if (window.dash) window.dash.refresh(); }); }, () => {}); }
   /* VER-01: status kiriman di baris, alasan pengembalian untuk satker, dan tombol Verifikasi untuk penelaah dalam cakupan.
      RLS dan trigger di basis data yang menentukan siapa boleh memutus; tombol hanya kemudahan tampilan. */
   const PENELAAH = ['super_admin']; /* III-308: hanya Super Admin yang ditunjuk memutus verifikasi. */
@@ -667,7 +680,12 @@
     b.className = 'mi-isi-btn' + (sudahKirim(r) ? ' mi-terkirim' : '');
     const st = TL.baris.get(r.id) || {};
     // V01.2: sesudah diterima, kirim ulang hanya bila pemeriksa meminta lagi atau ada tambahan nominal.
-    if (st.status === 'diterima' && !st.lanjutan && sudahKirim(r)) { b.textContent = 'Diterima pemeriksa'; b.disabled = true; b.className += ' mi-diterima'; return b; }
+    const mb = masterBaris(r), kp = periodeBaris(r);
+    if ((mb && /^Tanpa respons/i.test(mb.tindakan)) || kp === 'PENGINGAT' || /^NIHIL-/.test(kp || '')) { b.textContent = kp && kp.startsWith('NIHIL') ? 'Wajib nihil · tanpa jawaban' : 'Pengingat · selesaikan hingga nihil'; b.disabled = true; b.className += ' mi-diterima'; return b; }
+    if (kp === 'TUNDA') { b.textContent = 'Ditanyakan sesudah 31 Desember'; b.disabled = true; b.className += ' mi-diterima'; return b; }
+    const periodeBaru = !!(kp && st.kirim && st.kirim.periode_kewajiban !== undefined && st.kirim.periode_kewajiban !== kp);
+    if (st.status === 'diterima' && !st.lanjutan && !periodeBaru && sudahKirim(r)) { b.textContent = 'Diterima pemeriksa'; b.disabled = true; b.className += ' mi-diterima'; return b; }
+    if (st.status === 'diterima' && periodeBaru) { b.textContent = 'Isi progres periode ini'; b.addEventListener('click', (ev) => { ev.stopPropagation(); bukaIsian(r, b); }); return b; }
     b.textContent = st.status === 'kembali' ? 'Perbaiki dan kirim ulang' : sudahKirim(r) ? 'Penjelasan terkirim · kirim ulang' : 'Isi penjelasan';
     b.addEventListener('click', (ev) => { ev.stopPropagation(); bukaIsian(r, b); });
     return b;
@@ -759,7 +777,7 @@
       let hasil = null;
       try {
         const { error } = await SB.from('tindak_lanjut').insert(isi);
-        hasil = error ? { ok: false, pesan: /sudah diterima pemeriksa|Bukti dukung wajib|Jenis bulanan|belum dapat dikonfirmasi/i.test(error.message) ? error.message.replace(/^.*?:\s*(?=[A-Z])/, '') : /row-level|permission|tidak ditemukan/i.test(error.message) ? 'Baris ini di luar cakupan akses Anda.' : /Terlalu banyak/.test(error.message) ? 'Terlalu banyak kiriman. Coba lagi dalam satu jam.' : /JWT|session/i.test(error.message) ? 'Sesi berakhir. Silakan masuk kembali.' : 'Kiriman ditolak. Periksa isian Anda.' } : { ok: true };
+        hasil = error ? { ok: false, pesan: /sudah diterima pemeriksa|Bukti dukung wajib|Jenis bulanan|belum dapat dikonfirmasi|tidak memerlukan jawaban|sesudah 31 Desember/i.test(error.message) ? error.message.replace(/^.*?:\s*(?=[A-Z])/, '') : /row-level|permission|tidak ditemukan/i.test(error.message) ? 'Baris ini di luar cakupan akses Anda.' : /Terlalu banyak/.test(error.message) ? 'Terlalu banyak kiriman. Coba lagi dalam satu jam.' : /JWT|session/i.test(error.message) ? 'Sesi berakhir. Silakan masuk kembali.' : 'Kiriman ditolak. Periksa isian Anda.' } : { ok: true };
       } catch (e) {
         hasil = null;
       }

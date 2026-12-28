@@ -73,3 +73,13 @@ test('K01.1 satker satu unit melihat kartu permintaan khusus di halaman satkerny
   assert.equal((await db.query('select count(*)::int n from public.mk_respons where kode_satker = $1', [sk1])).rows[0].n, 1, 'satu jawaban, tanpa salinan');
   assert.deepEqual(galat, []); void w;
 });
+
+test('N465 tampilan: kunci periode di tampilan sama dengan layanan', async () => {
+  const sa = await T.akun('p.ui.super@kemenkeu.go.id', [['super_admin', 'nasional']]);
+  const { w } = await T.buka('#hal=hal-home', sa.palsu); await T.jeda(150);
+  const db = T.S.db;
+  for (const [pm, pos, lk] of [['Tiap LK', '2026-10-07'], ['Tiap LK', '2027-01-15'], ['Tiap LK', '2027-03-02', 'audited'], ['Tiap LK', '2026-04-20'], ['Setiap bulan', '2026-11-30'], ['Setiap bulan', '2026-01-09'], ['Sesudah 31 Des', '2026-12-07'], ['Sesudah 31 Des', '2026-12-31'], ['P11 pengingat', '2027-02-01'], ['P11 pengingat', '2026-11-10']]) {
+    const sv = (await db.query('select aklap.periode_kewajiban($1, $2, $3) k', [pm, pos, lk || null])).rows[0].k;
+    assert.equal(w.AK.periodeKewajiban(pm, pos, lk), sv, `${pm} ${pos}`);
+  }
+});
