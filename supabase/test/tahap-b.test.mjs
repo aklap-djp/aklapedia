@@ -55,13 +55,16 @@ test('B03 impor berikutnya dengan isi sama: semua tetap, ID tidak berubah, nomin
   assert.deepEqual((await db.query('select id, status from public.impor_paket order by id')).rows.map((r) => r.status), ['arsip', 'aktif']);
   const p3 = await buatPaket(12, '2026-12-21', (r) => (r.id === idStabil ? { ...r, nilai: Number(r.nilai || 0) + 1 } : r));
   const b3 = (await q(sup, 'select public.bandingkan_impor($1) b', [p3])).rows[0].b;
-  assert.equal(b3.berubah, 1); assert.equal(b3.hilang, 1); assert.equal(b3.baru, 0);
+  // III-477 I03/III-467: nominal berubah pada objek yang sama tetap satu ID (dulu dihitung hilang + baru).
+  assert.equal(b3.berubah, 1); assert.equal(b3.hilang, 0); assert.equal(b3.baru, 0);
   await q(sup, "update public.impor_paket set status = 'batal' where id = $1", [p3]);
 });
 
 test('B04 pemulihan paket arsip yang lebih lama butuh izin eksplisit', async () => {
-  await assert.rejects(q(sup, 'select public.terbitkan_impor($1, $2)', [p1, p2]), /lebih lama/);
-  await q(sup, 'select public.terbitkan_impor($1, $2, true)', [p1, p2]);
+  await assert.rejects(q(sup, 'select public.terbitkan_impor($1, $2, true)', [p1, p2]), /wajib disertai alasan/);
+  await assert.rejects(q(sup, "select public.terbitkan_impor($1, $2, false, 'Uji pemulihan tahap B')", [p1, p2]), /lebih lama/);
+  await q(sup, "select public.terbitkan_impor($1, $2, true, 'Uji pemulihan tahap B')", [p1, p2]);
+  assert.equal((await db.query("select alasan_pulih from public.impor_paket where id = $1", [p1])).rows[0].alasan_pulih, 'Uji pemulihan tahap B');
   assert.equal((await db.query("select id from public.impor_paket where status = 'aktif'")).rows[0].id, p1);
   assert.equal((await db.query('select count(*)::int n from public.telaah_rincian where id = $1', [idStabil])).rows[0].n, 1);
 });
