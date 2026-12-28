@@ -101,6 +101,9 @@
         const g = tombol('Ganti berkas'); g.addEventListener('click', () => { const i = el('input'); i.type = 'file'; i.accept = masukan.accept; i.addEventListener('change', () => tambahBerkas([...i.files], s.berkas)); i.click(); }); aksi.append(g);
         return [nama, jenis, yak, s.gagal ? '' : ip, fmt(sah), (h.ditahan || []).length ? `${fmt(h.ditahan.length)} (baris ${h.ditahan.slice(0, 3).map((d) => d.baris).join(', ')}${h.ditahan.length > 3 ? ', …' : ''})` : '0', aksi];
       }), 'Belum ada berkas.', 7);
+      // Label kolom per sel agar tabel dapat ditumpuk menjadi kartu di layar sempit.
+      const kepala = [...tDaftar.w.querySelectorAll('thead th')].map((t) => t.textContent);
+      tDaftar.tb.querySelectorAll('tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (kepala[i] && td.colSpan === 1) td.dataset.label = kepala[i]; }));
       const ms = masalah();
       ulMasalah.replaceChildren(...ms.map((x) => el('li', '', x)));
       const ikut = st.sheet.filter((s) => s.ikut && !s.gagal && s.hasil);

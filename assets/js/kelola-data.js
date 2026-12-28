@@ -16,7 +16,7 @@
     tb.replaceChildren(...(rows.length ? rows.map((cells) => { const tr = el('tr'); cells.forEach((v) => { const td = el('td'); if (v instanceof Node) td.append(v); else td.textContent = v == null ? '' : String(v); tr.append(td); }); return tr; })
       : [(() => { const tr = el('tr'), td = el('td', '', kosong); td.colSpan = kolom; tr.append(td); return tr; })()]));
   };
-  const tombol = (label, kelas = 'mi-btn') => { const b = el('button', kelas, label); b.type = 'button'; return b; };
+  const tombol = (label, kelas = 'mi-btn2') => { const b = el('button', kelas, label); b.type = 'button'; return b; };
   /* Tombol dua langkah: klik pertama meminta kepastian. */
   const yakin = (b, label, jalan) => {
     let siap = false, t = null;

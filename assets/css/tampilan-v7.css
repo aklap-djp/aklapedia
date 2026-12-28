@@ -459,3 +459,19 @@ html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
 .kd-nercob{display:grid;gap:8px}
 #kd-daftar td .ak-select{min-width:180px}
 #kd-daftar td input[type=date]{max-width:150px}
+/* Tombol nonaktif terlihat nonaktif (Terbitkan ditahan sampai syarat terpenuhi). */
+.mi-app :is(.mi-btn-utama,.mi-btn2):disabled{opacity:.45;cursor:not-allowed;filter:none}
+.kd-aksi{align-items:center}
+.kd-posisi{max-width:22rem}
+@media (max-width:600px){
+  #kd-impor input[type=file],#kd-impor .kd-posisi,#kd-impor .kd-posisi input{max-width:100%;width:100%;box-sizing:border-box}
+  #kd-impor .mi-btn-utama{max-width:100%;white-space:normal;height:auto;min-height:44px}
+  #kd-daftar table,#kd-daftar tbody,#kd-daftar tr,#kd-daftar td{display:block;width:100%;box-sizing:border-box}
+  #kd-daftar thead{display:none}
+  #kd-daftar tr{border-bottom:1px solid var(--mi-border,#e2e8f0);padding:10px 0}
+  #kd-daftar td{border:0;padding:4px 0}
+  #kd-daftar td[data-label]::before{content:attr(data-label);display:block;font-size:11.5px;font-weight:700;color:var(--mi-muted,#64748b);text-transform:uppercase;letter-spacing:.02em}
+  #kd-daftar td .ak-select,#kd-daftar td input[type=date]{max-width:100%;width:100%}
+}
+.kd-kartu{grid-template-columns:minmax(0,1fr)}
+.kd-cakupan{min-inline-size:0}
