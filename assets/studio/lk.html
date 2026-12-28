@@ -942,7 +942,9 @@ const fmt=v=>v==null||isNaN(v)?'':(v=v+0,v<0?'('+nf.format(-v)+')':nf.format(v))
 const fz=v=>fmt(v||0);
 const rp=v=>(v||0)<0?'(Rp'+nf.format(-v)+')':'Rp'+nf.format(v||0);
 const pc=(a,b)=>b?nf2.format(a/b*100)+'%':'–';
-const pcN=(c,p)=>p?((c-p)/Math.abs(p)*100):null;
+/* III-474: satu rumus perubahan. Selisih = sekarang − pembanding; persen = selisih ÷ |pembanding| × 100. Dari nol: naik 100%,
+   turun −100%, keduanya nol = tanda pisah. Pembanding tidak tersedia = tanpa persen (ditangani pemanggil lewat present). */
+const pcN=(c,p)=>{c=+c||0;if(p==null||p==='')return null;p=+p||0;if(p)return (c-p)/Math.abs(p)*100;return c>0?100:c<0?-100:null};
 const pf=v=>v==null?'–':(v<0?'('+nf2.format(-v)+')':nf2.format(v));
 function parse(s){s=String(s??'').trim();if(!s)return null;const neg=/^\(.*\)$/.test(s)||/^-/.test(s);s=s.replace(/[^\d.,]/g,'');if(!s)return null;const ld=s.lastIndexOf('.'),lc=s.lastIndexOf(',');let dec=null;if(ld>-1&&lc>-1)dec=ld>lc?'.':',';else if(lc>-1){const p=s.split(',');dec=(p.length===2&&p[1].length!==3)?',':null}else if(ld>-1){const p=s.split('.');dec=(p.length===2&&p[1].length!==3)?'.':null}let t=s;if(dec){t=t.split(dec==='.'?',':'.').join('').replace(dec,'.')}else t=t.replace(/[.,]/g,'');const v=parseFloat(t);return isNaN(v)?null:(neg?-v:v)}
 const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -1076,7 +1078,14 @@ function fv(t,k,c){const r=IDX[t][k];if(!r)return 0;
 const nn=k=>S.n[k]||0;
 const awB=()=>['bp','bb','bm'].reduce((a,k)=>a+nn('dipa.'+k),0)||nn('dipa.tot');
 function revTxt(){const rv=rowsOf('rev').filter(r=>r.r!=null&&r.r!==''&&String(r.r)!=='0'&&!/awal/i.test(String(r.r)));if(!rv.length)return '';const l=rv[rv.length-1];return ` Sampai dengan ${tglS()}, DIPA direvisi sebanyak ${rv.length} kali; revisi terakhir (revisi ke-${l.r}) disahkan pada ${l.d||'tanggal yang tercantum pada tabel'}.`}
-function nt(c,p){const d=c-p;if(!d)return 'tidak berubah';return `${d>0?'naik':'turun'} sebesar ${rp(Math.abs(d))}${p?` atau ${nf2.format(Math.abs(d/p*100))}%`:''}`}
+function nt(c,p){if(p==null||p==='')return 'data pembanding belum tersedia';c=+c||0;p=+p||0;const d=c-p;if(!d)return 'tidak berubah';const q=pcN(c,p);return `${d>0?'naik':'turun'} sebesar ${rp(Math.abs(d))}${q!=null?` atau ${nf2.format(Math.abs(q))}%`:''}`}
+/* III-474: makna surplus/defisit dipisahkan dari tanda aritmetis. */
+function nsd(c,p){if(p==null||p==='')return 'data pembanding belum tersedia';c=+c||0;p=+p||0;const d=c-p,q=pcN(c,p),ps=q!=null?` atau ${nf2.format(Math.abs(q))}%`:'';if(!d)return 'tidak berubah';
+ if(p<0&&c<0)return `defisit ${d>0?'menyempit':'melebar'} sebesar ${rp(Math.abs(d))}${ps}`;
+ if(p<0&&c>=0)return `berubah dari defisit menjadi ${c?'surplus':'nihil'} (selisih ${rp(Math.abs(d))}${ps})`;
+ if(p>0&&c<0)return `berubah dari surplus menjadi defisit (selisih ${rp(Math.abs(d))}${ps})`;
+ return `surplus ${d>0?'naik':'turun'} sebesar ${rp(Math.abs(d))}${ps}`}
+window.akRumus={pcN:(c,p)=>pcN(c,p),nt:(c,p)=>nt(c,p),nsd:(c,p)=>nsd(c,p)};
 const sd=v=>v>=0?'surplus':'defisit';
 function rowsOf(id){return S.t[id]||(S.t[id]=DT[id].def.map(r=>({...r})))}
 function dtSum(id,k){return rowsOf(id).reduce((a,r)=>a+(+r[k]||0),0)}
@@ -1093,8 +1102,8 @@ const OF={
  ptj1:()=>`Laporan Keuangan ${nm()} yang terdiri atas (a) Laporan Realisasi Anggaran, (b) Neraca, (c) Laporan Operasional, (d) Laporan Perubahan Ekuitas, dan (e) Catatan atas Laporan Keuangan ${S.id.jenis} Tahun Anggaran ${ta()} untuk periode yang berakhir ${tglS()} sebagaimana terlampir merupakan tanggung jawab kami.`,
  rg0:()=>`Berdasarkan Pasal 55 ayat (2) Undang-Undang Nomor 1 Tahun 2004 tentang Perbendaharaan Negara, pengguna anggaran menyusun dan menyampaikan laporan keuangan atas anggaran yang dikelolanya. ${nm()} selaku UAKPA menyusun Laporan Keuangan ${S.id.jenis} Tahun Anggaran ${ta()} sesuai Peraturan Pemerintah Nomor 71 Tahun 2010 tentang Standar Akuntansi Pemerintahan dan kaidah pengelolaan keuangan yang sehat di lingkungan pemerintahan. Laporan Keuangan ini meliputi hal-hal berikut.`,
  rgLRA:()=>{const g=(k,c)=>fv('lra',k,c),hb=g('hib','c');return `Realisasi Pendapatan Negara dan Hibah neto untuk periode yang berakhir ${tglS()} sebesar ${rp(g('pend','c'))} atau ${pc(g('pend','c'),g('pend','a'))} dari estimasi pendapatan sebesar ${rp(g('pend','a'))}, terdiri atas penerimaan perpajakan ${rp(g('pjk','c'))} (${pc(g('pjk','c'),g('pjk','a'))} dari estimasi) dan penerimaan negara bukan pajak ${rp(g('pnbp','c'))} (${pc(g('pnbp','c'),g('pnbp','a'))})${hb?`, serta penerimaan hibah ${rp(hb)}`:''}. Realisasi belanja neto sebesar ${rp(g('bel','c'))} atau ${pc(g('bel','c'),g('bel','a'))} dari pagu ${rp(g('bel','a'))}, ${nt(g('bel','c'),g('bel','p'))} dibandingkan realisasi tahun anggaran ${ta()-1}.`},
- rgNR:()=>{const g=(k,c)=>fv('nr',k,c);return `Jumlah aset per ${tglS()} sebesar ${rp(g('aset','c'))}, terdiri atas aset lancar ${rp(g('al','c'))}, aset tetap ${rp(g('at','c'))}, piutang jangka panjang ${rp(g('pjp','c'))}, dan aset lainnya ${rp(g('aln','c'))}. Jumlah kewajiban sebesar ${rp(g('kwj','c'))} dan ekuitas sebesar ${rp(g('ekt','c'))}. Dibandingkan per ${tglSp()}, jumlah aset ${nt(g('aset','c'),g('aset','p'))}.`},
- rgLO:()=>{const g=(k,c)=>fv('lo',k,c),s1=g('sko','c'),s2=g('sno','c'),s3=g('slo','c');return `Pendapatan operasional untuk periode yang berakhir ${tglS()} sebesar ${rp(g('po','c'))} dan beban operasional sebesar ${rp(g('bo','c'))}, sehingga terdapat ${sd(s1)} dari kegiatan operasional sebesar ${rp(Math.abs(s1))}. Kegiatan non operasional menghasilkan ${sd(s2)} sebesar ${rp(Math.abs(s2))}, sehingga ${sd(s3)}-LO sebesar ${rp(Math.abs(s3))}, ${nt(s3,g('slo','p'))} dibandingkan periode yang sama tahun sebelumnya.`},
+ rgNR:()=>{const g=(k,c)=>fv('nr',k,c);return `Jumlah aset per ${tglS()} sebesar ${rp(g('aset','c'))}, terdiri atas aset lancar ${rp(g('al','c'))}, aset tetap ${rp(g('at','c'))}, piutang jangka panjang ${rp(g('pjp','c'))}, dan aset lainnya ${rp(g('aln','c'))}. Jumlah kewajiban sebesar ${rp(g('kwj','c'))} dan ekuitas sebesar ${rp(g('ekt','c'))}. Dibandingkan per ${tglSp()}, jumlah aset ${nt(g('aset','c'),present('nr','aset','p')?g('aset','p'):null)}.`},
+ rgLO:()=>{const g=(k,c)=>fv('lo',k,c),s1=g('sko','c'),s2=g('sno','c'),s3=g('slo','c');return `Pendapatan operasional untuk periode yang berakhir ${tglS()} sebesar ${rp(g('po','c'))} dan beban operasional sebesar ${rp(g('bo','c'))}, sehingga terdapat ${sd(s1)} dari kegiatan operasional sebesar ${rp(Math.abs(s1))}. Kegiatan non operasional menghasilkan ${sd(s2)} sebesar ${rp(Math.abs(s2))}, sehingga ${sd(s3)}-LO sebesar ${rp(Math.abs(s3))}, ${nsd(s3,present('lo','slo','p')?g('slo','p'):null)} dibandingkan periode yang sama tahun sebelumnya.`},
  rgLPE:()=>{const g=(k,c)=>fv('lpe',k,c),d=g('kpe','c');return `Ekuitas awal per 1 Januari ${ta()} sebesar ${rp(g('ea','c'))} dan ekuitas akhir per ${tglS()} sebesar ${rp(g('eak','c'))}, sehingga ekuitas ${d>=0?'bertambah':'berkurang'} sebesar ${rp(Math.abs(d))}.`},
  a3:()=>`Laporan Keuangan ${nm()} untuk periode yang berakhir ${tglS()} mencakup seluruh aspek keuangan yang dikelola satker${S.id.unit?`, termasuk ${S.id.unit} yang DIPA-nya tidak terpisah`:''}. Laporan disusun melalui Sistem Aplikasi Keuangan Tingkat Instansi (SAKTI) yang mencakup modul penganggaran, komitmen, pembayaran, bendahara, persediaan, aset tetap, serta akuntansi dan pelaporan, dan diverifikasi melalui MonSAKTI. Modul persediaan dan aset tetap menghasilkan informasi persediaan, aset tetap, dan aset lainnya untuk penyusunan Neraca dan Laporan Barang Milik Negara.`,
  a4:()=>`${nm()} menerapkan basis akrual dalam penyusunan dan penyajian Neraca, Laporan Operasional, dan Laporan Perubahan Ekuitas, serta basis kas untuk Laporan Realisasi Anggaran. Basis akrual mengakui pengaruh transaksi pada saat transaksi terjadi tanpa memperhatikan saat kas diterima atau dibayarkan, sedangkan basis kas mengakui pengaruh transaksi pada saat kas diterima atau dibayarkan dari Rekening Kas Umum Negara, sesuai Standar Akuntansi Pemerintahan.`,
@@ -1912,6 +1921,8 @@ S=sample();fill();showPage('home');
  .ungkap-item{border-top:1px solid #f0d58a;padding-top:10px;margin-top:10px}.ungkap-ref{font-size:12.5px;color:#5d4a10}.ungkap-ubah{color:#8a3b00;font-weight:650}
  .ungkap-item select{margin:0 8px 8px 0}`;document.head.append(css);
  const rf=refresh;refresh=function(){const h=rf.apply(this,arguments);try{lencana();kotak()}catch(e){}return h};
+ /* L02.1: label asal nominal (Neraca Percobaan/Nercob, cetakan LO, manual). */
+  const rf2=refresh;refresh=function(){const h=rf2.apply(this,arguments);try{const src=S.src||{};document.querySelectorAll('input.num[data-k]').forEach(e=>{const a=src[e.dataset.k];if(a)e.dataset.asal=a;else delete e.dataset.asal})}catch(e){}return h};
  /* Penyelesaian yang belum tersinkron dicoba lagi saat Studio dibuka (hanya metadata). */
  setTimeout(()=>{try{const P=window.parent;if(!P||P===window||!P.AK||!P.AK.tutupCalk)return;Object.values(sudah()).filter(v=>v&&v.sinkron==='gagal').forEach(v=>P.AK.tutupCalk(v.baris,'studio',akhirLaporan(),v.label).then(h=>{if(h&&!h.error){v.sinkron='ok';touch()}}))}catch(e){}},1500);
  window.akUngkap={usulan:()=>usulan().length,belum:()=>belum().length,tinjau:()=>tinjau().length,periodeDari,akhirLaporan};
@@ -1945,7 +1956,8 @@ document.querySelectorAll('#index button').forEach(b=>{let k=b.dataset.to,block=
 
  /* III-169–172: nominal dikunci hanya bila laporan pokok sudah diisi dari impor berkas sumber. */
  const dariSumber=S.src&&Object.keys(S.src).length>0;
- document.querySelectorAll('[data-face] input.num').forEach(x=>{x.readOnly=dariSumber;x.title=dariSumber?'Angka dari cetakan sumber. Untuk mengubah, impor ulang berkas sumber.':''});
+ const ASAL={tb:'Neraca Percobaan (Nercob)',lo:'cetakan Laporan Operasional',man:'isian manual'};
+ document.querySelectorAll('[data-face] input.num').forEach(x=>{x.readOnly=dariSumber;const a=(S.src||{})[x.dataset.k];x.title=dariSumber?'Angka dari cetakan sumber'+(a?' · asal: '+(ASAL[a]||a):'')+'. Untuk mengubah, impor ulang berkas sumber.':(a?'Asal: '+(ASAL[a]||a):'')});
  let a=['bp','bb','bm'].map(k=>[S.n['lra.'+k+'.c'],S.n['lra.'+k+'.a']]);
  $('chart3').hidden=!a.some(x=>x[1]);$('chart3').innerHTML='<b>Realisasi belanja terhadap pagu</b>'+a.map(([x,y],i)=>'<div><span>'+['Pegawai','Barang','Modal'][i]+'</span><i style="width:'+Math.min(100,Math.max(0,y?100*x/y:0))+'%"></i><strong>'+(y&&x!=null?nf2.format(x/y*100)+'%':'—')+'</strong></div>').join('');
 }

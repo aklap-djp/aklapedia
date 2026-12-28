@@ -139,3 +139,24 @@ test('S41 LK-05: di dalam portal (bingkai) menu bagian tidak tampil berdampingan
   const s = await buka(); assert.equal(s.d.body.classList.contains('embed'), false);
   dom.window.close();
 });
+
+test('L02.1 impor A.tsv lalu B.tsv: nilai berubah dan label asal menyebut Nercob', async () => {
+  const s = await buka();
+  await s.impor(['A.tsv', A]); await s.terapkan();
+  await s.impor(['B.tsv', B]); await s.terapkan();
+  assert.equal(s.nilai('nr.kbp.c'), '10.800'); assert.equal(s.nilai('lo.bbj.c'), '2.200');
+  const e = s.d.querySelector('input.num[data-k="nr.kbp.c"]');
+  assert.match(e.title, /Neraca Percobaan \(Nercob\)/);
+});
+
+test('N474.1 / N474.2 / L03 satu rumus perubahan: dari nol, keduanya nol, pembanding kosong dan pos defisit', async () => {
+  const { w } = await buka(), R = w.akRumus;
+  assert.deepEqual([R.pcN(50, 0), R.pcN(-50, 0), R.pcN(0, 0), R.pcN(50, null), R.pcN(0, 100)], [100, -100, null, null, -100]);
+  assert.deepEqual([R.pcN(-60, -100), R.pcN(-140, -100), R.pcN(20, -100)], [40, -40, 120]);
+  assert.match(R.nt(50, null), /data pembanding belum tersedia/); assert.match(R.nt(50, 0), /naik sebesar Rp50 atau 100/);
+  assert.equal(R.nt(0, 0), 'tidak berubah');
+  assert.match(R.nsd(-60, -100), /^defisit menyempit sebesar Rp40 atau 40/);
+  assert.match(R.nsd(-140, -100), /^defisit melebar sebesar Rp40 atau 40/);
+  assert.match(R.nsd(20, -100), /^berubah dari defisit menjadi surplus \(selisih Rp120 atau 120/);
+  for (const v of [R.pcN(50, 0), R.pcN(0, 0), R.pcN(1, 0)]) assert.ok(v === null || Number.isFinite(v), 'tanpa NaN atau Infinity');
+});
