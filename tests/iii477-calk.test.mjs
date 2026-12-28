@@ -63,3 +63,24 @@ test('N468.2 tombol Sudah diungkapkan dalam CaLK di Monitor: dua klik, satu cata
   assert.equal(w.AK.saringTL('calk')({ id: r.id }), false, 'tidak lagi dihitung');
   assert.deepEqual(galat, []);
 });
+
+test('A07.1 tautan pengumpulan mengikuti periode di Studio; tautan kosong tidak dialihkan ke periode lain', async () => {
+  const db = T.S.db;
+  await db.query("insert into public.setelan_pengumpulan (periode, tautan, batas) values ('2026-S1', 'https://contoh.sharepoint.com/sites/lk/S1', '2026-07-20'), ('2026-TW3', 'https://contoh.sharepoint.com/sites/lk/TW3', '2026-10-20') on conflict (periode) do update set tautan = excluded.tautan");
+  const sk = fx.data.rekap[0].kode_satker;
+  const sat = await T.akun('a07.satker@kemenkeu.go.id', [['user', 'satker', sk]]);
+  const buka = async () => {
+    const s = await T.buka('#hal=hal-lk', sat.palsu), fr = s.d.getElementById('lk-frame');
+    for (let i = 0; i < 60 && !(fr.contentWindow && fr.contentWindow.akPeriodeLK); i++) await T.jeda(100);
+    const fw = fr.contentWindow, fd = fw.document;
+    const isi = (k, v) => { const e = fd.querySelector(`[data-i="${k}"]`); e.value = v; e.dispatchEvent(new fw.Event('input', { bubbles: true })); e.dispatchEvent(new fw.Event('change', { bubbles: true })); };
+    isi('ta', '2026'); isi('jenis', 'Semester I'); await T.jeda(300);
+    return s;
+  };
+  let s = await buka(), bar = s.d.getElementById('lk-kumpul');
+  assert.equal(bar.querySelector('a').getAttribute('href'), 'https://contoh.sharepoint.com/sites/lk/S1');
+  await db.query("delete from public.setelan_pengumpulan where periode = '2026-S1'");
+  s = await buka(); bar = s.d.getElementById('lk-kumpul');
+  assert.match(bar.textContent, /Tautan periode ini belum tersedia/); assert.equal(bar.querySelector('a'), null, 'tidak dialihkan ke TW III');
+  assert.deepEqual(s.galat, []);
+});

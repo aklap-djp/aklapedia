@@ -1956,6 +1956,8 @@ S=sample();fill();showPage('home');
   const rf2=refresh;refresh=function(){const h=rf2.apply(this,arguments);try{const src=S.src||{};document.querySelectorAll('input.num[data-k]').forEach(e=>{const a=src[e.dataset.k];if(a)e.dataset.asal=a;else delete e.dataset.asal})}catch(e){}return h};
  /* Penyelesaian yang belum tersinkron dicoba lagi saat Studio dibuka (hanya metadata). */
  setTimeout(()=>{try{const P=window.parent;if(!P||P===window||!P.AK||!P.AK.tutupCalk)return;Object.values(sudah()).filter(v=>v&&v.sinkron==='gagal').forEach(v=>P.AK.tutupCalk(v.baris,'studio',akhirLaporan(),v.label).then(h=>{if(h&&!h.error){v.sinkron='ok';touch()}}))}catch(e){}},1500);
+ /* A07: kunci periode pengumpulan LK final untuk identitas yang sedang dibuka (Bulanan tidak dikumpulkan di sini). */
+ window.akPeriodeLK=()=>{const y=ta(),j=S.id.jenis||'';return sem()?y+'-S1':tw3()?y+'-TW3':/Tahunan/.test(j)?y+(/\(Audited\)/.test(j)?'-TA':'-T'):null};
  window.akUngkap={usulan:()=>usulan().length,belum:()=>belum().length,tinjau:()=>tinjau().length,periodeDari,akhirLaporan};
  lencana();kotak();
 })();
