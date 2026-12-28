@@ -101,3 +101,48 @@ begin
 end;
 $$;
 revoke all on function aklap.isi_bukti() from public, anon, authenticated;
+
+-- V03.2: pembatalan cepat mengikuti jendela 10 detik di tampilan (sama di server; klik di detik terakhir yang tiba terlambat ditolak dengan pesan koreksi); sesudahnya
+-- hanya koreksi beralasan lewat Riwayat.
+create or replace function aklap.isi_keputusan() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare t record; v_akhir bigint; v_berlaku bigint; v_kep_putus text; v_kep_oleh uuid; v_kep_waktu timestamptz;
+begin
+  select x.id_baris, x.kode_satker, x.posisi_data, x.user_id into t from public.tindak_lanjut x where x.id = new.tindak_lanjut_id for update;
+  if not found then raise exception 'Kiriman tindak lanjut tidak ditemukan' using errcode = 'check_violation'; end if;
+  new.id_baris := t.id_baris; new.kode_satker := t.kode_satker; new.posisi_data := t.posisi_data; new.created_at := now();
+  if auth.uid() is not null then
+    new.penelaah := auth.uid();
+    if t.user_id = auth.uid() then raise exception 'Penelaah tidak boleh memutus kirimannya sendiri' using errcode = 'check_violation'; end if;
+  end if;
+  -- III-420: tolak bila keputusan sudah diubah sejak dilihat.
+  select max(k.id) into v_akhir from public.tindak_lanjut_keputusan k where k.tindak_lanjut_id = new.tindak_lanjut_id;
+  if v_akhir is distinct from new.versi_dasar then
+    raise exception 'Keputusan sudah diubah pemeriksa lain. Muat ulang untuk melihat keputusan terbaru.' using errcode = 'serialization_failure';
+  end if;
+  v_berlaku := aklap.keputusan_berlaku(new.tindak_lanjut_id);
+  if v_berlaku is not null then select k.keputusan, k.penelaah, k.created_at into v_kep_putus, v_kep_oleh, v_kep_waktu from public.tindak_lanjut_keputusan k where k.id = v_berlaku; end if;
+  if new.peristiwa = 'putus' then
+    if coalesce(v_kep_putus, 'antre') <> 'antre' then
+      raise exception 'Kiriman ini sudah diputus. Ubah lewat Riwayat dengan alasan koreksi.' using errcode = 'check_violation';
+    end if;
+    if new.keputusan not in ('diterima', 'dikembalikan', 'lanjutan') then raise exception 'Keputusan tidak dikenal' using errcode = 'check_violation'; end if;
+    new.merujuk := v_berlaku;
+  elsif new.peristiwa = 'koreksi' then
+    if v_berlaku is null then raise exception 'Belum ada keputusan untuk dikoreksi' using errcode = 'check_violation'; end if;
+    new.merujuk := v_berlaku;
+  elsif new.peristiwa = 'batal' then
+    if v_berlaku is null or new.merujuk is distinct from v_berlaku or v_akhir is distinct from v_berlaku then
+      raise exception 'Hanya keputusan terakhir yang dapat dibatalkan' using errcode = 'check_violation';
+    end if;
+    if v_kep_oleh is distinct from auth.uid() or v_kep_waktu < now() - interval '10 seconds' then
+      raise exception 'Waktu pembatalan sudah lewat. Koreksi lewat Riwayat dengan alasan.' using errcode = 'check_violation';
+    end if;
+    new.perlu_calk := false;
+  elsif new.peristiwa = 'koreksi' and char_length(btrim(coalesce(new.catatan, ''))) < 10 then
+    raise exception 'Koreksi wajib disertai alasan minimal 10 karakter' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function aklap.isi_keputusan() from public, anon, authenticated;

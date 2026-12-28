@@ -410,16 +410,26 @@
       b.status = !b.kep ? 'tunggu' : k.keputusan === 'diterima' ? 'diterima' : 'kembali';
     });
   };
+  const tandaGangguan = (ada) => {
+    let n = document.getElementById('ak-tl-gangguan');
+    if (!ada) { if (n) n.hidden = true; return; }
+    if (!n) { n = document.createElement('p'); n.id = 'ak-tl-gangguan'; n.className = 'mi-msg ak-warn'; n.setAttribute('role', 'status'); (document.querySelector('.ak-konten') || document.body).prepend(n); }
+    n.hidden = false; n.textContent = `Riwayat tindak lanjut gagal dimuat ulang. Angka memakai data terakhir pukul ${TL.gangguan.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}; muat ulang halaman sebentar lagi.`;
+  };
   const muatTL = async () => {
     try {
       /* III-316: ID temuan stabil antar-impor, jadi riwayat tindak lanjut tidak lagi dipotong per posisi data. */
+      // V05: baca semua halaman (PostgREST membatasi 1.000 baris per permintaan); satu halaman gagal = seluruh bacaan gagal.
+      const semuaHal = async (q0) => { try { const out = []; for (let i = 0; ; i += 1000) { const r = await q0().order('id', { ascending: true }).range(i, i + 999); if (r.error) return r; out.push(...(r.data || [])); if ((r.data || []).length < 1000) return { data: out, error: null }; } } catch (e) { return { data: null, error: e }; } };
       const [a, k, m, bk] = await Promise.all([
-        SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at,nilai'),
-        SB.from('tindak_lanjut_keputusan').select('id,tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,peristiwa,merujuk,created_at').then((r) => (r.error ? SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at') : r)),
-        SB.from('percakapan_temuan').select('id,id_baris,peran,isi,minta_bukti,created_at'),
-        SB.from('bukti_temuan').select('id,id_baris,objek,nama_berkas,ukuran,created_at')
+        semuaHal(() => SB.from('tindak_lanjut').select('id,id_baris,status,penjelasan,created_at,nilai')),
+        semuaHal(() => SB.from('tindak_lanjut_keputusan').select('id,tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,peristiwa,merujuk,created_at')).then((r) => (r.error ? semuaHal(() => SB.from('tindak_lanjut_keputusan').select('tindak_lanjut_id,id_baris,keputusan,catatan,perlu_calk,created_at')) : r)),
+        semuaHal(() => SB.from('percakapan_temuan').select('id,id_baris,peran,isi,minta_bukti,created_at')),
+        semuaHal(() => SB.from('bukti_temuan').select('id,id_baris,objek,nama_berkas,ukuran,created_at'))
       ]);
-      if (a.error) { TL.status = 'gagal'; dash.refresh(); return; }
+      // V05.3: bila bacaan ulang gagal, data terakhir dipertahankan dan gangguan ditandai; hitungan tidak berubah diam-diam.
+      if (a.error) { if (TL.status === 'ok') { TL.gangguan = new Date(); tandaGangguan(true); return; } TL.status = 'gagal'; dash.refresh(); return; }
+      TL.gangguan = null; tandaGangguan(false);
       TL.verifikasi = !k.error; TL.percakapan = !m.error;
       susunTL(a.data || [], k.error ? [] : (k.data || []), m.error ? [] : (m.data || []), bk.error ? [] : (bk.data || []));
       TL.status = 'ok';
