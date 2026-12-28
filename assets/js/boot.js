@@ -34,7 +34,7 @@
       sb.from('data_posisi').select('posisi,jam,contoh,posisi_jenis').limit(1).then((r) => (r.error ? sb.from('data_posisi').select('posisi,jam,contoh').limit(1) : r)),
       semua('satker', 'kode_satker,nama_satker,kode_kanwil,wilayah', 'kode_satker'),
       semua('telaah_rekap', 'kode_satker,no,status_rekon,kelompok_status,jumlah,total', 'no'),
-      semua('telaah_rincian', 'id,urut,kode_satker,jenis,dokumen,tanggal,uraian,nilai,tindakan,nilai_dijelaskan,tambahan,tinjau', 'urut').catch(() => semua('telaah_rincian', 'id,urut,kode_satker,jenis,dokumen,tanggal,uraian,nilai,tindakan', 'urut')),
+      semua('telaah_rincian', 'id,urut,kode_satker,jenis,dokumen,tanggal,uraian,nilai,tindakan,nilai_dijelaskan,tambahan,tinjau,tautan_asal,tautan_status', 'urut').catch(() => semua('telaah_rincian', 'id,urut,kode_satker,jenis,dokumen,tanggal,uraian,nilai,tindakan', 'urut')),
       semua('care_contacts', 'nama,hp,unit,urutan,per', 'urutan'),
       sb.from('announcements').select('id,judul,kategori,deskripsi,terbit,periode,sumber,url,tautan,penting,berakhir,status').eq('status', 'published').order('terbit', { ascending: false }).limit(200),
       sb.rpc('akses_saya')
@@ -52,7 +52,7 @@
         o.total = r.total; return o;
       }),
       rincian: rincian.map((r) => ({ id: r.id, kode_satker: r.kode_satker, jenis: r.jenis, dokumen: r.dokumen, tanggal: r.tanggal, uraian: r.uraian, nilai: r.nilai == null ? null : Number(r.nilai), tindakan: r.tindakan == null ? '' : r.tindakan,
-        ...(r.tambahan != null ? { tambahan: Number(r.tambahan), nilai_dijelaskan: r.nilai_dijelaskan == null ? null : Number(r.nilai_dijelaskan) } : {}), ...(r.tinjau ? { tinjau: r.tinjau } : {}) }))
+        ...(r.tambahan != null ? { tambahan: Number(r.tambahan), nilai_dijelaskan: r.nilai_dijelaskan == null ? null : Number(r.nilai_dijelaskan) } : {}), ...(r.tinjau ? { tinjau: r.tinjau } : {}), ...(r.tautan_status ? { tautan_asal: r.tautan_asal, tautan_status: r.tautan_status } : {}) }))
     };
     window.AK_LO = { per: (lo[0] && lo[0].per) || '', daftar: lo.map((o) => ({ nama: o.nama, hp: o.hp || '', unit: o.unit || [] })) };
     window.AK_KABAR_DB = (kabar.data || []).map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)));

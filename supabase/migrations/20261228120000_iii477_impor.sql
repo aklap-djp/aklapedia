@@ -290,6 +290,69 @@ $$;
 revoke all on function public.putuskan_kategori(bigint, text, text) from public, anon;
 grant execute on function public.putuskan_kategori(bigint, text, text) to authenticated;
 
+-- ---------- Tautan koreksi akun asal → tujuan (III-464) ----------
+alter table public.telaah_rincian add column if not exists tautan_asal text;
+alter table public.telaah_rincian add column if not exists tautan_status text check (tautan_status is null or tautan_status in ('pasti', 'ragu'));
+comment on column public.telaah_rincian.tautan_asal is 'III-464: ID temuan akun asal yang koreksinya menjadi baris ini; penjelasan asal tetap berlaku bila tautan pasti.';
+create table if not exists public.tautan_temuan (
+  id bigint generated always as identity primary key,
+  asal_id text not null, tujuan_id text not null, kode_satker text not null,
+  akun_asal text not null, akun_tujuan text not null, nilai numeric,
+  status text not null check (status in ('pasti', 'ragu')),
+  alasan text not null,
+  posisi date not null,
+  created_at timestamptz not null default now()
+);
+alter table public.tautan_temuan enable row level security;
+revoke all on public.tautan_temuan from anon, authenticated;
+grant select on public.tautan_temuan to authenticated;
+drop policy if exists tautan_baca on public.tautan_temuan;
+create policy tautan_baca on public.tautan_temuan for select to authenticated using (aklap.punya_peran('super_admin', 'admin_aklap') or aklap.boleh_satker(kode_satker));
+grant select (tautan_asal, tautan_status) on public.telaah_rincian to authenticated;
+
+-- Pasangan akun dari master aktif: instruksi akun asal menyebut akun tujuan (mis. koreksi ke 425999).
+-- Tautan pasti hanya bila satu asal yang sudah dijelaskan berkurang tepat sebesar satu baris baru pada akun tujuan,
+-- pada satker dan tahun yang sama. Nominal tanpa penjelasan asal tidak pernah cukup; lebih dari satu calon = ragu.
+create or replace function aklap.tautkan_koreksi(p_posisi_lama date, p_posisi_baru date) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_posisi_lama is null or extract(year from p_posisi_lama) <> extract(year from p_posisi_baru) then return; end if;
+  drop table if exists pg_temp.calon_tautan;
+  create temporary table calon_tautan on commit drop as
+  with pasangan as (
+    select distinct on (m.kode_akun) m.kode_akun asal, substring(m.instruksi from '(\d{6})') tujuan
+    from public.master_instruksi m where m.jenis = 'Telaah Akun' order by m.kode_akun, m.versi desc
+  ), sah as (select * from pasangan p where p.tujuan is not null and p.tujuan <> p.asal
+               and (select x.status from public.master_instruksi x where x.kode_akun = p.asal and x.jenis = 'Telaah Akun' order by x.versi desc limit 1) = 'aktif'),
+  asal as (
+    select l.id, l.kode_satker, s.asal, s.tujuan, l.nilai - coalesce(n.nilai, 0) berkurang,
+           (select count(*) from public.bukti_temuan b where b.id_baris = l.id) bukti
+    from pg_temp.rincian_lama l join sah s on l.dokumen = 'Akun ' || s.asal and l.jenis = 'Telaah Akun'
+    left join public.telaah_rincian n on n.id = l.id
+    where exists (select 1 from public.tindak_lanjut tl where tl.id_baris = l.id
+                  and not exists (select 1 from public.tindak_lanjut_keputusan k where k.id = aklap.keputusan_berlaku(tl.id) and k.keputusan = 'dikembalikan'))
+      and l.nilai - coalesce(n.nilai, 0) <> 0
+  ), tujuan as (
+    select t.id, t.kode_satker, t.nilai, substring(t.dokumen from '(\d{6})') akun from public.telaah_rincian t
+    where t.jenis = 'Telaah Akun' and not exists (select 1 from pg_temp.rincian_lama l where l.id = t.id)
+  )
+  select a.id asal_id, t.id tujuan_id, a.kode_satker, a.asal akun_asal, a.tujuan akun_tujuan, t.nilai, a.bukti,
+         count(*) over (partition by a.id) n_asal, count(*) over (partition by t.id) n_tujuan
+  from asal a join tujuan t on t.kode_satker = a.kode_satker and t.akun = a.tujuan and t.nilai = a.berkurang;
+  -- Tujuan baru yang hanya cocok sebagian (koreksi bercabang) ikut ragu: ada asal berpenjelasan untuk akun dan satker yang sama tanpa nilai yang sama.
+  insert into public.tautan_temuan (asal_id, tujuan_id, kode_satker, akun_asal, akun_tujuan, nilai, status, alasan, posisi)
+  select asal_id, tujuan_id, kode_satker, akun_asal, akun_tujuan, nilai, case when n_asal = 1 and n_tujuan = 1 then 'pasti' else 'ragu' end,
+         case when n_asal = 1 and n_tujuan = 1 then 'Saldo ' || akun_asal || ' yang sudah dijelaskan berkurang sebesar nilai baru di ' || akun_tujuan || ' (satker dan tahun sama' || case when bukti > 0 then ', ' || bukti || ' bukti' else '' end || ').'
+              else 'Lebih dari satu calon pasangan dengan nilai sama; perlu telaah internal.' end, p_posisi_baru
+  from pg_temp.calon_tautan;
+  update public.telaah_rincian t set tautan_asal = c.asal_id, tautan_status = 'pasti', nilai_dijelaskan = t.nilai, tambahan = null
+    from pg_temp.calon_tautan c where c.tujuan_id = t.id and c.n_asal = 1 and c.n_tujuan = 1;
+  update public.telaah_rincian t set tautan_status = 'ragu', tinjau = coalesce(t.tinjau, 'tautan_ragu')
+    from pg_temp.calon_tautan c where c.tujuan_id = t.id and not (c.n_asal = 1 and c.n_tujuan = 1);
+end;
+$$;
+revoke all on function aklap.tautkan_koreksi(date, date) from public, anon, authenticated;
+
 -- ---------- Banding sebelum terbit (III-425, I01–I03) ----------
 create or replace function public.bandingkan_impor(p_paket bigint) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -410,6 +473,8 @@ begin
 
   drop table if exists pg_temp.rekap_lama;
   create temporary table rekap_lama on commit drop as select * from public.telaah_rekap;
+  drop table if exists pg_temp.rincian_lama;
+  create temporary table rincian_lama on commit drop as select * from public.telaah_rincian;
   delete from public.telaah_rincian;
   delete from public.telaah_rekap;
   insert into public.telaah_rincian (id, urut, kode_satker, jenis, dokumen, tanggal, uraian, nilai, tindakan, nilai_sebelumnya, nilai_dijelaskan, tambahan, tinjau)
@@ -447,6 +512,9 @@ begin
              from unnest(r.ganti) g), '{}'::jsonb) as jumlah
     ) j;
   end if;
+
+  -- III-464: tautkan koreksi akun asal ke akun tujuan yang sudah dijelaskan.
+  perform aklap.tautkan_koreksi(v_pos.posisi, v_paket.posisi);
 
   -- Registri ID: tambah yang baru, perbarui nilai dan posisi terakhir.
   insert into public.temuan_identitas (id, kunci0, ke, jenis, kode_satker, nilai_terakhir, posisi_pertama, posisi_terakhir)

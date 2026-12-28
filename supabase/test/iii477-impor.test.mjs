@@ -192,3 +192,41 @@ test('I02 rincian akun yang tidak diminta harus dikeluarkan dulu', async () => {
   const p = await paket(sup, '2027-01-06', ['Telaah Akun'], [{ kode_satker: s1, jenis: 'Telaah Akun', dokumen: 'Akun ' + Y, nilai: 70, akun: Y }], { nercob: n2 });
   await assert.rejects(terbit(p), /akun yang tidak diminta/);
 });
+
+/* ---------- III-464 tautan koreksi akun ---------- */
+test('N464.1 koreksi 970151 ke 970159 dengan nilai sama pada satker yang sama: penjelasan lama tertaut, tidak diminta ulang', async () => {
+  const ta = 'Telaah Akun';
+  await q(sup, "insert into public.master_instruksi (kode_akun, status, instruksi, alasan) values ('970151', 'aktif', 'Koreksi SSBP ke akun 970159 dan lampirkan buktinya.', 'Uji III-464'), ('970159', 'aktif', 'Jelaskan transaksi yang mendasari pendapatan tersebut.', 'Uji III-464')");
+  let p = await paket(sup, '2027-01-07', [ta], [{ kode_satker: s1, jenis: ta, dokumen: 'Akun 970151', uraian: 'Sewa uji', nilai: 500, akun: '970151' }]);
+  await terbit(p);
+  const asal = (await rinci(ta)).find((r) => r.dokumen === 'Akun 970151');
+  await q(sat, "insert into public.tindak_lanjut (id_baris, status, penjelasan) values ($1, 'Sudah diperbaiki', 'Sudah dikoreksi SSBP ke akun tujuan.')", [asal.id]);
+  p = await paket(sup, '2027-01-08', [ta], [{ kode_satker: s1, jenis: ta, dokumen: 'Akun 970159', uraian: 'Pendapatan lain uji', nilai: 500, akun: '970159' }]);
+  await terbit(p);
+  const tuj = (await rinci(ta)).find((r) => r.dokumen === 'Akun 970159');
+  assert.equal(tuj.tautan_asal, asal.id); assert.equal(tuj.tautan_status, 'pasti'); assert.equal(Number(tuj.nilai_dijelaskan), 500); assert.equal(tuj.tambahan, null);
+  const t = (await db.query('select status, alasan from public.tautan_temuan where tujuan_id = $1', [tuj.id])).rows[0];
+  assert.equal(t.status, 'pasti'); assert.match(t.alasan, /970151.*970159/);
+  assert.equal((await q(sat, 'select count(*)::int n from public.tautan_temuan')).rows[0].n, 1, 'satker membaca tautan unitnya');
+});
+
+test('N464.2 nilai sama tanpa penjelasan asal tidak ditautkan; dua calon bernilai sama menjadi ragu', async () => {
+  const ta = 'Telaah Akun';
+  const sat2 = await S.aktif('i.satker2@kemenkeu.go.id'); await S.beri(sat2.id, 'user', 'satker', s2);
+  let p = await paket(sup, '2027-01-09', [ta], [
+    { kode_satker: s2, jenis: ta, dokumen: 'Akun 970151', uraian: 'Sewa uji dua', nilai: 300, akun: '970151' },
+    { kode_satker: s1, jenis: ta, dokumen: 'Akun 970151', uraian: 'Sewa tanpa jawaban', nilai: 200, akun: '970151' }]);
+  await terbit(p);
+  const a2 = (await rinci(ta)).find((r) => r.kode_satker === s2);
+  await q(sat2, "insert into public.tindak_lanjut (id_baris, status, penjelasan) values ($1, 'Sudah diperbaiki', 'Sudah dikoreksi SSBP sebagian.')", [a2.id]);
+  p = await paket(sup, '2027-01-10', [ta], [
+    { kode_satker: s2, jenis: ta, dokumen: 'Akun 970159', uraian: 'Pendapatan A', nilai: 300, akun: '970159' },
+    { kode_satker: s2, jenis: ta, dokumen: 'Akun 970159', uraian: 'Pendapatan B', nilai: 300, akun: '970159' },
+    { kode_satker: s1, jenis: ta, dokumen: 'Akun 970159', uraian: 'Pendapatan C', nilai: 200, akun: '970159' }]);
+  await terbit(p);
+  const r = await rinci(ta);
+  const dua = r.filter((x) => x.kode_satker === s2);
+  assert.ok(dua.every((x) => x.tautan_status === 'ragu' && x.tinjau === 'tautan_ragu' && x.nilai_dijelaskan == null), 'calon ganda ditahan, tetap diminta');
+  const c = r.find((x) => x.kode_satker === s1);
+  assert.equal(c.tautan_status, null, 'asal tanpa penjelasan tidak ditautkan hanya dari nominal');
+});

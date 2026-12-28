@@ -365,6 +365,8 @@
   /* III-467: kenaikan nominal atas objek yang sudah dijelaskan membuka permintaan tambahan sampai penjelasan baru dikirim
      (kiriman baru menyalin nilai terkini, jadi nilainya sama dengan nilai baris). */
   const sudahKirim = (r) => {
+    // III-464: koreksi yang tertaut pasti ke akun asal memakai penjelasan asal; tidak diminta ulang.
+    if (r.tautan_status === 'pasti' && r.tautan_asal && terkirim.has(r.tautan_asal) && !terkirim.has(r.id)) return true;
     if (!terkirim.has(r.id)) return false;
     if (r.tambahan == null) return true;
     const b = TL.baris.get(r.id); return !!(b && b.kirim && b.kirim.nilai != null && Number(b.kirim.nilai) === Number(r.nilai));
@@ -660,6 +662,7 @@
       ['Satker', `${r.kode_satker} ${s ? s.nama_satker : (r.nama_satker || '')}`],
       ['Akun', `${r.dokumen || ''}${r.uraian ? ' · ' + r.uraian : ''}`],
       r.nilai != null && r.nilai !== '' ? ['Nilai', `Rp ${fmt(r.nilai)}`] : null,
+      r.tautan_status === 'pasti' ? ['Tertaut', 'koreksi dari akun asal yang sudah dijelaskan; penjelasan lama tetap berlaku'] : null,
       r.tambahan != null ? ['Perlu dijelaskan', `tambahan Rp ${fmt(r.tambahan)}; Rp ${fmt(r.nilai_dijelaskan)} sudah dijelaskan sebelumnya dan tetap berlaku`] : null,
       r.tindakan ? ['Catatan penelaah', r.tindakan] : null
     ].filter(Boolean);
