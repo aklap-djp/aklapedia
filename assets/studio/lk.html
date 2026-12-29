@@ -1905,8 +1905,56 @@ window.addEventListener('hashchange',ruteLama);ruteLama();
  const gambarLamp=()=>{LAMP.forEach((_,i)=>baris(i));gambarWajib();gambarTambahan();const pr=progres();if($('done')&&pr.persen!=null){$('done').textContent=`${pr.terpenuhi} dari ${pr.total} syarat wajib terpenuhi (${pr.persen}%)`;$('track').style.width=pr.persen+'%'}};
  window.akLampiran={tambahan:()=>tambahan(),berkas:()=>new Map(FILES),kurang:()=>kurang().map(([l])=>l),wajib:()=>WAJIB8.filter(([j])=>wajibStatus(j).ok).length,wajibStatus};
 
+ /* III-477 L04.3: lampiran gabungan. Berkas aktif (lampiran wajib lalu tambahan terpilih, urutan daftar) digabung ke satu PDF
+    dengan halaman daftar berisi rentang halaman tiap berkas. Hanya versi yang sedang dipakai yang ikut (versi yang diganti
+    tidak tersimpan di memori). Isi kembar dideteksi dari sidik SHA-256 walau nama berbeda, PDF rusak ditandai, dan tipe yang
+    tidak dapat digabung (Excel, Word, CSV) diminta dikonversi ke PDF dahulu. Pustaka pdf-lib dimuat saat dibutuhkan. */
+ const muatPdfLib=()=>window.PDFLib?Promise.resolve(window.PDFLib):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='../vendor/pdf-lib-1.17.1.min.js';sc.onload=()=>window.PDFLib?ok(window.PDFLib):no(new Error('pdf-lib'));sc.onerror=()=>no(new Error('Pustaka PDF gagal dimuat'));document.head.append(sc)});
+ const bacaBuf=f=>f.arrayBuffer?f.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(f)});
+ const sidik=async buf=>{try{if(crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(e){}
+  const b=new Uint8Array(buf);let h1=2166136261,h2=b.length;for(let i=0;i<b.length;i++){h1=Math.imul(h1^b[i],16777619);h2=(h2*31+b[i])|0}return 'f'+(h1>>>0).toString(16)+'-'+(h2>>>0).toString(16)+'-'+b.length};
+ const aktifLampiran=()=>[...WAJIB8.filter(([j])=>WF.has(j)&&WF.get(j).sah!==false).map(([j,l])=>({label:l,file:WF.get(j).file,asal:'wajib'})),
+  ...LAMP.map((l,i)=>[l,i]).filter(([,i])=>i>0&&!TERCAKUP.has(i)&&S.c['l.'+i]&&FILES.has(i)).map(([l,i])=>({label:l,file:FILES.get(i),asal:'tambahan'}))];
+ const latin=t=>String(t).normalize('NFKD').replace(/[\u2013\u2014]/g,'-').replace(/[\u00b7\u2022]/g,'-').replace(/[^\x20-\x7e]/g,'');
+ async function gabungLampiran(){
+  const P=await muatPdfLib(),out=await P.PDFDocument.create(),daftar=[],masalah=[],dilihat=new Map(),isi=[];
+  for(const x of aktifLampiran()){
+   const nama=x.file.name||'berkas',buf=await bacaBuf(x.file),h=await sidik(buf);
+   if(dilihat.has(h)){masalah.push({label:x.label,nama,jenis:'ganda',ket:'Isi sama dengan '+dilihat.get(h)+'; disertakan sekali.'});continue}
+   dilihat.set(h,x.label+' ('+nama+')');
+   const u8=new Uint8Array(buf),pdf=u8[0]===0x25&&u8[1]===0x50&&u8[2]===0x44&&u8[3]===0x46,png=u8[0]===0x89&&u8[1]===0x50,jpg=u8[0]===0xff&&u8[1]===0xd8;
+   try{
+    if(pdf){const d=await P.PDFDocument.load(buf);const n=d.getPageCount();if(!n)throw new Error('kosong');isi.push({x,nama,jenis:'pdf',d,n})}
+    else if(png||jpg){isi.push({x,nama,jenis:png?'png':'jpg',buf,n:1})}
+    else masalah.push({label:x.label,nama,jenis:'konversi',ket:'Bukan PDF atau gambar. Simpan sebagai PDF lalu unggah ulang agar ikut digabung.'});
+   }catch(e){masalah.push({label:x.label,nama,jenis:'rusak',ket:'PDF rusak atau tidak dapat dibuka. Ganti dengan berkas yang sah.'})}
+  }
+  /* Halaman daftar lebih dahulu, lalu isi; nomor halaman dihitung dari isi yang benar-benar tergabung. */
+  const font=await out.embedFont(P.StandardFonts.Helvetica),tebal=await out.embedFont(P.StandardFonts.HelveticaBold),A4=[595.28,841.89];
+  const nDaftar=Math.max(1,Math.ceil(isi.length/34));let hal=nDaftar+1;
+  isi.forEach(z=>{daftar.push({label:z.x.label,nama:z.nama,asal:z.x.asal,dari:hal,sampai:hal+z.n-1,halaman:z.n});hal+=z.n});
+  for(let k=0;k<nDaftar;k++){const pg=out.addPage(A4);let y=790;if(!k){pg.drawText(latin('Daftar Lampiran'),{x:56,y,size:16,font:tebal});y-=20;pg.drawText(latin([S.id.nama,S.id.kode,S.id.jenis,S.id.per||S.id.ta].filter(Boolean).join(' - ')),{x:56,y,size:9,font});y-=26}
+   daftar.slice(k*34,(k+1)*34).forEach((d,i)=>{pg.drawText(latin((k*34+i+1)+'. '+d.label).slice(0,78),{x:56,y,size:9.5,font});pg.drawText(latin('hal. '+d.dari+(d.sampai>d.dari?'-'+d.sampai:'')),{x:480,y,size:9.5,font});y-=11;pg.drawText(latin('   '+d.nama).slice(0,90),{x:56,y,size:7.5,font,color:P.rgb(.4,.45,.55)});y-=10})}
+  for(const z of isi){
+   if(z.jenis==='pdf'){const pg=await out.copyPages(z.d,z.d.getPageIndices());pg.forEach(p=>out.addPage(p))}
+   else{const img=z.jenis==='png'?await out.embedPng(z.buf):await out.embedJpg(z.buf),pg=out.addPage(A4),sk=Math.min((A4[0]-72)/img.width,(A4[1]-72)/img.height,1);pg.drawImage(img,{x:(A4[0]-img.width*sk)/2,y:(A4[1]-img.height*sk)/2,width:img.width*sk,height:img.height*sk})}
+  }
+  const bytes=await out.save();
+  return{bytes,daftar,masalah,halaman:out.getPageCount()};
+ }
+ window.akGabungLampiran=gabungLampiran;
+ {const b=document.createElement('button');b.id='bLampGabung';b.type='button';b.innerHTML='<svg class="ico" aria-hidden="true"><use href="#ic-clip"/></svg> <span>PDF lampiran gabungan<small>Semua lampiran aktif dalam satu PDF berikut daftar halamannya</small></span>';
+  const info=document.createElement('div');info.id='lampGabungInfo';info.setAttribute('role','status');
+  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;info.textContent='Menggabungkan lampiran…';
+   try{const r=await gabungLampiran();
+    info.innerHTML='';const p=document.createElement('p');p.textContent=r.daftar.length?`${r.daftar.length} berkas digabung, ${r.halaman} halaman termasuk daftar.`:'Belum ada lampiran PDF atau gambar yang dapat digabung.';info.append(p);
+    if(r.masalah.length){const ul=document.createElement('ul');r.masalah.forEach(m=>{const li=document.createElement('li');li.dataset.masalah=m.jenis;li.textContent=m.label+' · '+m.nama+': '+m.ket;ul.append(li)});info.append(ul)}
+    if(r.daftar.length){const blob=new Blob([r.bytes],{type:'application/pdf'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Lampiran '+(S.id.kode||'LK')+' '+(S.id.per||S.id.ta||'')+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+   }catch(e){info.textContent='Lampiran belum dapat digabung: '+(e&&e.message||e)}
+   b.disabled=false};
+  const pb=$('printBtn');pb.after(b);b.after(info)}
  /* Ekspor final diblokir bila ada lampiran dipilih tanpa berkas. Pratinjau dan simpan draf tetap bisa. */
- const FINAL=['bDoc','bHtml','printBtn'];
+ const FINAL=['bDoc','bHtml','printBtn','bLampGabung'];
  function jagaEkspor(){
   const k=kurang(),box=$('exportOptions');let n=$('lampBlok');
   FINAL.forEach(id=>{$(id).disabled=k.length>0});
