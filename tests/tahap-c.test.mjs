@@ -79,3 +79,29 @@ test('M03.3 alamat lama Jenis Telaah dan Monitoring LO dialihkan sesuai hak untu
     assert.ok(!sub.includes('Jenis Telaah') && !sub.includes('Monitoring LO'), 'Satker tanpa tab lama: ' + sub);
   }
 });
+
+test('M03.1 cari lalu buka satker dan Kembali: kueri, cakupan dan fokus pulih; tidak ada halaman LO', async () => {
+  const sa = await T.akun('m031.super@kemenkeu.go.id', [['super_admin', 'nasional']]);
+  const { w, d, galat } = await T.buka('#hal=beranda', sa.palsu); await T.jeda(200);
+  const sk = fx.data.rekap[0], cari = d.getElementById('mt-cari');
+  cari.focus(); cari.value = sk.kode_satker; cari.dispatchEvent(new w.Event('input'));
+  cari.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' })); await T.jeda(150);
+  assert.equal(d.getElementById('hal-satker').hidden, false);
+  assert.equal(d.getElementById('hal-lo').hidden, true);
+  d.getElementById('mt-kembali').click(); await T.jeda(250);
+  assert.equal(d.getElementById('beranda').hidden, false);
+  assert.equal(d.getElementById('mt-cari').value, sk.kode_satker, 'kueri pulih');
+  assert.equal(d.activeElement && d.activeElement.id, 'mt-cari', 'fokus kembali ke pencarian');
+  // Dari baris tabel satker: fokus kembali ke baris asal.
+  const baris = d.querySelector('[data-draw="tabel-satker-5"] tbody tr');
+  if (baris) {
+    const kunci = baris.cells[0].textContent.trim();
+    const pemicu = baris.querySelector('button,a') || baris; pemicu.click(); await T.jeda(200);
+    if (!d.getElementById('hal-satker').hidden) {
+      d.getElementById('mt-kembali').click(); await T.jeda(250);
+      const f = d.activeElement, tr = f && f.closest('tr');
+      assert.ok(tr && tr.cells[0].textContent.trim() === kunci, 'fokus ke baris asal: ' + kunci);
+    }
+  }
+  assert.deepEqual(galat, []);
+});

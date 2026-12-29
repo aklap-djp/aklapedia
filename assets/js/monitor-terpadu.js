@@ -27,16 +27,27 @@
   };
 
   /* ---------- Kembali ke Monitoring (III-410): cakupan dan saringan ada di alamat; posisi gulir disimpan di sini. ---------- */
-  const balik = { hash: '', y: 0, terakhirY: 0, tampil: !sec.hidden };
+  /* M03.1: kueri pencarian dan item asal ikut dicatat supaya Kembali memulihkan fokus ke tempat semula. */
+  const balik = { hash: '', y: 0, terakhirY: 0, tampil: !sec.hidden, q: '', asal: null };
   window.addEventListener('scroll', () => { if (!sec.hidden) balik.terakhirY = window.scrollY; }, { passive: true });
-  const tinggalkan = () => { balik.hash = location.hash || '#hal=beranda'; balik.y = window.scrollY; };
+  const tinggalkan = (asal) => { balik.hash = location.hash || '#hal=beranda'; balik.y = window.scrollY; const c = document.getElementById('mt-cari'); balik.q = c ? c.value : ''; balik.asal = asal || null; };
+  const kunciAsal = (e) => { const tr = e.closest('tr'), li = e.closest('li'), x = tr || li || e; return { draw: (x.closest('[data-draw]') || {}).getAttribute?.('data-draw') || '', teks: (tr ? tr.cells[0] && tr.cells[0].textContent : x.textContent || '').trim().slice(0, 80), id: x.id || '' }; };
+  const pulihkanAsal = () => {
+    const c = document.getElementById('mt-cari'); if (c && balik.q) c.value = balik.q;
+    const a = balik.asal; let t = null;
+    if (a && a.cari) t = c;
+    else if (a && a.id) t = document.getElementById(a.id);
+    else if (a && a.draw) t = [...sec.querySelectorAll(`[data-draw="${a.draw}"] tr, [data-draw="${a.draw}"] li`)].find((x) => ((x.cells ? x.cells[0] && x.cells[0].textContent : x.textContent) || '').trim().slice(0, 80) === a.teks) || null;
+    if (t) { const f = t.matches('input,button,a,[tabindex]') ? t : t.querySelector('button,a,[tabindex]') || (t.tabIndex = -1, t); f.focus({ preventScroll: true }); }
+    balik.asal = null;
+  };
   const satkerSec = document.getElementById('hal-satker');
   const bKembali = tombol('Kembali ke Monitoring', 'mi-btn2 ak-mt-kembali', () => { location.hash = balik.hash || '#hal=beranda'; });
   bKembali.id = 'mt-kembali'; bKembali.hidden = true;
   if (satkerSec && !AK.satkerTunggal()) satkerSec.prepend(bKembali);
   dash.onData(() => {
     const vis = !sec.hidden;
-    if (vis && !balik.tampil && balik.hash) { const y = balik.y; balik.hash = ''; requestAnimationFrame(() => window.scrollTo(0, y)); }
+    if (vis && !balik.tampil && balik.hash) { const y = balik.y; balik.hash = ''; pulihkanAsal(); const gulir = () => { try { window.scrollTo(0, y); } catch (e) { /* lingkungan tanpa gulir */ } }; if (window.requestAnimationFrame) requestAnimationFrame(gulir); else setTimeout(gulir, 0); }
     bKembali.hidden = vis || !balik.hash;
     balik.tampil = vis;
   });
@@ -72,7 +83,7 @@
 
     /* Pencarian dengan saran (III-408, 409): nama atau kode satker, dalam cakupan aktif lebih dulu. */
     let hasil = [], aktif = -1;
-    const keSatker = (r) => { tinggalkan(); iCari.value = ''; tutupSaran(); dash.setParams({ satker: r.kode_satker, jenis: null, saring: null }); AK.ke('hal-satker'); };
+    const keSatker = (r) => { tinggalkan({ cari: true }); iCari.value = ''; tutupSaran(); dash.setParams({ satker: r.kode_satker, jenis: null, saring: null }); AK.ke('hal-satker'); };
     const tutupSaran = () => { saran.hidden = true; iCari.setAttribute('aria-expanded', 'false'); iCari.removeAttribute('aria-activedescendant'); aktif = -1; };
     const gambarSaran = () => {
       const q = norm(iCari.value);
@@ -97,7 +108,7 @@
       else if (e.key === 'Escape') tutupSaran();
     });
     /* Klik baris satker di halaman ini juga mencatat posisi gulir. */
-    sec.addEventListener('click', (e) => { if (e.target.closest('[data-draw="tabel-satker-5"] tr, [data-draw="rank-jenis"] li, #ak-semua-jenis')) tinggalkan(); }, true);
+    sec.addEventListener('click', (e) => { const x = e.target.closest('[data-draw="tabel-satker-5"] tr, [data-draw="rank-jenis"] li, #ak-semua-jenis'); if (x) tinggalkan(kunciAsal(x)); }, true);
 
     /* Daftar Kanwil untuk pilihan jamak. */
     const semuaWil = [...new Set(REKAP.map((r) => r.wilayah))].sort((a, b) => a.localeCompare(b, 'id'));
