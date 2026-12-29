@@ -40,7 +40,8 @@ test('V02 MON-02: status Rekap dan rincian TDK dicocokkan; kelengkapan rincian',
   assert.equal(k.perlu, true); assert.equal(k.gabungan, 'konfirmasi'); assert.equal(k.tdk.periode.teks, 'November 2026');
   w.dash.setParams({ satker: r.kode_satker, jenis: null, saring: null }); w.miKe('hal-satker'); await T.jeda(150);
   assert.match(d.querySelector('[data-draw="s-status"]').textContent, /Perlu konfirmasi/);
-  assert.ok([...d.querySelectorAll('#sk-cek li')].some((li) => /Rekonsiliasi SAKTI dan SPANPerlu konfirmasi/.test(li.textContent)));
+  // III-477 M03: checklist kesiapan LK dihapus dari Monitor untuk semua peran.
+  assert.equal(d.getElementById('sk-cek').hidden, true); assert.equal(d.querySelectorAll('#sk-cek li').length, 0);
   const jm = D.rekap.find((x) => Number(x['Jurnal Manual']) > 0);
   const kl = w.AK.kelengkapan(jm.kode_satker);
   assert.ok(kl.kurang.some((x) => x.jenis === 'Jurnal Manual')); assert.match(kl.teks, /dari \d+ rincian tersedia/);

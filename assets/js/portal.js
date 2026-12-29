@@ -191,10 +191,37 @@
     if (!TL_LABEL[kode] || !t || t.status !== 'ok') return () => true;
     if ((kode === 'calk' || kode === 'riwayat') && !t.verifikasi) return () => false;
     return { perlu: (x) => ['', 'kembali'].includes(statusBaris(x.id)), tunggu: (x) => statusBaris(x.id) === 'tunggu', riwayat: (x) => statusBaris(x.id) === 'diterima',
-      calk: (x) => { const b = t.baris.get(x.id); return !!(b && b.kep && b.kep.perlu_calk); } }[kode];
+      calk: (x) => { const b = t.baris.get(x.id); return !!(b && b.kep && b.kep.perlu_calk) && !(window.AK.calkSelesai && window.AK.calkSelesai(x.id)); } }[kode];
   };
   /* Satker satu cakupan: data yang boleh dibaca (RLS) hanya berisi satu satker. */
-  const satkerTunggal = () => { const r = (window.MI_DATA || {}).rekap || []; return r.length === 1 ? r[0] : null; };
+  /* M04: identitas satker dari akun (peran dan penugasan satker), bukan dari banyaknya baris rekap. Satker tanpa baris rekap
+     tetap melihat identitas unitnya; akun pengelola tidak pernah dianggap satker tunggal walau hanya satu baris terbaca. */
+  const satkerTunggal = () => {
+    const a = window.AK_AKSES || {}, peran = a.peran || [], ck = (a.cakupan || []).filter((x) => x.scope_type === 'satker' && x.scope_kode);
+    const r = (window.MI_DATA || {}).rekap || [];
+    if (!a.peran) return r.length === 1 ? r[0] : null; // akses belum dimuat (mode lama/uji tanpa RPC)
+    if (peran.includes('super_admin') || peran.includes('admin_aklap') || a.status === 'nasional') return null;
+    const kode = [...new Set(ck.map((x) => String(x.scope_kode)))];
+    if (kode.length !== 1) return null;
+    const baris = r.find((x) => String(x.kode_satker) === kode[0]);
+    if (baris) return baris;
+    const ref = ((window.MI_DATA || {}).satker || []).find((x) => String(x.kode_satker) === kode[0]) || {};
+    return { kode_satker: kode[0], nama_satker: ref.nama_satker || 'Satker ' + kode[0], wilayah: ref.wilayah || '', kode_kanwil: ref.kode_kanwil || '', total: 0, kosong: true };
+  };
 
-  window.AK = { satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini, TL_LABEL, saringTL, statusBaris, satkerTunggal };
+  /* III-477 A05.3: tujuan video hanya ditampilkan bila tautannya langsung, https, bukan halaman pencarian, dan sudah
+     diperiksa pengelola (tanggal). Yang gagal tidak memunculkan tombol; alasannya dicatat untuk pengelola. */
+  const videoSah = (x) => {
+    const u = String((x && x.nilai) || '').trim();
+    if (!u) return { ok: false, alasan: 'Tautan kosong' };
+    let url; try { url = new URL(u); } catch (e) { return { ok: false, alasan: 'Tautan rusak' }; }
+    if (url.protocol !== 'https:') return { ok: false, alasan: 'Bukan https' };
+    const h = url.hostname.replace(/^www\./, ''), p = url.pathname;
+    if (/(^|\.)(google|bing)\./.test(h) || /\/(results|search)(\/|$)/.test(p) || url.searchParams.has('search_query') || (url.searchParams.has('q') && !/youtu/.test(h))) return { ok: false, alasan: 'Halaman pencarian, bukan video' };
+    if (!x.diperiksa) return { ok: false, alasan: 'Belum diperiksa' };
+    return { ok: true, alasan: '' };
+  };
+  const tautanBermasalah = [];
+  const catatTautan = (x, alasan) => { if (!tautanBermasalah.some((t) => t.id === x.id && t.alasan === alasan)) tautanBermasalah.push({ id: x.id, nilai: x.nilai, alasan }); };
+  window.AK = { videoSah, tautanBermasalah, catatTautan, satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini, TL_LABEL, saringTL, statusBaris, satkerTunggal };
 })();

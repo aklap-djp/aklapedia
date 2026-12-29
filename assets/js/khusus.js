@@ -37,6 +37,58 @@
   const SATKER = new Set(((window.MI_DATA || {}).rekap || []).map((r) => String(r.kode_satker)));
   const NAMA = new Map(((window.MI_DATA || {}).rekap || []).map((r) => [String(r.kode_satker), r.nama_satker]));
 
+  /* K02: pengelompokan objek yang tidak membuang rincian. Kode satker harus enam digit (lima digit = nol depan hilang di
+     Excel, dilengkapi dan ditandai). Kode lain (tujuh digit, bersufiks, huruf) dan unit tidak dikenal ditahan dengan nomor
+     barisnya, tidak dialihkan diam-diam. Salinan persis dihitung sekali. Arahan berbeda pada kunci yang sama dicatat sebagai
+     konflik dan tidak ditimpa. Nilai per baris dijumlahkan; nilai total dokumen yang diulang di tiap baris diambil sekali. */
+  const angkaId = (v) => { const t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return null; const n = Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/[.,](?=\d{3}(\D|$))/g, '')); return isFinite(n) ? n : null; };
+  const kelompok = (baris, o, satker = SATKER) => {
+    const j = o.judul || 1, hdr = baris[j - 1] || [], peta = new Map(), lihat = new Set(), ditahan = [], konflik = [];
+    let salinan = 0, gabung = 0, nolDepan = 0;
+    baris.slice(j).forEach((r, i) => {
+      const no = j + i + 1, mentah = String(r[o.kode] == null ? '' : r[o.kode]).trim();
+      const sidik = JSON.stringify(r.map((x) => String(x == null ? '' : x).trim()));
+      if (lihat.has(sidik)) { salinan++; return; } lihat.add(sidik);
+      let kode = null;
+      if (/^\d{6}$/.test(mentah)) kode = mentah; else if (/^\d{5}$/.test(mentah)) { kode = '0' + mentah; nolDepan++; }
+      if (!kode) { ditahan.push({ no, nilai: mentah, alasan: mentah ? 'Kode satker tidak enam digit' : 'Kode satker kosong' }); return; }
+      if (!satker.has(kode)) { ditahan.push({ no, nilai: mentah, alasan: 'Unit tidak dikenal' }); return; }
+      const k = [kode, ...(o.kunci || []).map((x) => String(r[x] || '').trim())].join('|').slice(0, 300);
+      const data = {}; hdr.forEach((h, x) => { if (r[x] !== undefined && String(r[x]).trim() !== '') data[String(h || `Kolom ${x + 1}`).slice(0, 60)] = String(r[x]).slice(0, 500); });
+      const nilai = o.nilai >= 0 ? angkaId(r[o.nilai]) : null, arah = o.arah >= 0 ? String(r[o.arah] || '').trim().slice(0, 1000) || null : null;
+      if (!peta.has(k)) { peta.set(k, { kode_satker: kode, kunci: k, rincian: { ...data, baris_sumber: [] }, arahan_objek: arah }); }
+      else { gabung++; const ob = peta.get(k); if (arah && ob.arahan_objek && arah !== ob.arahan_objek) { konflik.push({ kunci: k, no, arahan: arah }); (ob.rincian.konflik_arahan ||= []).push({ baris: no, arahan: arah }); } else if (arah && !ob.arahan_objek) ob.arahan_objek = arah; }
+      const ob = peta.get(k); if (ob.rincian.baris_sumber.length < 200) ob.rincian.baris_sumber.push({ baris: no, nilai, data });
+    });
+    const list = [...peta.values()].map((ob) => {
+      const v = ob.rincian.baris_sumber.map((x) => x.nilai).filter((x) => x != null);
+      if (v.length) ob.rincian.total = o.mode === 'dokumen' ? (new Set(v).size === 1 ? v[0] : Math.max(...v)) : v.reduce((a, b) => a + b, 0);
+      if (o.mode === 'dokumen' && new Set(v).size > 1) ob.rincian.total_berbeda = true;
+      ob.rincian.jumlah_baris = ob.rincian.baris_sumber.length;
+      return ob;
+    });
+    return { list, ditahan, konflik, salinan, gabung, nolDepan };
+  };
+  /* K04 / III-471: deteksi mandiri UYBDT dari saldo bulanan 218111. Kelompok per satker, tahun dan nilai bertanda yang sama;
+     hitung bulan berbeda (tidak harus berurutan). Nol dan kosong diabaikan untuk frekuensi. Revisi bulan yang sama: baris
+     terakhir di berkas dipakai. Hasil hanya kandidat pemeriksaan internal, bukan tugas satker. */
+  const deteksiUybdt = (rows, ambang = 3) => {
+    const bulan = new Map();
+    rows.forEach((x) => { if (!/^\d{6}$/.test(x.kode_satker) || !(x.bulan >= 1 && x.bulan <= 12) || !(x.tahun >= 2000)) return; bulan.set(`${x.kode_satker}|${x.tahun}|${x.bulan}`, x); });
+    const grup = new Map();
+    bulan.forEach((x) => { if (x.saldo == null || x.saldo === 0) return; const k = `${x.kode_satker}|${x.tahun}|${x.saldo}`; if (!grup.has(k)) grup.set(k, []); grup.get(k).push(x.bulan); });
+    const out = [];
+    grup.forEach((bl, k) => {
+      const [kode, tahun, saldo] = k.split('|'), b = [...new Set(bl)].sort((a, c) => a - c);
+      if (b.length < ambang) return;
+      let run = [b[0]], terbaik = [b[0]];
+      for (let i = 1; i < b.length; i++) { run = b[i] === b[i - 1] + 1 ? [...run, b[i]] : [b[i]]; if (run.length > terbaik.length) terbaik = run; }
+      out.push({ kode_satker: kode, tahun: +tahun, nominal: Number(saldo), bulan_cocok: b, beruntun: terbaik.length > 1 ? terbaik : [], ambang });
+    });
+    return out.sort((a, c) => a.kode_satker.localeCompare(c.kode_satker) || a.tahun - c.tahun);
+  };
+  window.AK_KHUSUS = { kelompok, angkaId, deteksiUybdt };
+
   /* ================= Kelola Data: Monitoring Khusus dan UYBDT (Super Admin) ================= */
   const kd = document.getElementById('kd-khusus');
   if (kd && superAdmin) {
@@ -46,11 +98,12 @@
     const pesanMk = el('p', 'mi-msg'); pesanMk.setAttribute('role', 'status');
     const f = { judul: inp('text', { maxLength: 200 }), asal: pilih(['Rocan', 'Itjen', 'BPK', 'Unit lain', 'Internal'].map((x) => [x, x])), nomor: inp('text', { maxLength: 120 }), tanggal: inp('date'), referensi: inp('text', { maxLength: 300 }),
       arahan: inp('textarea', { maxLength: 3000, rows: 2 }), opsi: inp('text', { value: 'Sudah ditindaklanjuti, Belum ditindaklanjuti, Tidak sesuai' }), tenggat: inp('date'), catatan: inp('textarea', { maxLength: 3000, rows: 2 }),
-      bukti: inp('checkbox'), nominal: inp('checkbox'), tgl: inp('checkbox'), verif: inp('checkbox', { checked: true }), aktif: inp('checkbox', { checked: true }) };
+      bukti: inp('checkbox'), nominal: inp('checkbox'), tgl: inp('checkbox'), verif: inp('checkbox', { checked: true }), aktif: inp('checkbox', { checked: true }), jenis: pilih([['tugas', 'Tugas: satker menjawab'], ['informasi', 'Informasi: satker hanya membaca'], ['internal', 'Internal: tidak terlihat satker']]) };
+    f.jenis.id = 'kh-jenis';
     const cek = (c, t) => { const l = el('label', 'kd-izin'); l.append(c, ' ' + t); return l; };
     const bBuat = tombol('Simpan permintaan (draf)', 'mi-btn-utama'); bBuat.id = 'kh-buat';
     const form = el('div', 'kd-master-form');
-    form.append(field('Judul permintaan', f.judul), field('Asal permintaan', f.asal), field('Nomor', f.nomor), field('Tanggal permintaan', f.tanggal), field('Referensi', f.referensi), field('Tenggat jawaban', f.tenggat),
+    form.append(field('Judul permintaan', f.judul), field('Jenis', f.jenis), field('Asal permintaan', f.asal), field('Nomor', f.nomor), field('Tanggal permintaan', f.tanggal), field('Referensi', f.referensi), field('Tenggat jawaban', f.tenggat),
       field('Arahan untuk satker', f.arahan), field('Catatan internal (tidak terlihat satker)', f.catatan), field('Pilihan jawaban (pisahkan dengan koma)', f.opsi),
       cek(f.bukti, 'Minta bukti dukung'), cek(f.nominal, 'Nominal wajib'), cek(f.tgl, 'Tanggal wajib'), cek(f.verif, 'Perlu verifikasi Super Admin'), cek(f.aktif, 'Masuk hitungan aktif'), bBuat);
     const tMk = tabel(['Permintaan', 'Asal', 'Tenggat', 'Objek', 'Dijawab', 'Status', '']);
@@ -60,7 +113,7 @@
     let daftarMk = [];
     const muatMk = async () => {
       const [p, o, r] = await Promise.all([
-        SB.from('mk_permintaan').select('id,judul,asal,nomor,tanggal,tenggat,status,created_at').order('id', { ascending: false }),
+        SB.from('mk_permintaan').select('id,judul,asal,nomor,tanggal,tenggat,status,created_at,jenis,salinan_dari').order('id', { ascending: false }).then((r) => (r.error ? SB.from('mk_permintaan').select('id,judul,asal,nomor,tanggal,tenggat,status,created_at').order('id', { ascending: false }) : r)),
         SB.from('mk_objek').select('id,permintaan_id'),
         SB.from('mk_respons').select('objek_id')
       ]);
@@ -72,8 +125,12 @@
         const a = el('div', 'kd-aksi');
         if (x.status === 'draf') { a.append(tombol('Impor objek', 'mi-btn2', () => bukaImpor(x))); const b = tombol('Terbitkan', 'mi-btn-utama'); yakin(b, 'Terbitkan', async () => { if (!nObj.get(x.id)) { pesanMk.textContent = 'Impor objek dulu sebelum terbit.'; return; } const { error } = await SB.from('mk_permintaan').update({ status: 'terbit' }).eq('id', x.id); pesanMk.textContent = error ? salah(error) : 'Permintaan terbit dan terlihat oleh satker terkait.'; muatMk(); }); a.append(b); }
         if (x.status === 'terbit') { const b = tombol('Tutup'); yakin(b, 'Tutup', async () => { const { error } = await SB.from('mk_permintaan').update({ status: 'tutup' }).eq('id', x.id); pesanMk.textContent = error ? salah(error) : 'Permintaan ditutup. Jawaban baru tidak diterima.'; muatMk(); }); a.append(b); }
+        if (x.status !== 'draf' && 'jenis' in x) a.append(tombol('Salin untuk periode baru', 'mi-btn2', async () => {
+          const { data, error } = await SB.rpc('salin_mk_permintaan', { p_id: x.id, p_judul: null, p_tenggat: null });
+          pesanMk.textContent = error ? salah(error) : 'Salinan tersimpan sebagai draf. Ubah judul dan tenggat, impor objek periode baru, lalu terbitkan. Permintaan lama tidak berubah.'; if (!error) muatMk(); void data;
+        }));
         a.append(tombol('Unduh hasil', 'mi-btn2', () => unduhHasil(x)));
-        return [`${x.judul}${x.nomor ? ' · ' + x.nomor : ''}`, x.asal, tglD(x.tenggat), fmt(nObj.get(x.id)), fmt(nJawab.get(x.id)), { draf: 'Draf', terbit: 'Terbit', tutup: 'Ditutup' }[x.status], a];
+        return [`${x.judul}${x.nomor ? ' · ' + x.nomor : ''}${x.jenis && x.jenis !== 'tugas' ? ' · ' + { informasi: 'Informasi', internal: 'Internal' }[x.jenis] : ''}`, x.asal, tglD(x.tenggat), fmt(nObj.get(x.id)), fmt(nJawab.get(x.id)), { draf: 'Draf', terbit: 'Terbit', tutup: 'Ditutup' }[x.status], a];
       }), 'Belum ada permintaan.', 7);
     };
     bBuat.addEventListener('click', async () => {
@@ -82,7 +139,7 @@
       if (!opsi.length) { pesanMk.textContent = 'Isi minimal satu pilihan jawaban.'; return; }
       bBuat.disabled = true;
       const { data, error } = await SB.from('mk_permintaan').insert({ judul: f.judul.value.trim(), asal: f.asal.value, nomor: f.nomor.value.trim() || null, tanggal: f.tanggal.value || null, referensi: f.referensi.value.trim() || null, arahan: f.arahan.value.trim() || null,
-        opsi_jawaban: opsi, perlu_bukti: f.bukti.checked, perlu_nominal: f.nominal.checked, perlu_tanggal: f.tgl.checked, perlu_verifikasi: f.verif.checked, hitung_aktif: f.aktif.checked, tenggat: f.tenggat.value || null }).select('id').single();
+        opsi_jawaban: opsi, perlu_bukti: f.bukti.checked, perlu_nominal: f.nominal.checked, perlu_tanggal: f.tgl.checked, perlu_verifikasi: f.verif.checked, hitung_aktif: f.aktif.checked, tenggat: f.tenggat.value || null, jenis: f.jenis.value }).select('id').single();
       bBuat.disabled = false;
       if (error || !data) { pesanMk.textContent = salah(error); return; }
       if (f.catatan.value.trim()) await SB.from('mk_catatan').insert({ permintaan_id: data.id, isi: f.catatan.value.trim() });
@@ -95,45 +152,48 @@
     const bukaImpor = (p) => {
       impor.hidden = false;
       const fi = inp('file', { accept: '.csv,.tsv,.txt' }), ta = inp('textarea', { rows: 4, placeholder: 'Atau tempel isi tabel (salin dari Excel)' });
-      const sJudul = inp('number', { min: 1, value: 1 }), sKode = pilih([]), sKunci = el('select', 'ak-select'), sArah = pilih([['', 'Tanpa arahan per objek']]);
+      const sJudul = inp('number', { min: 1, value: 1 }), sKode = pilih([]), sKunci = el('select', 'ak-select'), sArah = pilih([['', 'Tanpa arahan per objek']]), sNilai = pilih([['', 'Tanpa kolom nilai']]), sMode = pilih([['baris', 'Nilai per baris (dijumlahkan)'], ['dokumen', 'Total dokumen diulang tiap baris (diambil sekali)']]);
       sKunci.multiple = true; sKunci.size = 5;
-      const ring = el('p', 'mi-note'), bTerap = tombol('Simpan objek', 'mi-btn-utama'), pm = el('p', 'mi-msg');
+      const ring = el('div', 'mi-note kh-ringkas'), bTerap = tombol('Simpan objek', 'mi-btn-utama'), pm = el('p', 'mi-msg');
       let baris = [];
-      const kolom = () => { const h = (baris[(+sJudul.value || 1) - 1] || []).map((x, i) => [String(i), String(x || `Kolom ${i + 1}`).trim()]); [sKode, sKunci].forEach((s) => { const lama = [...s.selectedOptions].map((o) => o.value); s.replaceChildren(...h.map(([v, l]) => new Option(l, v))); [...s.options].forEach((o) => { o.selected = lama.includes(o.value); }); }); const la = sArah.value; sArah.replaceChildren(new Option('Tanpa arahan per objek', ''), ...h.map(([v, l]) => new Option(l, v))); sArah.value = la; if (!sKode.value) { const i = h.findIndex(([, l]) => /kode|satker|kdsatker/i.test(l)); if (i >= 0) sKode.value = String(i); } hitung(); };
-      const objek = () => {
-        const j = (+sJudul.value || 1), hdr = baris[j - 1] || [], kk = +sKode.value, kunci = [...sKunci.selectedOptions].map((o) => +o.value), ar = sArah.value === '' ? -1 : +sArah.value;
-        const peta = new Map(); let tidakDikenal = 0, gabung = 0;
-        baris.slice(j).forEach((r) => {
-          const kode = String(r[kk] || '').replace(/\D/g, '').padStart(6, '0').slice(-6); if (!/^\d{6}$/.test(kode) || !SATKER.has(kode)) { tidakDikenal++; return; }
-          const k = [kode, ...kunci.map((i) => String(r[i] || '').trim())].join('|').slice(0, 300);
-          const rinc = {}; hdr.forEach((h, i) => { if (r[i] !== undefined && String(r[i]).trim() !== '') rinc[String(h || `Kolom ${i + 1}`).slice(0, 60)] = String(r[i]).slice(0, 500); });
-          if (peta.has(k)) { gabung++; const o = peta.get(k); o.rincian.baris = (o.rincian.baris || 1) + 1; return; }
-          peta.set(k, { kode_satker: kode, kunci: k, rincian: rinc, arahan_objek: ar >= 0 ? String(r[ar] || '').slice(0, 1000) || null : null });
-        });
-        return { list: [...peta.values()], tidakDikenal, gabung };
+      const kolom = () => { const h = (baris[(+sJudul.value || 1) - 1] || []).map((x, i) => [String(i), String(x || `Kolom ${i + 1}`).trim()]); [sKode, sKunci].forEach((s) => { const lama = [...s.selectedOptions].map((o) => o.value); s.replaceChildren(...h.map(([v, l]) => new Option(l, v))); [...s.options].forEach((o) => { o.selected = lama.includes(o.value); }); }); const la = sArah.value; sArah.replaceChildren(new Option('Tanpa arahan per objek', ''), ...h.map(([v, l]) => new Option(l, v))); sArah.value = la; const ln = sNilai.value; sNilai.replaceChildren(new Option('Tanpa kolom nilai', ''), ...h.map(([v, l]) => new Option(l, v))); sNilai.value = ln; if (!sKode.value) { const i = h.findIndex(([, l]) => /kode|satker|kdsatker/i.test(l)); if (i >= 0) sKode.value = String(i); } hitung(); };
+      const objek = () => kelompok(baris, { judul: +sJudul.value || 1, kode: +sKode.value, kunci: [...sKunci.selectedOptions].map((x) => +x.value), arah: sArah.value === '' ? -1 : +sArah.value, nilai: sNilai.value === '' ? -1 : +sNilai.value, mode: sMode.value });
+      const hitung = () => {
+        if (!baris.length) { ring.replaceChildren(); return; }
+        const o = objek(), ul = el('ul');
+        ul.append(el('li', '', `${fmt(o.list.length)} objek dari ${fmt(new Set(o.list.map((x) => x.kode_satker)).size)} satker; ${fmt(o.gabung)} baris digabung ke objek yang kuncinya sama dengan rinciannya tetap disimpan per baris.`));
+        if (o.salinan) ul.append(el('li', '', `${fmt(o.salinan)} baris salinan persis dihitung sekali.`));
+        if (o.nolDepan) ul.append(el('li', '', `${fmt(o.nolDepan)} kode lima digit dilengkapi nol di depan.`));
+        if (o.ditahan.length) ul.append(el('li', '', `${fmt(o.ditahan.length)} baris ditahan, tidak disimpan: ` + o.ditahan.slice(0, 8).map((x) => `baris ${x.no} (${x.nilai || 'kosong'}: ${x.alasan})`).join('; ') + (o.ditahan.length > 8 ? '; …' : '') + '. Perbaiki kodenya di berkas lalu impor ulang.'));
+        if (o.konflik.length) ul.append(el('li', '', `${fmt(o.konflik.length)} arahan berbeda pada kunci yang sama tidak ditimpa: ` + o.konflik.slice(0, 5).map((x) => `baris ${x.no}`).join(', ') + '. Arahan pertama dipakai; yang lain tercatat di rincian objek.'));
+        if (sNilai.value !== '') ul.append(el('li', '', `Total nilai seluruh objek ${fmt(o.list.reduce((a, x) => a + (x.rincian.total || 0), 0))} (${sMode.value === 'dokumen' ? 'nilai total dokumen diambil sekali per objek' : 'nilai per baris dijumlahkan'}).`));
+        ring.replaceChildren(ul);
       };
-      const hitung = () => { if (!baris.length) { ring.textContent = ''; return; } const o = objek(); ring.textContent = `${fmt(o.list.length)} objek dari ${fmt(new Set(o.list.map((x) => x.kode_satker)).size)} satker. ${fmt(o.gabung)} baris digabung karena kuncinya sama. ${fmt(o.tidakDikenal)} baris dilewati karena kode satker tidak dikenal.`; };
       const baca = (t) => { baris = uraiCsv(t); kolom(); };
       fi.addEventListener('change', async () => { const x = fi.files && fi.files[0]; if (x) baca(await x.text()); });
       ta.addEventListener('input', () => baca(ta.value));
-      [sJudul].forEach((s) => s.addEventListener('input', kolom)); [sKode, sKunci, sArah].forEach((s) => s.addEventListener('change', hitung));
+      [sJudul].forEach((s) => s.addEventListener('input', kolom)); [sKode, sKunci, sArah, sNilai, sMode].forEach((s) => s.addEventListener('change', hitung));
       bTerap.addEventListener('click', async () => {
         const o = objek(); if (!o.list.length) { pm.textContent = 'Belum ada objek yang valid.'; return; }
         bTerap.disabled = true;
         for (let i = 0; i < o.list.length; i += 300) { const { error } = await SB.from('mk_objek').insert(o.list.slice(i, i + 300).map((x) => ({ permintaan_id: p.id, ...x }))); if (error) { pm.textContent = /duplicate|unique/i.test(error.message || '') ? 'Sebagian objek sudah ada di permintaan ini. Impor ulang hanya baris baru.' : salah(error); bTerap.disabled = false; return; } }
         bTerap.disabled = false; pm.textContent = `${fmt(o.list.length)} objek tersimpan.`; muatMk();
       });
-      impor.replaceChildren(el('h3', '', 'Impor objek: ' + p.judul), field('Berkas CSV atau TSV', fi), ta, field('Baris judul', sJudul), field('Kolom kode satker', sKode), field('Kolom kunci pengelompokan (boleh lebih dari satu)', sKunci), field('Kolom arahan per objek', sArah), ring, bTerap, pm);
+      impor.replaceChildren(el('h3', '', 'Impor objek: ' + p.judul), field('Berkas CSV atau TSV', fi), ta, field('Baris judul', sJudul), field('Kolom kode satker', sKode), field('Kolom kunci pengelompokan (boleh lebih dari satu)', sKunci), field('Kolom arahan per objek', sArah), field('Kolom nilai', sNilai), field('Arti kolom nilai', sMode), ring, bTerap, pm);
       impor.scrollIntoView?.({ block: 'nearest' });
     };
 
     const unduhHasil = async (p) => {
       const [o, r, k] = await Promise.all([SB.from('mk_objek').select('id,kode_satker,kunci,rincian,arahan_objek').eq('permintaan_id', p.id), SB.from('mk_respons').select('id,objek_id,jawaban,nominal,tanggal,penjelasan,created_at'), SB.from('mk_keputusan').select('objek_id,keputusan,catatan,created_at')]);
       const akhir = (arr, id) => (arr || []).filter((x) => x.objek_id === id).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).slice(-1)[0];
-      const kol = [...new Set((o.data || []).flatMap((x) => Object.keys(x.rincian || {})))];
-      const baris = [['Aklapedia: Monitoring Khusus'], ['Permintaan', p.judul], ['Asal', p.asal + (p.nomor ? ' · ' + p.nomor : '')], [], ['Kode satker', 'Nama satker', ...kol, 'Arahan', 'Jawaban', 'Nominal', 'Tanggal', 'Penjelasan', 'Dijawab', 'Keputusan', 'Catatan penelaah']];
-      (o.data || []).forEach((x) => { const a = akhir(r.data, x.id) || {}, d = akhir(k.data, x.id) || {}; baris.push([x.kode_satker, NAMA.get(x.kode_satker) || '', ...kol.map((c) => (x.rincian || {})[c] || ''), x.arahan_objek || '', a.jawaban || '', a.nominal == null ? '' : Number(a.nominal), a.tanggal || '', a.penjelasan || '', a.created_at ? tgl(a.created_at) : '', d.keputusan || '', d.catatan || '']); });
-      window.miUnduh(`Monitoring Khusus ${p.judul}.xlsx`, window.miXlsx([{ nama: 'Hasil', baris, beku: 5 }]));
+      const STRUKTUR = ['baris_sumber', 'konflik_arahan', 'total', 'total_berbeda', 'jumlah_baris'];
+      const kol = [...new Set((o.data || []).flatMap((x) => Object.keys(x.rincian || {})))].filter((c) => !STRUKTUR.includes(c));
+      const baris = [['Aklapedia: Monitoring Khusus'], ['Permintaan', p.judul], ['Asal', p.asal + (p.nomor ? ' · ' + p.nomor : '')], [], ['Kode satker', 'Nama satker', ...kol, 'Jumlah baris sumber', 'Total nilai', 'Arahan', 'Jawaban', 'Nominal', 'Tanggal', 'Penjelasan', 'Dijawab', 'Keputusan', 'Catatan penelaah']];
+      (o.data || []).forEach((x) => { const a = akhir(r.data, x.id) || {}, d = akhir(k.data, x.id) || {}; baris.push([x.kode_satker, NAMA.get(x.kode_satker) || '', ...kol.map((c) => (x.rincian || {})[c] || ''), (x.rincian || {}).jumlah_baris || 1, (x.rincian || {}).total == null ? '' : Number(x.rincian.total), x.arahan_objek || '', a.jawaban || '', a.nominal == null ? '' : Number(a.nominal), a.tanggal || '', a.penjelasan || '', a.created_at ? tgl(a.created_at) : '', d.keputusan || '', d.catatan || '']); });
+      // K02.3: setiap objek dapat dilacak ke baris aslinya.
+      const sumber = [['Kode satker', 'Kunci objek', 'Baris di berkas asal', 'Nilai baris', 'Isi baris']];
+      (o.data || []).forEach((x) => ((x.rincian || {}).baris_sumber || []).forEach((b) => sumber.push([x.kode_satker, x.kunci, b.baris, b.nilai == null ? '' : Number(b.nilai), Object.entries(b.data || {}).map(([kk, v]) => kk + ': ' + v).join(' | ')])));
+      window.miUnduh(`Monitoring Khusus ${p.judul}.xlsx`, window.miXlsx([{ nama: 'Hasil', baris, beku: 5 }, { nama: 'Baris sumber', baris: sumber, beku: 1 }]));
     };
 
     /* ---------- UYBDT Gantung (III-346–393) ---------- */
@@ -145,6 +205,37 @@
     const tUy = tabel(['Satker', 'Indikasi aktif', 'Bulan dan nominal', 'Pemeriksaan terakhir', '']);
     kUy.append(el('h2', '', 'UYBDT Gantung'), el('p', 'kd-ket', 'Penelusuran UYBDT terpisah dari jurnal manual dan konfirmasi rutin. Saldo UYBDT saja tidak menjadikan satker punya temuan: indikasi baru terlihat satker setelah diteruskan.'),
       field('Asal indikasi', sAsal), field('Berkas CSV atau TSV', fiU), taU, ringU, bImporU, pesanUy, field('Target pemeriksaan per hari', target), prog, el('h3', '', 'Daftar unduhan buku besar hari ini'), tUy.w);
+    // K04: deteksi mandiri dari saldo bulanan 218111 (kolom kode satker, tahun, bulan, saldo).
+    const fiD = inp('file', { accept: '.csv,.tsv,.txt' }), taD = inp('textarea', { rows: 3, placeholder: 'Tempel saldo bulanan 218111: kode satker, tahun, bulan, saldo' }), ambang = inp('number', { min: 2, max: 12, value: 3 });
+    fiD.id = 'kh-uy-deteksi-berkas'; taD.id = 'kh-uy-deteksi'; ambang.id = 'kh-uy-ambang';
+    const tD = tabel(['Satker', 'Tahun', 'Nilai bertanda', 'Bulan cocok', 'Beruntun']), pmD = el('p', 'mi-msg'), bSimpanD = tombol('Simpan kandidat untuk diperiksa', 'mi-btn-utama'); bSimpanD.id = 'kh-uy-simpan-deteksi';
+    let barisD = [], kandidat = [];
+    const hitungD = () => {
+      kandidat = deteksiUybdt(barisD, Math.max(2, +ambang.value || 3));
+      isiTabel(tD.tb, kandidat.map((x) => [`${x.kode_satker} ${NAMA.get(x.kode_satker) || ''}`, String(x.tahun), fmt(x.nominal), x.bulan_cocok.map((b) => BLN[b - 1]).join(', ') + ` (${x.bulan_cocok.length} bulan)`, x.beruntun.length ? x.beruntun.map((b) => BLN[b - 1]).join('–') : 'Tidak berurutan']), barisD.length ? 'Tidak ada nilai yang berulang sebanyak ambang.' : 'Belum ada data saldo.', 5);
+      pmD.textContent = barisD.length ? `${fmt(kandidat.length)} kandidat dari ${fmt(barisD.length)} baris saldo. Kandidat hanya untuk pemeriksaan internal dan belum menjadi tugas satker.` : '';
+    };
+    const bacaD = (t) => {
+      const b = uraiCsv(t), h = (b[0] || []).map((x) => String(x).toLowerCase()), judul = h.some((x) => /kode|satker|tahun|bulan|saldo/.test(x));
+      const ix = (re, d) => { const i = h.findIndex((x) => re.test(x)); return judul && i >= 0 ? i : d; };
+      const iK = ix(/kode|satker/, 0), iT = ix(/tahun/, 1), iB = ix(/bulan/, 2), iS = ix(/saldo|nilai|nominal/, 3);
+      barisD = b.slice(judul ? 1 : 0).map((r) => ({ kode_satker: String(r[iK] || '').trim(), tahun: +r[iT], bulan: +r[iB], saldo: angkaId(r[iS]) })).filter((x) => SATKER.has(x.kode_satker));
+      hitungD();
+    };
+    fiD.addEventListener('change', async () => { const x = fiD.files && fiD.files[0]; if (x) bacaD(await x.text()); });
+    taD.addEventListener('input', () => bacaD(taD.value)); ambang.addEventListener('input', hitungD);
+    bSimpanD.addEventListener('click', async () => {
+      if (!kandidat.length) { pmD.textContent = 'Belum ada kandidat.'; return; }
+      bSimpanD.disabled = true; let baru = 0, lama = 0;
+      for (const x of kandidat) {
+        const { error } = await SB.from('uybdt_indikasi').insert({ kode_satker: x.kode_satker, tahun: x.tahun, bulan: x.bulan_cocok[x.bulan_cocok.length - 1], nominal: x.nominal, asal: 'Internal', sumber_berkas: (fiD.files && fiD.files[0] ? fiD.files[0].name : 'tempelan').slice(0, 200), deteksi: { bulan_cocok: x.bulan_cocok, beruntun: x.beruntun, ambang: x.ambang } });
+        if (error) { if (/duplicate|unique/i.test(error.message || '')) lama++; else { pmD.textContent = salah(error); bSimpanD.disabled = false; return; } } else baru++;
+      }
+      bSimpanD.disabled = false; pmD.textContent = `${fmt(baru)} kandidat baru masuk pemeriksaan internal. ${fmt(lama)} sudah ada dan tidak diulang; riwayat pemeriksaannya tetap.`; muatUy();
+    });
+    const kDet = el('div', 'kd-kartu'); kDet.id = 'kh-uy-mandiri';
+    kDet.append(el('h3', '', 'Deteksi mandiri dari saldo 218111'), el('p', 'kd-ket', 'Terpisah dari daftar Rocan. Nilai bertanda yang sama pada minimal tiga bulan berbeda dalam satu tahun menjadi kandidat. Nol dan kosong tidak dihitung. Saldo normal menjelang SP2D tidak otomatis bermasalah.'), field('Berkas saldo bulanan', fiD), taD, field('Ambang bulan berbeda', ambang), tD.w, pmD, bSimpanD);
+    kUy.insertBefore(kDet, target.closest('label'));
     let calon = [];
     const bacaU = (t) => {
       const b = uraiCsv(t); if (!b.length) { calon = []; ringU.textContent = ''; return; }
@@ -245,28 +336,41 @@
   }
 
   /* ================= Satker: permintaan khusus di Monitor ================= */
-  const sec = document.getElementById('beranda');
+  // K01: satker satu unit langsung membuka halaman satkernya, jadi kartu dipasang di sana; satker banyak unit di Beranda.
+  const sec = (AK.satkerTunggal && AK.satkerTunggal() && document.getElementById('hal-satker')) || document.getElementById('beranda');
   if (sec && !pengelola) {
     const kartu = el('section', 'mi-card ak-khusus'); kartu.id = 'kh-satker'; kartu.hidden = true;
     let dipasang = false;
     const muat = async () => {
-      const [p, o, r, k] = await Promise.all([SB.from('mk_permintaan').select('id,judul,asal,nomor,tanggal,arahan,opsi_jawaban,perlu_bukti,perlu_nominal,perlu_tanggal,tenggat,status'),
+      const [p, o, r, k] = await Promise.all([SB.from('mk_permintaan').select('id,judul,asal,nomor,tanggal,arahan,opsi_jawaban,perlu_bukti,perlu_nominal,perlu_tanggal,tenggat,status,jenis,hitung_aktif').then((r) => (r.error && /jenis|hitung_aktif/.test(r.error.message || '') ? SB.from('mk_permintaan').select('id,judul,asal,nomor,tanggal,arahan,opsi_jawaban,perlu_bukti,perlu_nominal,perlu_tanggal,tenggat,status') : r)),
         SB.from('mk_objek').select('id,permintaan_id,kode_satker,rincian,arahan_objek'), SB.from('mk_respons').select('id,objek_id,jawaban,penjelasan,created_at').order('id', { ascending: true }), SB.from('mk_keputusan').select('objek_id,respons_id,keputusan,catatan,created_at').order('id', { ascending: true })]);
-      if (p.error || !(p.data || []).length) { kartu.hidden = true; return; }
       if (!dipasang) { sec.prepend(kartu); dipasang = true; }
+      // K01.3: gangguan layanan dibedakan dari nol permintaan, dengan jalur coba lagi.
+      if ([p, o, r, k].some((x) => x.error)) { const ul = tombol('Coba lagi', 'mi-btn2', () => { kartu.replaceChildren(el('p', 'mi-note', 'Memuat permintaan khusus…')); muat(); }); kartu.hidden = false; kartu.replaceChildren(el('h2', '', 'Permintaan khusus'), el('p', 'mi-msg ak-warn', 'Permintaan khusus gagal dimuat. Ini gangguan sementara, bukan berarti tidak ada permintaan.'), ul); return; }
+      if (!(p.data || []).length) { kartu.hidden = true; return; }
       const P = new Map((p.data || []).map((x) => [x.id, x])), resp = new Map(), kep = new Map();
       (r.data || []).forEach((x) => resp.set(x.objek_id, x)); (k.data || []).forEach((x) => kep.set(x.objek_id, x));
       const objek = (o.data || []).filter((x) => P.has(x.permintaan_id));
       kartu.hidden = !objek.length;
       const isi = objek.map((ob) => {
         const pr = P.get(ob.permintaan_id), a = resp.get(ob.id), d = kep.get(ob.id), w = el('details', 'ak-khusus-item');
-        const status = d && a && d.respons_id === a.id ? { diterima: 'Diterima', dikembalikan: 'Dikembalikan, mohon perbaiki', ditunda: 'Sedang ditelaah', dilanjutkan: 'Sedang ditelaah' }[d.keputusan] : a ? 'Jawaban terkirim' : 'Belum dijawab';
-        const sm = el('summary'); sm.append(el('b', '', pr.judul), el('span', 'mi-note', ` · ${pr.asal}${pr.nomor ? ' ' + pr.nomor : ''}${pr.tenggat ? ' · tenggat ' + tglD(pr.tenggat) : ''} · ${status}`)); w.append(sm);
+        const status = (pr.jenis || 'tugas') === 'informasi' ? 'Informasi, tidak perlu dijawab' : d && a && d.respons_id === a.id ? { diterima: 'Diterima', dikembalikan: 'Dikembalikan, mohon perbaiki', ditunda: 'Sedang ditelaah', dilanjutkan: 'Sedang ditelaah' }[d.keputusan] : a ? 'Jawaban terkirim' : 'Belum dijawab';
+        const sm = el('summary'); const hariIni = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+        // III-472: lewat tenggat tetap aktif dan tetap bisa dijawab; tidak ada penalti otomatis.
+        const lewat = (pr.jenis || 'tugas') === 'tugas' && pr.tenggat && pr.tenggat < hariIni && !(d && a && d.respons_id === a.id && d.keputusan === 'diterima') && !a;
+        sm.append(el('b', '', pr.judul), el('span', 'mi-note', ` · ${pr.asal}${pr.nomor ? ' ' + pr.nomor : ''}${pr.tenggat ? ' · tenggat ' + tglD(pr.tenggat) : ''} · ${status}`)); if (lewat) { const lb = el('span', 'mi-lencana ak-warn', 'Lewat tenggat'); lb.dataset.lewat = '1'; sm.append(' ', lb); } w.append(sm);
         if (pr.arahan) w.append(el('p', '', pr.arahan));
         if (ob.arahan_objek) w.append(el('p', 'mi-note', 'Arahan: ' + ob.arahan_objek));
-        const dl = el('dl', 'kd-dl'); Object.entries(ob.rincian || {}).slice(0, 12).forEach(([kk, v]) => dl.append(el('dt', '', kk), el('dd', '', v))); w.append(dl);
+        const STRUKTUR = ['baris_sumber', 'konflik_arahan', 'total', 'total_berbeda', 'jumlah_baris'], rc = ob.rincian || {};
+        const dl = el('dl', 'kd-dl'); Object.entries(rc).filter(([kk]) => !STRUKTUR.includes(kk)).slice(0, 12).forEach(([kk, v]) => dl.append(el('dt', '', kk), el('dd', '', String(v)))); w.append(dl);
+        // K02.1: rincian tiap baris sumber tetap terlihat, dengan total.
+        const bs = rc.baris_sumber || [];
+        if (bs.length > 1) {
+          const t = tabel(['Baris', 'Nilai', 'Rincian']); isiTabel(t.tb, bs.map((b) => [String(b.baris), b.nilai == null ? '-' : fmt(b.nilai), Object.entries(b.data || {}).filter(([kk]) => !(kk in rc) || rc[kk] !== b.data[kk]).map(([kk, v]) => kk + ': ' + v).join(' · ') || 'Sama dengan rincian di atas']), '', 3);
+          w.append(el('p', 'mi-note', `${fmt(bs.length)} baris sumber${rc.total != null ? ' · total ' + fmt(rc.total) : ''}`), t.w);
+        } else if (rc.total != null) w.append(el('p', 'mi-note', 'Nilai ' + fmt(rc.total)));
         if (d && d.keputusan === 'dikembalikan' && d.catatan) w.append(el('p', 'mi-msg', 'Catatan penelaah: ' + d.catatan));
-        if (pr.status === 'terbit' && !(d && a && d.respons_id === a.id && d.keputusan === 'diterima')) {
+        if ((pr.jenis || 'tugas') === 'tugas' && pr.status === 'terbit' && !(d && a && d.respons_id === a.id && d.keputusan === 'diterima')) {
           const sJ = pilih(pr.opsi_jawaban.map((x) => [x, x])), iN = inp('number', { step: 'any' }), iT = inp('date'), iP = inp('textarea', { rows: 2, maxLength: 3000 }), pm = el('p', 'mi-msg'), kirim = tombol('Kirim jawaban', 'mi-btn-utama');
           w.append(field('Jawaban', sJ)); if (pr.perlu_nominal) w.append(field('Nominal', iN)); if (pr.perlu_tanggal) w.append(field('Tanggal', iT));
           w.append(field('Penjelasan', iP)); if (pr.perlu_bukti) w.append(el('p', 'mi-note', 'Permintaan ini meminta bukti dukung. Sebutkan nomor dan tanggal dokumen di penjelasan, lalu kirim berkasnya sesuai arahan.'));
@@ -280,7 +384,10 @@
         }
         return w;
       });
-      kartu.replaceChildren(el('h2', '', `Permintaan khusus (${objek.length})`), ...isi);
+      // K03.2: hanya tugas yang diatur masuk hitungan aktif dan belum diterima yang dihitung; informasi tidak dihitung.
+      const aktif = objek.filter((ob) => { const pr = P.get(ob.permintaan_id), a = resp.get(ob.id), d = kep.get(ob.id); return (pr.jenis || 'tugas') === 'tugas' && pr.hitung_aktif !== false && pr.status === 'terbit' && !(d && a && d.respons_id === a.id && d.keputusan === 'diterima'); }).length;
+      kartu.replaceChildren(el('h2', '', `Permintaan khusus (${aktif} perlu dijawab)`), ...isi);
+      window.AK.khususAktif = aktif;
     };
     let sekali = false;
     window.dash && window.dash.onData(() => { if (!sekali) { sekali = true; muat(); } });

@@ -13,7 +13,12 @@
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
   const JENIS = (window.miJenis || []).map(([j]) => j);
   const tombol = (teks, kelas, klik) => { const b = el('button', kelas, teks); b.type = 'button'; if (klik) b.addEventListener('click', klik); return b; };
-  const wilayahSaya = () => { const k = new Set(((window.AK_AKSES || {}).wilayah || []).map(String)); return [...new Set(REKAP.filter((r) => k.has(String(r.kode_kanwil))).map((r) => r.wilayah))].sort((a, b) => a.localeCompare(b, 'id')); };
+  /* M04.1: gabungan unik dari Kanwil yang dibawahi dan wilayah unit yang ditugaskan langsung. */
+  const wilayahSaya = () => {
+    const a = window.AK_AKSES || {}, k = new Set((a.wilayah || []).map(String)), u = new Set((a.cakupan || []).filter((x) => x.scope_type === 'satker' && x.scope_kode).map((x) => String(x.scope_kode)));
+    return [...new Set(REKAP.filter((r) => k.has(String(r.kode_kanwil)) || u.has(String(r.kode_satker))).map((r) => r.wilayah))].sort((a2, b) => a2.localeCompare(b, 'id'));
+  };
+  AK.wilayahSaya = wilayahSaya;
   const labelCakupan = () => {
     const s = dash.wilSet(); if (!s) return 'Nasional';
     const saya = wilayahSaya();
@@ -22,16 +27,27 @@
   };
 
   /* ---------- Kembali ke Monitoring (III-410): cakupan dan saringan ada di alamat; posisi gulir disimpan di sini. ---------- */
-  const balik = { hash: '', y: 0, terakhirY: 0, tampil: !sec.hidden };
+  /* M03.1: kueri pencarian dan item asal ikut dicatat supaya Kembali memulihkan fokus ke tempat semula. */
+  const balik = { hash: '', y: 0, terakhirY: 0, tampil: !sec.hidden, q: '', asal: null };
   window.addEventListener('scroll', () => { if (!sec.hidden) balik.terakhirY = window.scrollY; }, { passive: true });
-  const tinggalkan = () => { balik.hash = location.hash || '#hal=beranda'; balik.y = window.scrollY; };
+  const tinggalkan = (asal) => { balik.hash = location.hash || '#hal=beranda'; balik.y = window.scrollY; const c = document.getElementById('mt-cari'); balik.q = c ? c.value : ''; balik.asal = asal || null; };
+  const kunciAsal = (e) => { const tr = e.closest('tr'), li = e.closest('li'), x = tr || li || e; return { draw: (x.closest('[data-draw]') || {}).getAttribute?.('data-draw') || '', teks: (tr ? tr.cells[0] && tr.cells[0].textContent : x.textContent || '').trim().slice(0, 80), id: x.id || '' }; };
+  const pulihkanAsal = () => {
+    const c = document.getElementById('mt-cari'); if (c && balik.q) c.value = balik.q;
+    const a = balik.asal; let t = null;
+    if (a && a.cari) t = c;
+    else if (a && a.id) t = document.getElementById(a.id);
+    else if (a && a.draw) t = [...sec.querySelectorAll(`[data-draw="${a.draw}"] tr, [data-draw="${a.draw}"] li`)].find((x) => ((x.cells ? x.cells[0] && x.cells[0].textContent : x.textContent) || '').trim().slice(0, 80) === a.teks) || null;
+    if (t) { const f = t.matches('input,button,a,[tabindex]') ? t : t.querySelector('button,a,[tabindex]') || (t.tabIndex = -1, t); f.focus({ preventScroll: true }); }
+    balik.asal = null;
+  };
   const satkerSec = document.getElementById('hal-satker');
   const bKembali = tombol('Kembali ke Monitoring', 'mi-btn2 ak-mt-kembali', () => { location.hash = balik.hash || '#hal=beranda'; });
   bKembali.id = 'mt-kembali'; bKembali.hidden = true;
   if (satkerSec && !AK.satkerTunggal()) satkerSec.prepend(bKembali);
   dash.onData(() => {
     const vis = !sec.hidden;
-    if (vis && !balik.tampil && balik.hash) { const y = balik.y; balik.hash = ''; requestAnimationFrame(() => window.scrollTo(0, y)); }
+    if (vis && !balik.tampil && balik.hash) { const y = balik.y; balik.hash = ''; pulihkanAsal(); const gulir = () => { try { window.scrollTo(0, y); } catch (e) { /* lingkungan tanpa gulir */ } }; if (window.requestAnimationFrame) requestAnimationFrame(gulir); else setTimeout(gulir, 0); }
     bKembali.hidden = vis || !balik.hash;
     balik.tampil = vis;
   });
@@ -51,6 +67,9 @@
       const pilih = [...daftar.querySelectorAll('input:checked')].map((c) => c.value); dash.setParams({ wilayah: pilih.length ? pilih.join(';') : null }); det.open = false;
     });
     bTerap.id = 'mt-terapkan'; det.append(sum, daftar, bTerap); det.id = 'mt-jamak';
+    /* UI03: Esc menutup panel tanpa menghapus pilihan dan mengembalikan fokus ke tombol. Klik di luar juga menutup. */
+    det.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && det.open) { ev.preventDefault(); det.open = false; sum.focus(); } });
+    document.addEventListener('click', (ev) => { if (det.open && !det.contains(ev.target)) det.open = false; });
     grup.append(bNas, bSaya, det);
     const aksi = el('div', 'ak-mt-aksi');
     const bXls = tombol('Unduh Excel', 'mi-btn2', () => unduhCakupan()); bXls.id = 'mt-unduh';
@@ -64,7 +83,7 @@
 
     /* Pencarian dengan saran (III-408, 409): nama atau kode satker, dalam cakupan aktif lebih dulu. */
     let hasil = [], aktif = -1;
-    const keSatker = (r) => { tinggalkan(); iCari.value = ''; tutupSaran(); dash.setParams({ satker: r.kode_satker, jenis: null, saring: null }); AK.ke('hal-satker'); };
+    const keSatker = (r) => { tinggalkan({ cari: true }); iCari.value = ''; tutupSaran(); dash.setParams({ satker: r.kode_satker, jenis: null, saring: null }); AK.ke('hal-satker'); };
     const tutupSaran = () => { saran.hidden = true; iCari.setAttribute('aria-expanded', 'false'); iCari.removeAttribute('aria-activedescendant'); aktif = -1; };
     const gambarSaran = () => {
       const q = norm(iCari.value);
@@ -89,7 +108,7 @@
       else if (e.key === 'Escape') tutupSaran();
     });
     /* Klik baris satker di halaman ini juga mencatat posisi gulir. */
-    sec.addEventListener('click', (e) => { if (e.target.closest('[data-draw="tabel-satker-5"] tr, [data-draw="rank-jenis"] li, #ak-semua-jenis')) tinggalkan(); }, true);
+    sec.addEventListener('click', (e) => { const x = e.target.closest('[data-draw="tabel-satker-5"] tr, [data-draw="rank-jenis"] li, #ak-semua-jenis'); if (x) tinggalkan(kunciAsal(x)); }, true);
 
     /* Daftar Kanwil untuk pilihan jamak. */
     const semuaWil = [...new Set(REKAP.map((r) => r.wilayah))].sort((a, b) => a.localeCompare(b, 'id'));
@@ -97,10 +116,10 @@
 
     /* Cakupan awal (III-405): Admin Aklap membuka wilayah dampingannya; Super Admin nasional. Sekali per sesi. */
     try {
-      if (adminAklap && !superAdmin && !dash.params().wilayah && !sessionStorage.getItem('ak-cakupan-awal')) {
+      if (adminAklap && !superAdmin && !dash.params().wilayah && !sessionStorage.getItem('ak-cakupan-awal:' + ((window.AK_PENGGUNA || {}).id || ''))) {
         const w = wilayahSaya(); if (w.length) dash.setParams({ wilayah: w.join(';') });
       }
-      sessionStorage.setItem('ak-cakupan-awal', '1');
+      sessionStorage.setItem('ak-cakupan-awal:' + ((window.AK_PENGGUNA || {}).id || ''), '1');
     } catch (e) { /* penyimpanan sesi tidak tersedia */ }
 
     dash.onData(() => {
@@ -119,40 +138,17 @@
     /* Susun Pesan (III-411): disusun untuk satu Kanwil di Monitoring LO, tidak dikirim otomatis. */
     const susunPesan = () => {
       const s = dash.wilSet(); if (!s || s.size !== 1) return;
-      const w = [...s][0]; tinggalkan(); AK.ke('hal-lo');
-      setTimeout(() => {
-        const sw = document.getElementById('lom-wilayah');
-        if (sw && [...sw.options].some((o) => o.value === w)) { sw.value = w; sw.dispatchEvent(new Event('change')); }
-        const b = document.getElementById('lom-buat'); if (b) b.click();
-      }, 60);
+      const w = [...s][0];
+      if (AK.susunPesan) { AK.susunPesan(w); return; }
+      tinggalkan(); AK.ke('hal-lo');
+      setTimeout(() => { const b = document.getElementById('lom-buat'); if (b) b.click(); }, 60);
     };
 
     /* Unduh Excel sesuai cakupan (III-256–265, 284, 403, 411): Rekap di depan, ringkasan per Kanwil, lalu satu sheet per jenis
        yang punya rincian dalam cakupan. Baris judul dibekukan dan kolom tabel diberi saringan. */
     const unduhCakupan = () => {
-      const rk = REKAP.filter((r) => dash.diWil(r.wilayah)).slice().sort((a, b) => a.wilayah.localeCompare(b.wilayah, 'id') || a.nama_satker.localeCompare(b.nama_satker, 'id'));
-      const kode = new Set(rk.map((r) => r.kode_satker)), peta = new Map(rk.map((r) => [r.kode_satker, r]));
-      const kepala = [['Aklapedia: Monitoring dan Telaah Akuntansi'], ['Data telaah MyIntress per ' + AK.teksPosisi.panjang], ['Cakupan', labelCakupan()], []];
-      const kol = (n) => { let s = ''; n += 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
-      const sheet = (nama, judul, baris, lebar) => ({ nama, baris: [...kepala, judul, ...baris], lebar, beku: kepala.length + 1, filter: `A${kepala.length + 1}:${kol(judul.length - 1)}${kepala.length + 1 + baris.length}` });
-      const sh = [];
-      sh.push(sheet('Rekap', ['No', 'Kode satker', 'Nama satker', 'Kanwil atau unit', 'Status rekonsiliasi', 'Total Outstanding Issue', ...JENIS],
-        rk.map((r, i) => [i + 1, r.kode_satker, r.nama_satker, r.wilayah, r.status_rekon || '', Number(r.total) || 0, ...JENIS.map((j) => Number(r[j]) || 0)]), [6, 12, 40, 30, 22, 14, ...JENIS.map(() => 12)]));
-      const perW = new Map(); rk.forEach((r) => { if (!perW.has(r.wilayah)) perW.set(r.wilayah, []); perW.get(r.wilayah).push(r); });
-      const jumlah = (v, f) => v.reduce((s, x) => s + (Number(f(x)) || 0), 0);
-      const barisW = [...perW].map(([w, v]) => [w, v.length, v.filter((r) => Number(r.total) > 0).length, jumlah(v, (r) => r.total), ...JENIS.map((j) => jumlah(v, (r) => r[j]))]);
-      barisW.push(['Jumlah', rk.length, rk.filter((r) => Number(r.total) > 0).length, jumlah(rk, (r) => r.total), ...JENIS.map((j) => jumlah(rk, (r) => r[j]))]);
-      sh.push(sheet('Kanwil', ['Kanwil atau unit', 'Satker', 'Satker dengan Outstanding Issue', 'Total Outstanding Issue', ...JENIS], barisW, [32, 10, 16, 14, ...JENIS.map(() => 12)]));
-      const angka = (v) => { if (v == null || v === '') return ''; const n = Number(v); return isFinite(n) && /^-?\d+(\.\d+)?$/.test(String(v).trim()) ? n : String(v); };
-      JENIS.forEach((j) => {
-        const rows = RINCIAN.filter((x) => x.jenis === j && kode.has(x.kode_satker));
-        if (!rows.length) return;
-        sh.push(sheet(j.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), ['Kode satker', 'Nama satker', 'Kanwil atau unit', 'Dokumen', 'Tanggal', 'Uraian', 'Tindakan', 'Nilai'],
-          rows.map((x) => { const s = peta.get(x.kode_satker) || {}; return [x.kode_satker, s.nama_satker || '', s.wilayah || '', x.dokumen == null ? '' : String(x.dokumen), x.tanggal || '', x.uraian || '', x.tindakan || '', angka(x.nilai)]; }),
-          [12, 34, 28, 28, 12, 60, 50, 18]));
-      });
-      const s = dash.wilSet(), namaCak = !s ? 'Nasional' : s.size === 1 ? [...s][0] : `${s.size} Kanwil`;
-      window.miUnduh(`Outstanding Issue ${namaCak} ${(window.MI_META || {}).posisi || ''}.xlsx`, window.miXlsx(sh), pesanUnduh);
+      const rk = REKAP.filter((r) => dash.diWil(r.wilayah)), s = dash.wilSet(), namaCak = !s ? 'Nasional' : s.size === 1 ? [...s][0] : `${s.size} Kanwil`;
+      window.miUnduh(`Outstanding Issue ${namaCak} ${(window.MI_META || {}).posisi || ''}.xlsx`, AK.bukuOI({ kode: rk.map((r) => r.kode_satker), label: labelCakupan(), kanwil: !s || s.size !== 1 }), pesanUnduh);
     };
   }
 

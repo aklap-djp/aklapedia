@@ -19,12 +19,12 @@ const putus = (u, tl, isi) => q(u, 'insert into public.tindak_lanjut_keputusan (
   [tl, isi.keputusan, isi.catatan || null, !!isi.perlu_calk, isi.peristiwa || 'putus', isi.merujuk || null, isi.versi ?? null]).then((r) => r.rows[0].id);
 
 test('D01 jenis bulanan ditolak server; jenis nonbulanan selain Telaah Akun boleh dikonfirmasi', async () => {
-  const bul = (await db.query("select r.id, r.kode_satker from public.telaah_rincian r where r.jenis in ('Aset Belum Detil','TDK','Persediaan Belum Detil') order by urut limit 1")).rows[0];
+  const bul = (await db.query("select r.id, r.kode_satker from public.telaah_rincian r where r.jenis in ('Aset Belum Detil','TDK','Persediaan Belum Detil') and r.kode_satker <> $1 and r.kode_satker <> $2 order by urut limit 1", [ta.kode_satker, lain])).rows[0];
   if (bul) {
     const u = await S.aktif('d.bul@kemenkeu.go.id'); await S.beri(u.id, 'user', 'satker', bul.kode_satker);
     await assert.rejects(kirim(u, bul.id), /bulanan diselesaikan di aplikasi sumber/);
   }
-  const non = (await db.query("select r.id, r.kode_satker, r.jenis from public.telaah_rincian r where r.jenis in ('Saldo Tidak Normal','Pagu Minus','Kode Akun vs BMN','Jurnal Manual') order by urut limit 1")).rows[0];
+  const non = (await db.query("select r.id, r.kode_satker, r.jenis from public.telaah_rincian r where r.jenis in ('Saldo Tidak Normal','Pagu Minus','Kode Akun vs BMN','Jurnal Manual') and r.kode_satker <> $1 and r.kode_satker <> $2 order by urut limit 1", [ta.kode_satker, lain])).rows[0];
   if (non) {
     const u = await S.aktif('d.non@kemenkeu.go.id'); await S.beri(u.id, 'user', 'satker', non.kode_satker);
     const id = await kirim(u, non.id);

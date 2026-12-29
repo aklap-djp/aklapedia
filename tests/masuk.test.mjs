@@ -14,7 +14,7 @@ const alat = (h) => {
   const { w, d } = h;
   const kirim = async (id) => { d.getElementById(id).dispatchEvent(new w.Event('submit', { cancelable: true })); await T.jeda(250); };
   const isi = (id, v) => { d.getElementById(id).value = v; };
-  const tampil = () => ['l-masuk', 'l-email', 'l-kode', 'l-password', 'l-selesai'].find((x) => !d.getElementById(x).hidden);
+  const tampil = () => ['l-masuk', 'l-email', 'l-kode', 'l-password', 'l-satker', 'l-selesai'].find((x) => !d.getElementById(x).hidden);
   const pesan = () => d.getElementById('ms-pesan').textContent;
   return { kirim, isi, tampil, pesan, hash: async (x) => { w.location.hash = x; await T.jeda(80); } };
 };
@@ -60,7 +60,17 @@ test('M02 daftar: domain lain ditolak; OTP, akun pending, buat password, akun ak
   a.isi('pw-baru', PW); a.isi('pw-konfirmasi', PW + 'x'); await a.kirim('l-password');
   assert.match(a.pesan(), /tidak sama/);
   a.isi('pw-baru', PW); a.isi('pw-konfirmasi', PW); await a.kirim('l-password');
+  // III-477 A01.1: kode satker 6 angka diperiksa, nama dan wilayah tampil sebelum konfirmasi, tanpa persetujuan rutin.
+  assert.equal(a.tampil(), 'l-satker', a.pesan());
+  const cek = async (k) => { a.isi('kode-satker', k); h.d.getElementById('kode-satker').dispatchEvent(new h.w.Event('input')); h.d.getElementById('kode-satker-cek').click(); await T.jeda(200); return h.d.getElementById('kode-satker-hasil').textContent; };
+  assert.match(await cek('12345'), /6 angka/); assert.equal(h.d.getElementById('kode-satker-konfirmasi').disabled, true);
+  assert.match(await cek('999999'), /tidak ada di direktori/);
+  const bebas = (await T.S.db.query("select s.kode_satker, s.nama_satker from public.satker s where not exists (select 1 from public.user_roles r where r.scope_type = 'satker' and r.scope_kode = s.kode_satker) order by s.kode_satker desc limit 1")).rows[0];
+  assert.match(await cek(bebas.kode_satker), new RegExp(bebas.nama_satker));
+  assert.equal(h.d.getElementById('kode-satker-konfirmasi').disabled, false);
+  await a.kirim('l-satker');
   assert.equal(a.tampil(), 'l-selesai', a.pesan());
+  assert.equal((await T.S.db.query("select r.scope_kode from public.user_roles r join auth.users u on u.id = r.user_id where u.email = $1 and r.scope_type = 'satker'", [e])).rows[0].scope_kode, bebas.kode_satker);
   assert.equal(await status(e), 'active');
   assert.equal((await T.S.db.query('select count(*)::int n from auth.sessions s join auth.users u on u.id = s.user_id where u.email = $1', [e])).rows[0].n, 0, 'semua sesi dicabut setelah password dibuat');
   assert.equal(h.palsu.st.kotak.filter((x) => x.ke === e).length, 1, 'login tidak memakai OTP');

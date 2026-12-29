@@ -44,7 +44,7 @@
       const row = el('tr'), b = el('button', 'mi-lihat', x.aktif ? 'Nonaktifkan' : 'Aktifkan'); b.type = 'button';
       b.addEventListener('click', async () => { b.disabled = true; const { error } = await SB.from('peta_tautan').update({ aktif: !x.aktif }).eq('id', x.id); pesan.textContent = error ? (error.message || 'Gagal.') : 'Tersimpan.'; segar(); });
       const c = el('td'); c.append(b);
-      [x.jenis || 'Semua', x.akun || 'Semua', nama[x.tujuan] || x.tujuan, x.label ? `${x.label}: ${x.nilai}` : x.nilai, x.aktif ? 'Aktif' : 'Nonaktif'].forEach((v) => row.append(el('td', '', v)));
+      [x.jenis || 'Semua', x.akun || 'Semua', nama[x.tujuan] || x.tujuan, x.label ? `${x.label}: ${x.nilai}` : x.nilai, !x.aktif ? 'Nonaktif' : x.tujuan === 'video' && AK.videoSah && !AK.videoSah(x).ok ? 'Bermasalah: ' + AK.videoSah(x).alasan + ' (tombol disembunyikan)' : 'Aktif'].forEach((v) => row.append(el('td', '', v)));
       row.append(c); return row;
     }) : [(() => { const row = el('tr'), c = el('td', '', 'Belum ada pemetaan. Tombol memakai pemetaan bawaan.'); c.colSpan = 6; row.append(c); return row; })()]));
   };
@@ -53,7 +53,7 @@
     if (!sJ.value && !akun) { pesan.textContent = 'Isi jenis telaah atau kode akun.'; return; }
     if (akun && !/^\d{6}$/.test(akun)) { pesan.textContent = 'Kode akun harus enam angka.'; return; }
     if (!nilai) { pesan.textContent = 'Isi nilai tujuan.'; return; }
-    if (sT.value === 'video' && !/^https:\/\/\S+$/.test(nilai)) { pesan.textContent = 'Video harus tautan https langsung.'; return; }
+    if (sT.value === 'video') { const v = AK.videoSah ? AK.videoSah({ nilai, diperiksa: iD.value }) : { ok: /^https:\/\/\S+$/.test(nilai) }; if (!v.ok) { pesan.textContent = 'Video belum bisa disimpan: ' + v.alasan.toLowerCase() + '. Isi tautan video langsung dan tanggal diperiksa.'; return; } }
     simpan.disabled = true; pesan.textContent = 'Menyimpan…';
     const { error } = await SB.from('peta_tautan').insert({ jenis: sJ.value || null, akun: akun || null, tujuan: sT.value, nilai, label: iL.value.trim() || null, diperiksa: iD.value || null });
     simpan.disabled = false; pesan.textContent = error ? (error.message || 'Gagal menyimpan.') : 'Pemetaan ditambahkan.';

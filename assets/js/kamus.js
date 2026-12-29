@@ -59,7 +59,7 @@
     /* 05: dasar hukum hanya dari database Aklap Regulasi; tidak ada pasal yang ditulis tanpa verifikasi. */
     const dl = el('dl', 'ts-dasar'), baris = (a, ...b) => { const d = el('div'), dd = el('dd'); dd.append(...b); d.append(el('dt', '', a), dd); dl.append(d); };
     const dasar = [...new Set([...e.dasar, ...peta('regulasi').map((x) => x.nilai)])].map((id) => REG.get(id)).filter(Boolean);
-    if (dasar.length) { const u = el('ul'); u.append(...dasar.map((r) => { const li = el('li'), a = el('a', '', r.nomor); a.href = '#hal=hal-regulasi&reg=' + r.id; a.setAttribute('data-reg', r.id); li.append(a, ' ' + r.judul); return li; })); baris('Peraturan terkait', u); } else baris('Peraturan terkait', 'Belum tersedia di Aklap Regulasi.');
+    if (dasar.length) { const u = el('ul'); u.append(...dasar.map((r) => { const li = el('li'), a = el('a', '', r.nomor); a.href = '#hal=hal-regulasi&reg=' + r.id; a.setAttribute('data-reg', r.id); li.append(a, ' ' + r.judul); if (r.kelompok === 'Arsip') li.append(' ', el('span', 'reg-badge reg-merah', 'Arsip, tidak berlaku')); return li; })); baris('Peraturan terkait', u); } else baris('Peraturan terkait', 'Belum tersedia di Aklap Regulasi.');
     baris('Referensi internal', e.asal);
     const sudah = [...frek.map((f) => `Periodisasi ${f}, sesuai Aklap Monitor.`), ...e.cocok];
     if (sudah.length) { const u = el('ul'); u.append(...sudah.map((x) => el('li', '', x))); baris('Sudah dicocokkan', u); } else baris('Sudah dicocokkan', 'Belum ada.');
@@ -69,7 +69,7 @@
     /* III-444: pemetaan pengelola didahulukan; tombol hanya tampil bila tujuannya ada (III-443). */
     const qj = [...peta('jurnal').map((x) => x.nilai), k && k.akun, e.jurnal].find((q) => q && window.AK.jurnalAda(q));
     if (qj) aksi.append(tombol(`Aklap Journal: ${qj}`, () => window.AK.bukaJurnal(qj)));
-    peta('video').forEach((x) => { if (!/^https:\/\//.test(x.nilai)) return; const a = el('a', 'mi-btn2 aj-tombol', x.label || 'Video panduan'); a.href = x.nilai; a.target = '_blank'; a.rel = 'noopener noreferrer'; if (x.diperiksa) a.title = 'Diperiksa ' + x.diperiksa; aksi.append(a); });
+    peta('video').forEach((x) => { const v = window.AK.videoSah ? window.AK.videoSah(x) : { ok: /^https:\/\//.test(x.nilai) }; if (!v.ok) { if (window.AK.catatTautan) window.AK.catatTautan(x, v.alasan); return; } const a = el('a', 'mi-btn2 aj-tombol', x.label || 'Video panduan'); a.href = x.nilai; a.target = '_blank'; a.rel = 'noopener noreferrer'; if (x.diperiksa) a.title = 'Diperiksa ' + x.diperiksa; aksi.append(a); });
     aksi.append(tombol('Konsultasikan dengan LO', () => window.AK.konsultasi({ ...(k || {}), jenis: k ? k.jenis : e.jenis.length === 1 ? e.jenis[0] : '', topik: e.topik, panduan: e.judul })));
     aksi.append(tombol('Salin ringkasan', async () => {
       let ok = true; try { await navigator.clipboard.writeText([e.judul, e.deskripsi, '', 'Langkah penyelesaian:', ...e.langkah.map((x, i) => `${i + 1}. ${x}`), '', `Indikator penyelesaian: ${e.hasil}`, '', 'Status: draf, perlu validasi. Sumber: Kamus Troubleshooting Aklapedia.'].join('\n')); } catch (x) { ok = false; }

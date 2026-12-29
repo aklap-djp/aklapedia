@@ -87,7 +87,9 @@ test('V11 tabel keputusan belum ada (migration belum dijalankan): angka tetap, C
 
 test('S50 LK-05: keputusan penelaah "perlu CaLK" muncul di Studio satker yang sama, ditambahkan sekali ke bagian F yang dipilih', async () => {
   const sk = fx.data.rekap.find((r) => r.kode_kanwil !== '-' && fx.data.rincian.some((x) => x.kode_satker === r.kode_satker && x.jenis === 'Telaah Akun'));
-  const ta = fx.data.rincian.find((x) => x.kode_satker === sk.kode_satker && x.jenis === 'Telaah Akun');
+  // V01.2: baris yang sudah diterima di uji sebelumnya tidak bisa dikirim ulang, jadi pakai baris yang belum dijawab.
+  const dijawab = new Set((await T.S.db.query('select id_baris from public.tindak_lanjut')).rows.map((x) => x.id_baris));
+  const ta = fx.data.rincian.find((x) => x.kode_satker === sk.kode_satker && x.jenis === 'Telaah Akun' && !dijawab.has(x.id)) || fx.data.rincian.find((x) => x.kode_satker === sk.kode_satker && x.jenis === 'Telaah Akun');
   const satker = await T.akun('studio.satker@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
   const lo = await T.akun('studio.lo@kemenkeu.go.id', [['super_admin', 'nasional']]);
   await satker.palsu.klien.from('tindak_lanjut').insert({ id_baris: ta.id, status: 'Akan diperbaiki', penjelasan: 'Koreksi dijadwalkan tahun depan.' });
@@ -101,17 +103,39 @@ test('S50 LK-05: keputusan penelaah "perlu CaLK" muncul di Studio satker yang sa
   const isi = (k, v) => { const e = fd.querySelector(`[data-i="${k}"]`); e.value = v; e.dispatchEvent(new fw.Event('input', { bubbles: true })); e.dispatchEvent(new fw.Event('change', { bubbles: true })); };
   isi('kode', '123456'); await T.jeda(80);
   assert.equal(fw.akUngkap.belum(), 0, 'satker lain tidak menerima usulan');
-  isi('kode', sk.kode_satker); isi('ta', '2026'); await T.jeda(900);
+  // V04.1: posisi data 7 Des menunjuk laporan periode 30 Nov. Tahunan 2026, Semester I dan tahun lain tidak menerima usulan.
+  isi('kode', sk.kode_satker); isi('ta', '2026'); await T.jeda(300);
+  assert.equal(fw.akUngkap.belum(), 0, 'Tahunan 2026 bukan periode posisi 7 Des');
+  isi('jenis', 'Semester I'); await T.jeda(100); assert.equal(fw.akUngkap.belum(), 0, 'Semester I');
+  isi('jenis', fd.querySelector('[data-i="jenis"] option:last-child').value); isi('per', '2025-11-30'); await T.jeda(100); assert.equal(fw.akUngkap.belum(), 0, 'tahun lain');
+  isi('per', '2026-11-30'); await T.jeda(900);
   assert.equal(fw.akUngkap.belum(), 1);
-  assert.equal(fd.querySelector('#index [data-to="calk"] .ungkap-n').textContent, '1');
-  fd.querySelector('#index [data-to="calk"]').click(); await T.jeda(80);
+  assert.equal(fd.querySelector('#index [data-ca="5"] .ungkap-n').textContent, '1');
+  fd.querySelector('#index [data-ca="5"]').click(); await T.jeda(80);
   const box = fd.getElementById('ungkapBox'); assert.match(box.textContent, /1 transaksi perlu ditinjau untuk pengungkapan/);
   box.querySelector('button').click(); await T.jeda(50);
   const item = fd.querySelector('.ungkap-item'); assert.match(item.querySelector('textarea').value, new RegExp(ta.dokumen.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')));
-  item.querySelector('select').value = 'f.lain'; item.querySelector('button.primary').click(); await T.jeda(80);
+  item.querySelector('select').value = 'f.lain'; const tb = item.querySelector('button.primary'); tb.click(); tb.click(); await T.jeda(80);
   assert.match(fd.querySelector('textarea[data-x="f.lain"]').value, /Koreksi dijadwalkan tahun depan/);
+  assert.equal(fd.querySelector('textarea[data-x="f.lain"]').value.split('Koreksi dijadwalkan tahun depan').length - 1, 1, 'V04.2 klik dua kali tetap satu paragraf');
+  // N468.1: narasi masuk draf → satu penutupan metode studio, tanpa isi draf.
+  await T.jeda(300);
+  const cp = (await T.S.db.query('select metode, laporan, bagian from public.calk_pengungkapan where id_baris = $1', [ta.id])).rows;
+  assert.equal(cp.length, 1); assert.equal(cp[0].metode, 'studio'); assert.equal(cp[0].laporan, '2026-11-30');
   assert.equal(fw.akUngkap.belum(), 0); assert.equal(fd.getElementById('ungkapBox'), null, 'tanpa pemberitahuan bila kosong');
-  assert.equal(fd.querySelector('#index [data-to="calk"] .ungkap-n'), null);
+  assert.equal(fd.querySelector('#index [data-ca="5"] .ungkap-n'), null);
+  // V04.2: koreksi keputusan sesudah teks dipakai: tidak ada paragraf kedua, muncul tanda Tinjau kembali, tulisan penyusun tetap.
+  const fx2 = fd.querySelector('textarea[data-x="f.lain"]'); fx2.value += ' Tambahan penyusun.'; fx2.dispatchEvent(new fw.Event('input', { bubbles: true }));
+  const v0 = (await T.S.db.query('select max(id) v from public.tindak_lanjut_keputusan where tindak_lanjut_id = $1', [id])).rows[0].v;
+  assert.equal((await lo.palsu.klien.from('tindak_lanjut_keputusan').insert({ tindak_lanjut_id: id, peristiwa: 'koreksi', keputusan: 'lanjutan', perlu_calk: true, catatan: 'Mohon rincian jadwal koreksi.', versi_dasar: v0 })).error, null);
+  await s.w.AK.muatTL(); fw.refresh(); await T.jeda(100);
+  assert.equal(fw.akUngkap.belum(), 0, 'tidak ada usulan kedua'); assert.equal(fw.akUngkap.tinjau(), 1);
+  assert.match(fd.getElementById('ungkapBox').textContent, /Keputusan berubah · Tinjau kembali/);
+  assert.match(fd.querySelector('textarea[data-x="f.lain"]').value, /Tambahan penyusun\./);
+  fd.getElementById('ungkapBox').querySelector('button').click(); await T.jeda(50);
+  [...fd.querySelectorAll('#ungkapBox button')].find((b) => b.textContent === 'Sudah saya tinjau').click(); await T.jeda(50);
+  assert.equal(fw.akUngkap.tinjau(), 0); assert.equal(fd.getElementById('ungkapBox'), null);
+  assert.equal(fd.querySelector('textarea[data-x="f.lain"]').value.split('Koreksi dijadwalkan tahun depan').length - 1, 1);
   assert.deepEqual(s.galat, []);
 });
 

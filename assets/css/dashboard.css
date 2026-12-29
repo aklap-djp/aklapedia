@@ -73,14 +73,14 @@ html.mi-gelap-halaman, html.mi-gelap-halaman body { background: #10182F; }
 .mi-isi-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--mi-gold); background: var(--mi-hl); color: var(--mi-text); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .mi-isi-btn:hover { background: var(--mi-gold); color: var(--mi-navy-9); }
 .mi-isi-btn.mi-terkirim { border-color: var(--mi-ok); background: var(--mi-ok-bg); color: var(--mi-ok); }
-.mi-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 1px solid var(--mi-border); border-radius: 14px; background: var(--mi-surface); color: var(--mi-text); box-shadow: 0 24px 60px rgba(8,12,40,.35); }
+.mi-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; opacity: 1; padding: 0; border: 1px solid var(--mi-border, #cbd5e1); border-radius: 14px; background: var(--mi-surface, #fff); color: var(--mi-text, #0a1035); box-shadow: 0 24px 60px rgba(8,12,40,.35); }
 .mi-dialog::backdrop { background: rgba(8,12,40,.55); }
 .mi-dialog form { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 22px; }
 .mi-dialog h2 { margin: 0; font-size: 17px; }
 .mi-dialog-ket { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--mi-surface-2); border: 1px solid var(--mi-border-2); font-size: 12.5px; color: var(--mi-muted); }
 .mi-dialog-ket b { color: var(--mi-text); }
-.mi-dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 650; color: var(--mi-muted); }
-.mi-dialog input, .mi-dialog select, .mi-dialog textarea { font: inherit; font-size: 14px; font-weight: 400; color: var(--mi-text); background: var(--mi-surface); border: 1px solid var(--mi-border); border-radius: 8px; padding: 8px 10px; width: 100%; }
+.mi-dialog :where(label) { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 650; color: var(--mi-muted); }
+.mi-dialog :where(input:not([type=radio],[type=checkbox],[type=color],[type=file]), select, textarea) { font: inherit; font-size: 14px; font-weight: 400; color: var(--mi-text); background: var(--mi-surface); border: 1px solid var(--mi-border); border-radius: 8px; padding: 8px 10px; width: 100%; }
 .mi-dialog textarea { min-height: 120px; resize: vertical; }
 .mi-dialog input:focus, .mi-dialog select:focus, .mi-dialog textarea:focus { outline: 2px solid var(--mi-gold); outline-offset: 0; border-color: var(--mi-gold); }
 .mi-dialog-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

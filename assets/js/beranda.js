@@ -106,7 +106,10 @@
     (lihat AK.saringTL). Pengungkapan CaLK belum punya sumber data (VER-01/LK-04), jadi tampil nonaktif. */
  const stat=(kode,label,n,ket)=>{
   const b=el('button','z-stat');b.type='button';
-  const angka=el('span','z-stat-n',n==null?'–':fmt(n)),teks=el('span','z-stat-l',label);
+  /* III-191/UI02: angka, pemisah dan label di kolom sendiri; label dipenggal per kata utuh (Menunggu / Verifikasi). */
+  const angka=el('span','z-stat-n',n==null?'–':fmt(n)),teks=el('span','z-stat-l');
+  const baris=({'Perlu Tindak Lanjut':['Perlu','Tindak Lanjut'],'Menunggu Verifikasi':['Menunggu','Verifikasi'],'Pengungkapan CaLK':['Pengungkapan','CaLK']})[label]||[label];
+  baris.forEach((t,i)=>{if(i)teks.append(' ');teks.append(el('span','',t))});
   b.append(angka,teks);
   if(n==null||n===0){b.disabled=true;b.title=ket;b.setAttribute('aria-label',`${label}: ${ket}`)}
   else{b.setAttribute('aria-label',`${fmt(n)} baris ${label.toLowerCase()}`);b.onclick=()=>{window.dash.setParams({tl:kode,satker:(window.AK.satkerTunggal()||{}).kode_satker||null,jenis:null,saring:null});window.miKe('hal-satker')}}
@@ -115,7 +118,8 @@
  };
  function draw(){
   const [jd,ju]=judul();document.getElementById('z-judul').textContent=jd;document.getElementById('z-unit').textContent=ju;
-  document.getElementById('z-posisi').textContent=(window.MI_META||{}).posisi?'Data Monitor per '+teksPosisi.panjang:'Data Monitor belum tersedia';
+  const lamaJ=Object.entries((window.MI_META||{}).posisi_jenis||{}).filter(([,v])=>v&&v<(window.MI_META||{}).posisi).length;
+  document.getElementById('z-posisi').textContent=(window.MI_META||{}).posisi?'Data Monitor per '+teksPosisi.panjang+(lamaJ?` · ${lamaJ} jenis belum diperbarui`:''):'Data Monitor belum tersedia';
   const wadah=root.querySelector('.z-stats'),t=window.AK.terkirim||{status:'gagal'},rin=(window.MI_DATA||{}).rincian;
   let perlu=null,tunggu=null,calk=null,ket=t.status==='memuat'?'Memuat…':'Data belum tersedia';
   if(t.status==='ok'&&Array.isArray(rin)){perlu=rin.filter(window.AK.saringTL('perlu')).length;tunggu=rin.filter(window.AK.saringTL('tunggu')).length;if(t.verifikasi)calk=rin.filter(window.AK.saringTL('calk')).length}
@@ -123,6 +127,9 @@
    stat('perlu','Perlu Tindak Lanjut',perlu,perlu===0?'Tidak ada baris yang perlu ditindaklanjuti':ket),
    stat('tunggu','Menunggu Verifikasi',tunggu,tunggu===0?'Belum ada penjelasan yang dikirim':ket),
    stat('calk','Pengungkapan CaLK',calk,calk===0?'Belum ada transaksi yang ditandai penelaah untuk pengungkapan':t.status==='ok'?'Data belum tersedia. Verifikasi penelaah belum aktif di basis data.':ket));
+  /* Ukuran angka seragam per kartu, dihitung dari nilai terpanjang dan ruang kartu (lihat .z-stats di CSS). */
+  const pj=Math.max(1,...[perlu,tunggu,calk].map(v=>v==null?1:fmt(v).length));
+  wadah.style.setProperty('--z-digit',pj);root.querySelector('.z-monitor')?.classList.toggle('z-angka-panjang',pj>5);
   /* Studio: draf disimpan sebagai berkas JSON di perangkat pengguna, jadi Beranda tidak bisa membaca progres. Tidak ada persen fiktif. */
   /* III-290: keterangan mengikuti peran; akun pusat tidak dijanjikan akses ke draf satker. */
   const pr=(window.AK_AKSES||{}).peran||[],pusat=pr.includes('super_admin')||pr.includes('admin_aklap');

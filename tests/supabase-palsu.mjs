@@ -14,7 +14,9 @@ export function buatPalsu(S, opsi = {}) {
 
   class Query {
     constructor(t) { this.t = t; this.w = []; this.p = []; this.o = ''; this.l = ''; this.cols = '*'; this.ins = null; this.hapus = false; }
-    select(c) { this.cols = c.split(',').map((x) => id(x.trim())).join(', '); return this; }
+    select(c, o = {}) { if (this.ins) { this.balik = c; return this; } this.cols = c.split(',').map((x) => id(x.trim())).join(', '); this.hitung = o.count === 'exact' && o.head; return this; }
+    in(c, vs) { const a = vs.map((v) => { this.p.push(v); return '$' + this.p.length; }); this.w.push(`${id(c)} in (${a.join(', ') || 'null'})`); return this; }
+    single() { this.satu = true; return this; }
     eq(c, v) { this.p.push(v); this.w.push(`${id(c)} = $${this.p.length}`); return this; }
     is(c, v) { this.w.push(`${id(c)} is ${v === null ? 'null' : v ? 'true' : 'false'}`); return this; }
     order(c, o = {}) { this.o = ` order by ${id(c)} ${o.ascending === false ? 'desc' : 'asc'}`; return this; }
@@ -35,8 +37,17 @@ export function buatPalsu(S, opsi = {}) {
         return jalan((tx) => tx.query(`update public.${id(this.t)} set ${k.map((x, i) => `${id(x)} = $${n + i + 1}`).join(', ')} where ${this.w.join(' and ')}`, [...this.p, ...k.map((x) => this.upd[x])]).then(() => null));
       }
       if (this.ins) {
-        const k = Object.keys(this.ins);
-        return jalan((tx) => tx.query(`insert into public.${id(this.t)} (${k.map(id).join(', ')}) values (${k.map((_, i) => '$' + (i + 1)).join(', ')})`, k.map((x) => this.ins[x])).then(() => null));
+        // Satu objek atau larik objek; kolom larik dan objek dikirim sebagai parameter apa adanya (pg mengubah larik JS menjadi array PostgreSQL, objek ke JSON).
+        const daftar = Array.isArray(this.ins) ? this.ins : [this.ins], k = [...new Set(daftar.flatMap((o) => Object.keys(o)))], p = [];
+        const nilai = daftar.map((o) => '(' + k.map((x) => { const v = o[x] === undefined ? null : o[x]; p.push(v !== null && typeof v === 'object' && !Array.isArray(v) ? JSON.stringify(v) : v); return '$' + p.length; }).join(', ') + ')').join(', ');
+        const balik = this.balik ? ' returning ' + this.balik.split(',').map((x) => id(x.trim())).join(', ') : '';
+        const r = await jalan((tx) => tx.query(`insert into public.${id(this.t)} (${k.map(id).join(', ')}) values ${nilai}${balik}`, p).then((x) => (balik ? x.rows : null)));
+        if (r.error || !balik) return r;
+        return { data: this.satu ? r.data[0] : r.data, error: null };
+      }
+      if (this.hitung) {
+        const r = await jalan(async (tx) => (await tx.query(`select count(*)::int n from public.${id(this.t)}${this.w.length ? ' where ' + this.w.join(' and ') : ''}`, this.p)).rows[0].n);
+        return { data: null, count: r.data, error: r.error };
       }
       return jalan(async (tx) => (await tx.query(`select ${this.cols} from public.${id(this.t)}${this.w.length ? ' where ' + this.w.join(' and ') : ''}${this.o}${this.l}`, this.p)).rows.map((r) => {
         for (const [k, v] of Object.entries(r)) if (v instanceof Date) r[k] = v.toISOString().slice(0, 10);
@@ -95,6 +106,8 @@ export function buatPalsu(S, opsi = {}) {
       const k = Object.keys(args);
       const r = await jalan(async (tx) => (await tx.query(`select * from public.${id(nama)}(${k.map((x, i) => `${id(x)} => $${i + 1}`).join(', ')})`, k.map((x) => args[x]))).rows);
       if (r.error) return r;
+      // Fungsi skalar (mis. jsonb) dikembalikan sebagai nilainya, seperti PostgREST.
+      if (r.data.length === 1 && Object.keys(r.data[0]).length === 1 && nama in r.data[0]) return { data: r.data[0][nama], error: null };
       if (nama === 'status_akun' || nama === 'atur_status_akun') return { data: r.data[0] ? r.data[0][nama] : null, error: null };
       return r;
     }

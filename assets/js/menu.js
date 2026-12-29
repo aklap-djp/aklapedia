@@ -29,6 +29,9 @@ window.AK_MENU = [
   const rinci = [{ hal: 'hal-satker', label: 'Cek Telaah', sembunyi: true }, { hal: 'hal-jenis', label: 'Jenis Telaah', sembunyi: true }, { hal: 'hal-lo', label: 'Monitoring LO', sembunyi: true }];
   if (peran.includes('super_admin')) m.anak = [{ hal: 'beranda', label: 'Monitoring' }, { hal: 'hal-verifikasi', label: 'Verifikasi' }, { hal: 'hal-kelola', label: 'Kelola Data' }, ...rinci];
   else if (peran.includes('admin_aklap')) m.anak = [{ hal: 'beranda', label: 'Monitoring' }, ...rinci];
+  /* III-477 M03: Satker satu halaman unitnya, tanpa empat tab lama. Cek Telaah tetap halaman rincian; Jenis Telaah dan
+     Monitoring LO lintas unit tidak ditawarkan (alamat lamanya dialihkan di alamat-lama.js). */
+  else if (peran.length) m.anak = [{ hal: 'beranda', label: 'Monitoring' }, rinci[0]];
   /* Tahap F (III-196–210): LK Eselon I bersama untuk Admin Aklap dan Super Admin. */
   if (peran.includes('super_admin') || peran.includes('admin_aklap')) {
     const st = window.AK_MENU.find((x) => x.id === 'lk');

@@ -19,13 +19,22 @@
   const hal = document.getElementById('hal-lk'), frame = document.getElementById('lk-frame');
   if (hal && frame && !pusat) {
     const bar = el('div', 'mi-card ak-kumpul'); bar.id = 'lk-kumpul'; bar.hidden = true; hal.insertBefore(bar, frame);
+    /* A07.1: tujuan mengikuti periode LK yang sedang dibuka di Studio, tidak dialihkan ke periode lain. */
+    let semua = null;
+    const kunciStudio = () => { try { return frame.contentWindow && frame.contentWindow.akPeriodeLK ? frame.contentWindow.akPeriodeLK() : null; } catch (e) { return null; } };
     const gambar = async () => {
-      const r = await muat(); if (!r || !r.length) { bar.hidden = true; return; }
-      const x = r[0], a = el('a', 'mi-btn', 'Unggah LK final'); a.href = x.tautan; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      const t = el('div'); t.append(el('b', '', `Pengumpulan LK final ${label(x.periode)}`), el('p', 'mi-note', `Unggah PDF yang sudah ditandatangani ke folder SharePoint nasional${x.batas ? ', paling lambat ' + tglD(x.batas) : ''}. Membuka tautan belum berarti berkas sudah terunggah, jadi pastikan berkas Anda tampil di folder itu.${x.catatan ? ' ' + x.catatan : ''}`));
-      bar.replaceChildren(t, a); bar.hidden = false;
+      if (semua === null) semua = (await muat()) || [];
+      const k = kunciStudio();
+      if (!k) { bar.hidden = !semua.length; if (semua.length) bar.replaceChildren(el('p', 'mi-note', 'Pilih jenis laporan Semester I, Triwulan III atau Tahunan di Identitas untuk melihat folder pengumpulan periodenya.')); return; }
+      const x = semua.find((r) => r.periode === k && r.tautan);
+      if (!x) { bar.replaceChildren(el('b', '', `Pengumpulan LK final ${label(k)}`), el('p', 'mi-note', 'Tautan periode ini belum tersedia.')); bar.hidden = false; bar.dataset.periode = k; return; }
+      const a = el('a', 'mi-btn', 'Unggah LK final'); a.href = x.tautan; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      const t = el('div'); t.append(el('b', '', `Pengumpulan LK final ${label(x.periode)}`), el('p', 'mi-note', `Unggah PDF yang sudah ditandatangani ke folder SharePoint nasional${x.batas ? ', paling lambat ' + tglD(x.batas) : ''}. Membuka tautan belum berarti berkas sudah terunggah, jadi pastikan berkas Anda tampil di folder itu.`));
+      bar.replaceChildren(t, a); bar.hidden = false; bar.dataset.periode = k;
     };
-    let sudah = false; const cek = () => { if (!hal.hidden && !sudah) { sudah = true; gambar(); } };
+    const ikat = () => { try { const d = frame.contentDocument; if (d && !d._akKumpul) { d._akKumpul = true; ['change', 'input'].forEach((ev) => d.addEventListener(ev, (e) => { if (e.target && e.target.matches && e.target.matches('[data-i="jenis"],[data-i="ta"],[data-i="per"]')) gambar(); }, true)); } } catch (e) { /* bingkai lain asal */ } };
+    frame.addEventListener('load', () => { ikat(); if (!hal.hidden) gambar(); });
+    const cek = () => { if (!hal.hidden) { ikat(); gambar(); } };
     new MutationObserver(cek).observe(hal, { attributes: true, attributeFilter: ['hidden'] }); cek();
   }
 
