@@ -56,3 +56,26 @@ test('C03 Verifikasi: antrean penjelasan satker untuk Super Admin', async () => 
   assert.ok(d.querySelector('#vf-isi .ak-verif-btn'));
   assert.deepEqual(galat, []);
 });
+
+test('M03.3 alamat lama Jenis Telaah dan Monitoring LO dialihkan sesuai hak untuk tiga peran', async () => {
+  const sk = fx.data.rekap[0];
+  const sa = await T.akun('m03.super@kemenkeu.go.id', [['super_admin', 'nasional']]);
+  let r = await T.buka('#hal=hal-lo', sa.palsu); await T.jeda(200);
+  assert.equal(r.w.dash.params().hal, 'beranda');
+  assert.equal(r.d.getElementById('hal-lo').hidden, true, 'Monitoring LO lama tidak tampil');
+  assert.deepEqual(tab(r.d), ['Monitoring', 'Verifikasi', 'Kelola Data'], 'navigasi lama tidak bertambah');
+  r = await T.buka('#hal=hal-jenis', sa.palsu); await T.jeda(200);
+  assert.equal(r.d.getElementById('hal-jenis').hidden, false, 'Jenis Telaah tetap rincian bagi pengelola');
+  const adm = await T.akun('m03.admin@kemenkeu.go.id', [['admin_aklap', 'nasional']]);
+  r = await T.buka('#hal=hal-lo', adm.palsu); await T.jeda(200);
+  assert.equal(r.w.dash.params().hal, 'beranda');
+  assert.equal(r.d.getElementById('ak-subnav').hidden, true);
+  const st = await T.akun('m03.satker@kemenkeu.go.id', [['user', 'satker', sk.kode_satker]]);
+  for (const h of ['#hal=hal-lo', '#hal=hal-jenis']) {
+    r = await T.buka(h, st.palsu); await T.jeda(200);
+    assert.equal(r.w.dash.params().hal, 'beranda', h + ' ke halaman unit');
+    assert.equal(r.d.getElementById('hal-jenis').hidden, true); assert.equal(r.d.getElementById('hal-lo').hidden, true);
+    const sub = tab(r.d);
+    assert.ok(!sub.includes('Jenis Telaah') && !sub.includes('Monitoring LO'), 'Satker tanpa tab lama: ' + sub);
+  }
+});

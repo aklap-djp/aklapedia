@@ -40,6 +40,8 @@ test('P02 akun nasional: Beranda dan enam modul (termasuk Aklap Studio), data sa
   assert.equal(angka('k-rekon'), fx.data.rekap.filter((r) => r.kelompok_status === 'Rekon belum selesai').length);
   for (const h of w.AK.semuaHal) {
     await ke(w, '#hal=' + h);
+    /* III-477 M03.3: alamat lama Monitoring LO dialihkan ke Monitoring (Wilayah & Satker). */
+    if (h === 'hal-lo') { assert.deepEqual(terlihat(d), ['beranda'], h); continue; }
     assert.deepEqual(terlihat(d), [h], h);
     if (h === 'hal-lk') assert.equal(d.getElementById('lk-frame').getAttribute('src'), 'assets/studio/lk.html?tertanam=1', 'Aklap Studio dimuat saat dibuka');
     else assert.ok(d.getElementById(h).textContent.trim().length > 40, h + ' kosong');
