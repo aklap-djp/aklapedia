@@ -209,5 +209,19 @@
     return { kode_satker: kode[0], nama_satker: ref.nama_satker || 'Satker ' + kode[0], wilayah: ref.wilayah || '', kode_kanwil: ref.kode_kanwil || '', total: 0, kosong: true };
   };
 
-  window.AK = { satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini, TL_LABEL, saringTL, statusBaris, satkerTunggal };
+  /* III-477 A05.3: tujuan video hanya ditampilkan bila tautannya langsung, https, bukan halaman pencarian, dan sudah
+     diperiksa pengelola (tanggal). Yang gagal tidak memunculkan tombol; alasannya dicatat untuk pengelola. */
+  const videoSah = (x) => {
+    const u = String((x && x.nilai) || '').trim();
+    if (!u) return { ok: false, alasan: 'Tautan kosong' };
+    let url; try { url = new URL(u); } catch (e) { return { ok: false, alasan: 'Tautan rusak' }; }
+    if (url.protocol !== 'https:') return { ok: false, alasan: 'Bukan https' };
+    const h = url.hostname.replace(/^www\./, ''), p = url.pathname;
+    if (/(^|\.)(google|bing)\./.test(h) || /\/(results|search)(\/|$)/.test(p) || url.searchParams.has('search_query') || (url.searchParams.has('q') && !/youtu/.test(h))) return { ok: false, alasan: 'Halaman pencarian, bukan video' };
+    if (!x.diperiksa) return { ok: false, alasan: 'Belum diperiksa' };
+    return { ok: true, alasan: '' };
+  };
+  const tautanBermasalah = [];
+  const catatTautan = (x, alasan) => { if (!tautanBermasalah.some((t) => t.id === x.id && t.alasan === alasan)) tautanBermasalah.push({ id: x.id, nilai: x.nilai, alasan }); };
+  window.AK = { videoSah, tautanBermasalah, catatTautan, satkerSaya, kabarTerbaru, tautanKabar, tglPanjang, semuaHal, modulDari, posisi, teksPosisi: TEKS_POSISI, svg, el, kini, TL_LABEL, saringTL, statusBaris, satkerTunggal };
 })();
