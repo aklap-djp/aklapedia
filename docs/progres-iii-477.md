@@ -26,7 +26,7 @@ Aturan paket: tanpa push ke main, tanpa deploy, tanpa migrasi produksi, data sin
 - Tahap 4 bagian 1 (V01–V05, III-466, K01–K04, III-471 deteksi): migrasi 20261228140000_iii477_hak_kirim.sql dan
   20261228150000_iii477_khusus.sql; dashboard.js (hak kirim per baris, bukti, draf, baca per 1.000 baris), lk.html (usulan
   CaLK per periode laporan), khusus.js (jenis permintaan, pengelompokan, deteksi UYBDT). Aturan periode CaLK: akhir bulan
-  terakhir sebelum posisi data keputusan (perlu konfirmasi Thohir).
+  terakhir sebelum posisi data keputusan (perlu konfirmasi pemilik proyek).
 - K05 tertahan: butuh contoh PDF buku besar 218111 dan pembaca PDF.
 
 - Tahap 4 bagian 2: III-465 (20261228160000_iii477_periode.sql), III-472, III-468 dan III-475
@@ -47,4 +47,4 @@ Aturan paket: tanpa push ke main, tanpa deploy, tanpa migrasi produksi, data sin
 - Belum di produksi: migrasi 20261228100000 sampai 20261228180000, isi master internal.
 
 ## Produksi
-- 29 Des 06.3x WIB: atas persetujuan Thohir ("Jalankan perbaikan"), migrasi 20261228180000 (aturan tautan SharePoint) dijalankan di produksi lewat konektor Supabase. Diperiksa: aturan lama hilang, setelan_tautan_ok ada, tautan SharePoint contoh lolos, tautan lain ditolak, tabel 0 baris. Migrasi III-477 lain belum dijalankan.
+- 29 Des 06.3x WIB: atas persetujuan pemilik proyek ("Jalankan perbaikan"), migrasi 20261228180000 (aturan tautan SharePoint) dijalankan di produksi lewat konektor Supabase. Diperiksa: aturan lama hilang, setelan_tautan_ok ada, tautan SharePoint contoh lolos, tautan lain ditolak, tabel 0 baris. Migrasi III-477 lain belum dijalankan.
