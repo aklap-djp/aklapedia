@@ -2,7 +2,7 @@
 -- 1. Satu akun Satker aktif per kode, ditegakkan di basis data (indeks unik bila tidak ada benturan lama, plus pemicu
 --    dengan kunci per kode untuk pendaftaran bersamaan). Benturan akun lama dilaporkan ke Super Admin, tidak dipilih acak.
 -- 2. Pendaftaran mandiri kode yang belum ditempati, sesudah verifikasi email dan sandi (akun aktif), tanpa persetujuan rutin.
---    Menggantikan keputusan 26 Des (kode pilihan sendiri menunggu persetujuan) sesuai paket III-477 yang disampaikan Thohir 28 Des.
+--    Menggantikan keputusan 26 Des (kode pilihan sendiri menunggu persetujuan) sesuai paket III-477 28 Des.
 -- 3. Permohonan cabut, pindah (dengan SK) dan penggantian (dengan SK), diputus Super Admin dalam satu transaksi.
 -- 4. III-469: semua Admin Aklap aktif membaca tanggapan, keputusan, percakapan dan bukti nasional; tetap tanpa hak memutus.
 --    Akun yang sudah tidak berhak atas unit lama tidak lagi membaca kiriman lamanya untuk unit itu.
