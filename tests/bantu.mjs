@@ -5,7 +5,13 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { JSDOM, VirtualConsole, ResourceLoader } from 'jsdom';
+
+// Uji tidak memuat sumber dari internet (mis. pemutar YouTube yang skripnya tidak jalan di jsdom); hanya server uji lokal.
+class PemuatLokal extends ResourceLoader {
+  fetch(url, opsi) { return /^http:\/\/127\.0\.0\.1[:/]/.test(url) ? super.fetch(url, opsi) : null; }
+}
+const pemuat = new PemuatLokal();
 import { siapkan } from '../supabase/test/db.mjs';
 import { buatPalsu } from './supabase-palsu.mjs';
 
@@ -41,7 +47,7 @@ export async function mulai(opsi = {}) {
     vc.on('jsdomError', (e) => { if (!/navigation|Not implemented: (window\.scrollTo|HTMLDialogElement)/.test(e.message)) galat.push(e.message.slice(0, 300)); });
     vc.on('error', (...a) => galat.push(a.join(' ').slice(0, 300)));
     const dom = await JSDOM.fromURL(B + alamat, {
-      resources: 'usable', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
+      resources: pemuat, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
       beforeParse(w) {
         w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
         w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = function () {};
