@@ -2163,14 +2163,7 @@ const sl=all('#calk .slice'),pv=[];document.querySelectorAll('#index [data-ca]')
 }
 const prev=refresh;refresh=function(){let x=prev.apply(this,arguments);enhance();return x};enhance();
 })();
-}
-</script><script>
-(()=>{let rail=document.querySelector('#rail'),ix=document.querySelector('#index');
-ix.insertAdjacentHTML('beforeend','<div class="legend4"><span>● Belum diisi</span><span>● Draf</span><span>● Terisi</span></div>');
-/* Unggah LK final ke Eselon I menyusul di tahap F (LK pusat). */
-})();
-
-</script><script>
+/* Batch IV: modul KK, Mode Fokus dan jembatan E1 berada di blok utama agar memakai status draf (S) yang sama. */
 /* Batch IV IV-063–071: KK Telaah LK. Satu data (S.kk) untuk editor, Pemeriksaan, pratinjau, Word dan PDF.
    Jawaban awal selalu kosong; usulan sistem tidak menggantikan jawaban. Status: Sesuai, Tidak sesuai, Perlu konfirmasi,
    N/A, Data belum tersedia, Belum dijawab. Semua kondisi KK hanya peringatan dan tidak menahan ekspor. */
@@ -2281,4 +2274,11 @@ ix.insertAdjacentHTML('beforeend','<div class="legend4"><span>● Belum diisi</s
  const touchAsli=touch;touch=function(){touchAsli.apply(this,arguments);if(!siap)return;S.idE1=Object.assign({},S.idE1||{},Object.fromEntries(['kpa','nip','jab','kota','jenis','ta','tgllap','kkm_jab','kkm_nama','kkm_nip','kkp_jab','kkp_nama','kkp_nip','kkt_jab','kkt_nama','kkt_nip'].map(k=>[k,S.id[k]||''])));clearTimeout(kirimT);kirimT=setTimeout(()=>{const kini=kunciDari(),ubah={};for(const k in kini)if(JSON.stringify(kini[k])!==JSON.stringify(akhir[k]))ubah[k]=kini[k];akhir=kini;if(Object.keys(ubah).length)parent.postMessage({ak:'e1',tipe:'ubah',ubah},location.origin)},1200)};
  parent.postMessage({ak:'e1',tipe:'siap'},location.origin);
 })();
+}
+</script><script>
+(()=>{let rail=document.querySelector('#rail'),ix=document.querySelector('#index');
+ix.insertAdjacentHTML('beforeend','<div class="legend4"><span>● Belum diisi</span><span>● Draf</span><span>● Terisi</span></div>');
+/* Unggah LK final ke Eselon I menyusul di tahap F (LK pusat). */
+})();
+
 </script></body></html>
