@@ -35,6 +35,7 @@ window.AK_MENU = [
   /* Tahap F (III-196–210): LK Eselon I bersama untuk Admin Aklap dan Super Admin. */
   if (peran.includes('super_admin') || peran.includes('admin_aklap')) {
     const st = window.AK_MENU.find((x) => x.id === 'lk');
-    if (st) st.anak = [{ hal: 'hal-lk', label: 'LK UAKPA' }, { hal: 'hal-lk-e1', label: 'LK Eselon I' }];
+    /* IV-034: pusat langsung ke LK Eselon I, tanpa pemilih LK UAKPA. */
+    if (st) { st.anak = [{ hal: 'hal-lk-e1', label: 'Studio Laporan Keuangan' }]; st.ket = 'Susun LK Eselon I bersama tim'; }
   }
 })();

@@ -102,3 +102,28 @@
 
   Object.assign(window.AK, { ikon, tombolIkon, deretAksi, rapikanBerkas, selJenis, badgeTindakan, badgeDaduk });
 })();
+
+/* Batch IV IV-048: Mode Fokus dari Studio (bingkai). Sidebar dan bilah atas portal disembunyikan; ada tombol keluar yang terlihat. */
+(() => {
+  const app = () => document.querySelector('.mi-app');
+  let keluar = null;
+  const atur = (on, sumber) => {
+    const a = app(); if (!a) return;
+    a.classList.toggle('ak-mode-fokus', on);
+    if (on && !keluar) {
+      keluar = document.createElement('button'); keluar.type = 'button'; keluar.className = 'mi-btn2 ak-fokus-keluar'; keluar.textContent = 'Keluar Mode Fokus';
+      keluar.addEventListener('click', () => { atur(false); if (sumber) sumber.postMessage({ ak: 'fokus-keluar' }, location.origin); });
+      document.body.append(keluar);
+    } else if (!on && keluar) { keluar.remove(); keluar = null; }
+  };
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.ak !== 'fokus') return;
+    const f = [...document.querySelectorAll('iframe')].find((x) => x.contentWindow === e.source); if (!f) return;
+    atur(!!e.data.on, e.source);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !keluar || document.querySelector('dialog[open]')) return;
+    const f = [...document.querySelectorAll('iframe')].find((x) => x.closest('section:not([hidden])'));
+    atur(false); if (f && f.contentWindow) f.contentWindow.postMessage({ ak: 'fokus-keluar' }, location.origin);
+  });
+})();

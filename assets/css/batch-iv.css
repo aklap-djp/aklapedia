@@ -179,3 +179,16 @@ html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
 .ts-video-info{display:flex;flex-direction:column;gap:4px;min-width:200px;flex:1}
 .ts-video iframe{width:min(480px,100%);aspect-ratio:16/9;height:auto;border:0;border-radius:10px}
 .ts-video-saring{display:inline-flex;align-items:center;gap:6px}
+
+/* ===== Studio Eselon I (IV-028/031) dan Mode Fokus (IV-048) ===== */
+.ak-e1-ringkas{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}
+.ak-e1-badan{display:flex;gap:12px;align-items:flex-start}
+.ak-e1-badan .ak-e1-frame{flex:1;min-width:0}
+.ak-e1-komentar{width:min(360px,92vw);max-height:80vh;overflow:auto;position:sticky;top:12px}
+.ak-e1-komentar .ak-balas{margin:4px 0 4px 14px;font-size:.92rem}
+.ak-e1-komentar li.ak-selesai{opacity:.65}
+.ak-e1-n{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:999px;background:var(--mi-aksen,#354337);color:#fff;font-size:.75rem;text-align:center}
+.ak-avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#e8e4d8;font-weight:700;font-size:.8rem;margin-right:-6px;border:2px solid #fff}
+.ak-e1-simpan.mi-gagal{color:#a8261c}
+@media (max-width:900px){.ak-e1-badan{flex-direction:column}.ak-e1-komentar{position:fixed;right:8px;bottom:8px;z-index:50}}
+.ak-fokus-keluar{position:fixed;top:10px;right:12px;z-index:60}

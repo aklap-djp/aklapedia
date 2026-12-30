@@ -404,6 +404,7 @@ dialog.view{width:1000px;height:92dvh}
 <div class="tools">
 <button id="bSave" aria-label="Simpan draf" title="Simpan berkas data JSON"><svg class="ico" aria-hidden="true"><use href="#ic-save"/></svg> <span>Simpan draf</span></button>
 <button data-ui="preview" aria-label="Pratinjau"><svg class="ico" aria-hidden="true"><use href="#ic-eye"/></svg> <span>Pratinjau</span></button>
+<button id="bFokus" aria-pressed="false" aria-label="Mode Fokus" title="Mode Fokus: perluas area penyusunan"><svg class="ico" aria-hidden="true"><use href="#ic-grid"/></svg> <span>Mode Fokus</span></button>
 <button data-ui="export" class="primary"><svg class="ico" aria-hidden="true"><use href="#ic-download"/></svg> Ekspor</button>
 </div></header>
 <div id="sampleNote" hidden> <svg class="ico" aria-hidden="true"><use href="#ic-info"/></svg> <span>Mode contoh · Data fiktif</span> <button id="bClear2">Buat laporan baru <svg class="ico" aria-hidden="true"><use href="#ic-right"/></svg></button></div>
@@ -1601,8 +1602,8 @@ function meta(rows){
  if(/NERACA\s*PERCOBAAN/.test(head))kind=/AKRUAL/.test(head)?'tb':'tbx';
  else if(/LAPORAN OPERASIONAL/.test(head))kind='lo';
  else if(/LAPORAN REALISASI ANGGARAN/.test(head))kind='lra';
- else if(/PERUBAHAN EKUITAS/.test(head))kind='x';
- else if(/NERACA/.test(head))kind='x';
+ else if(/PERUBAHAN EKUITAS/.test(head))kind='lpe';
+ else if(/NERACA/.test(head))kind='nf';
  const m=/(?:BERAKHIR|PER)\s+(\d{1,2})\s+([A-Z]+)\s+(\d{4})/.exec(head);
  const per=m&&BL3[m[2].slice(0,3)]?{d:+m[1],m:BL3[m[2].slice(0,3)],y:+m[3]}:null;
  let kode='',nama='';const i=rows.findIndex(r=>txt(r).some(c=>/^SATUAN KERJA/i.test(c)));
@@ -1682,7 +1683,16 @@ function pOUT(rows){const out=[];let keg='',kro='',pg=0;
   if(/^[A-Z]{3}$/.test(k)){kro=k;return}
   if(/^[0-9A-Z]{3}$/.test(k)&&n.length>=5)out.push({k:[keg,kro,k].filter(Boolean).join('.'),u:nm.trim().replace(/\s+/g,' '),a:n[0],b:n[1],tg:n[3],s:n[4],x:sat.trim()})});
  return{out,pg}}
-const KIND={rev:'Monitoring Revisi DIPA',out:'Laporan Output Anggaran',lra:'Laporan Realisasi Anggaran',lo:'Laporan Operasional',tb:'Neraca Percobaan Akrual'};
+const KIND={rev:'Monitoring Revisi DIPA',out:'Laporan Output Anggaran',lra:'Laporan Realisasi Anggaran',lo:'Laporan Operasional',tb:'Neraca Percobaan Akrual',tbx:'Neraca Percobaan Kas',nf:'Neraca',lpe:'Laporan Perubahan Ekuitas'};
+/* Batch IV IV-053/055: laporan muka (Neraca Face, LPE) dibaca dengan mencocokkan label pos templat; dua angka pertama sesudah label
+   = periode berjalan dan pembanding sesuai urutan kolom dokumen. Label tidak ditemukan = belum tersedia, bukan nol. */
+const nLab=s=>String(s??'').toUpperCase().replace(/[–—]/g,'-').replace(/[^A-Z0-9/()-]+/g,' ').replace(/\s+/g,' ').trim();
+function pFace(rows,t){const out={},pakai=new Set();
+ const baris=rows.map(r=>{r=r||[];let li=-1;for(let j=0;j<r.length;j++){if(typeof r[j]==='string'&&/[A-Za-z]{3}/.test(r[j])){li=j;break}}if(li<0)return null;
+  const nums=[];for(let j=li+1;j<r.length;j++){const v=typeof r[j]==='number'?r[j]:parse(r[j]);if(v!=null&&!(typeof r[j]==='string'&&/^\d{6}$/.test(r[j].trim())))nums.push(v)}return{lab:nLab(r[li]),nums}}).filter(Boolean);
+ for(const row of FACES[t]){if(!row.k||!row.l)continue;const L=nLab(row.l);const i=baris.findIndex((b,ix)=>!pakai.has(ix)&&b.nums.length&&(b.lab===L||b.lab.replace(/^[0-9IVX.]+ /,'')===L));
+  if(i<0)continue;pakai.add(i);out[row.k]={c:baris[i].nums[0],p:baris[i].nums.length>1?baris[i].nums[1]:null}}
+ return out}
 async function importFiles(files){
  if(waiting)return;panel('import');waiting=true;$('bImp').disabled=true;try{const res=document.getElementById('impRes');res.innerHTML='<p class="msg">Membaca file...</p>';impBox.scrollIntoView?.({behavior:'smooth',block:'start'});
  const reps=[],notes=[],warn=[],calon=[];
@@ -1690,10 +1700,8 @@ async function importFiles(files){
   try{rows=await readRows(f)}catch(e){console.error(e.stack);warn.push(e?.message==='multi'?f.name+' • Pilih satu lembar laporan per berkas untuk mencegah penggabungan data.':e&&e.message==='lib'?`${f.name}: pembaca Excel tidak bisa dimuat. Periksa koneksi internet lalu coba lagi.`:`${f.name}: file tidak bisa dibaca.`);continue}
   const m=meta(rows);
   /* III-473: berkas sumber yang dikenali dipakai ulang sebagai lampiran wajib, tanpa unggah dua kali. */
-  {const hd=rows.slice(0,10).map(r=>r.join(' ')).join(' ').toUpperCase(),j=m.kind==='lra'?'lra':m.kind==='lo'?'lo':m.kind==='tb'?'nca':m.kind==='tbx'?'nck':m.kind==='x'?(/PERUBAHAN EKUITAS/.test(hd)?'lpe':'nr'):null;if(j)calon.push({jenis:j,file:f})}
+  {const hd=rows.slice(0,10).map(r=>r.join(' ')).join(' ').toUpperCase(),j=m.kind==='lra'?'lra':m.kind==='lo'?'lo':m.kind==='tb'?'nca':m.kind==='tbx'?'nck':m.kind==='lpe'?'lpe':m.kind==='nf'?'nr':null;if(j)calon.push({jenis:j,file:f})}
   if(!m.kind){warn.push(`${f.name}: bukan laporan yang dikenali template.`);continue}
-  if(m.kind==='tbx'){warn.push(`${f.name}: Neraca Percobaan basis kas belum dipakai. Gunakan yang basis akrual.`);continue}
-  if(m.kind==='x'){warn.push(`${f.name}: laporan ini tidak perlu diunggah, karena angkanya dihitung dari Neraca Percobaan dan Laporan Operasional.`);continue}
   if(!m.kode){const raw=rows.find(r=>/^SATUAN KERJA/i.test(r.join(' ').trim()));if(raw)m.kode=raw.join(' ').match(/\b\d{6}\b/)?.[0]||''}reps.push({...m,f:f.name,rows})}
  if(!reps.length){res.innerHTML=`<ul>${warn.map(w=>`<li class="bad">${esc(w)}</li>`).join('')}</ul>`;return}
  const flow=reps.find(r=>(r.kind==='lra'||r.kind==='lo')&&r.per)||reps.find(r=>r.kind==='out'&&r.per),onlyOut=reps.every(r=>r.kind==='out'||r.kind==='rev'),tbs=reps.filter(r=>r.kind==='tb'&&r.per).sort((a,b)=>(b.per.y*400+b.per.m*31+b.per.d)-(a.per.y*400+a.per.m*31+a.per.d));
@@ -1720,7 +1728,7 @@ async function importFiles(files){
  if(col>=0)r.rows.slice(pos+1).forEach(row=>{if(/^\d{6}$/.test(row[col]))headCodes.add(String(row[col]))});
  }
  if(headCodes.size>1)warn.push(r.f+' • Berkas memuat beberapa kode satker.');
- const size=r.kind==='tb'?pTB(r.rows).length:r.kind==='lra'?Object.keys(pLRA(r.rows).o).length:r.kind==='lo'?Object.keys(pLO(r.rows).c).length:r.kind==='out'?pOUT(r.rows).out.length:pREV(r.rows,per).rows.length;
+ const size=r.kind==='tb'||r.kind==='tbx'?pTB(r.rows).length:r.kind==='nf'?Object.keys(pFace(r.rows,'nr')).length:r.kind==='lpe'?Object.keys(pFace(r.rows,'lpe')).length:r.kind==='lra'?Object.keys(pLRA(r.rows).o).length:r.kind==='lo'?Object.keys(pLO(r.rows).c).length:r.kind==='out'?pOUT(r.rows).out.length:pREV(r.rows,per).rows.length;
  if(!size)warn.push(r.f+' • Tidak ada baris yang terbaca. Periksa format kolom.');
  r.size=size
  }
@@ -1782,12 +1790,28 @@ async function importFiles(files){
  if(tbS){const x=fromTB(pTB(tbS.rows));turun('lpe','p',x.lpe);if(!lof)turun('lo','p',x.lo);
   if(!yearEnd)notes.push(`${KIND.tb} per ${perTxt(tbS.per)}: kolom tahun lalu di LPE terisi.`);else notes[notes.length-1]=notes[notes.length-1].replace('di Neraca serta','di Neraca dan LPE serta')}
 
+ /* IV-053: Neraca Face adalah angka resmi. Selisih dengan hasil Neraca Percobaan hanya menjadi catatan pemeriksaan, Face tidak diubah. */
+ const nff=reps.find(r=>r.kind==='nf');
+ if(nff){const x=pFace(nff.rows,'nr');let n=0;const beda=[];for(const row of FACES.nr){if(!['i','n'].includes(row.t)||!x[row.k])continue;for(const c of ['c','p']){const v=x[row.k][c];if(v==null)continue;const k=`nr.${row.k}.${c}`,nil=row.t==='n'?Math.abs(v):v;if(S.n[k]!=null&&SRC[k]==='tb'&&!near(S.n[k],nil))beda.push(`${row.l} (${c==='c'?'tahun ini':'pembanding'}) selisih ${rp(Math.abs(S.n[k]-nil))}`);S.n[k]=nil;SRC[k]='nf';n++}}
+  if(x.ek){['c','p'].forEach(c=>{if(x.ek[c]!=null){S.n[`nr.ek.${c}`]=x.ek[c];SRC[`nr.ek.${c}`]='nf'}})}
+  notes.push(`${KIND.nf} per ${nff.per?perTxt(nff.per):'tanggal laporan'}: ${n} angka resmi terisi, termasuk kolom pembanding yang tercantum.`);
+  if(beda.length)warn.push(`Neraca dan Neraca Percobaan Akrual berbeda pada: ${beda.slice(0,8).join('; ')}${beda.length>8?'; dan '+(beda.length-8)+' pos lain':''}. Angka Neraca dipakai; telusuri selisihnya.`)}
+ /* IV-055: LPE dari cetakan asli. Hitungan turunan hanya untuk uji silang. */
+ const lpef=reps.find(r=>r.kind==='lpe');
+ if(lpef){const x=pFace(lpef.rows,'lpe');let n=0;for(const row of FACES.lpe){if(!['i','n'].includes(row.t)||!x[row.k])continue;for(const c of ['c','p']){const v=x[row.k][c];if(v==null)continue;S.n[`lpe.${row.k}.${c}`]=v;SRC[`lpe.${row.k}.${c}`]='lpe';n++}}
+  (S.lpeAsli??={});['ea','eak','slo','kpe'].forEach(k=>{if(x[k])S.lpeAsli[k]=x[k]});
+  notes.push(`${KIND.lpe} per ${lpef.per?perTxt(lpef.per):'tanggal laporan'}: ${n} angka terisi dari cetakan asli.`);
+  if(x.eak&&x.eak.c!=null&&S.n['nr.ek.c']!=null&&!near(x.eak.c,S.n['nr.ek.c']))warn.push(`Ekuitas akhir di LPE (${rp(x.eak.c)}) berbeda ${rp(Math.abs(x.eak.c-S.n['nr.ek.c']))} dengan Ekuitas di Neraca. Nilai keduanya dipertahankan apa adanya.`)}
+ /* IV-054: Neraca Percobaan Kas disimpan pada basis kas tersendiri; akun yang sama di basis akrual tidak digabung. */
+ const kasf=reps.find(r=>r.kind==='tbx');
+ if(kasf){const a=pTB(kasf.rows);S.kas={per:kasf.per?iso(kasf.per):'',akun:Object.fromEntries(a.map(x=>[x.k,{nm:x.nm,b:x.b}]))};notes.push(`${KIND.tbx} per ${kasf.per?perTxt(kasf.per):'tanggal laporan'}: ${a.length} saldo akun basis kas tersimpan terpisah dari basis akrual.`)}
  const ASAL={man:'diisi manual',lo:'dari berkas Laporan Operasional',lama:'asal belum diketahui'},KOL={c:'tahun ini',p:'tahun lalu'};
  konf.forEach(x=>warn.push(`${x.l} (${KOL[x.c]}): nilai di draf ${rp(x.lama)} dipertahankan karena ${ASAL[x.asal]}. Hasil Neraca Percobaan ${rp(x.baru)}.`));
  S.konflik=[...(S.konflik||[]).filter(x=>!konf.some(y=>y.k===x.k)),...konf];
  S.sample=false;S.origin={date:iso(per),code:S.id.kode};
  S.history=[...(S.history||[]),...reps.map(r=>({file:r.f,label:KIND[r.kind],date:r.per?perTxt(r.per):String(per.y),kind:r.kind}))];
  S.alerts=[...new Set([...(S.alerts||[]),...warn])];touch();fill();offerUndo(prev);
+ try{window.akSesudahImpor&&window.akSesudahImpor(reps.map(r=>r.f),iso(per))}catch(e){}
  $('dfoot').replaceChildren();act('Tutup',shut);act('Periksa angka',()=>{shut();showPage('periksa')},'primary');
  if(konf.length){const b=act(`Pakai hasil Neraca Percobaan (${konf.length} pos)`,()=>{const prev2=JSON.stringify(S);konf.forEach(x=>{S.n[x.k]=x.baru;SRC[x.k]='tb'});S.konflik=(S.konflik||[]).filter(x=>!konf.some(y=>y.k===x.k));
   ['c','p'].forEach(c=>{if(konf.some(x=>x.t==='nr'&&x.c===c)&&SRC[`nr.ek.${c}`]!=='man')S.n[`nr.ek.${c}`]=fv('nr','aset',c)-fv('nr','kwj',c)});
@@ -1834,6 +1858,15 @@ window.addEventListener('hashchange',ruteLama);ruteLama();
  if(tertanam){document.body.classList.add('embed');const t=$('toggle');t.setAttribute('aria-label','Bagian LK');t.insertAdjacentHTML('beforeend','<span>Bagian LK</span>')}
  const css=document.createElement('style');css.textContent=`
  .embed #rail{display:none;width:235px;z-index:13}.embed.opened #rail{display:flex}.embed #stage{margin-left:0}
+ @media (min-width:1100px){.embed #rail{display:flex;width:27%;max-width:340px;position:sticky;top:0;height:100vh;float:left}.embed #stage{margin-left:0;overflow:hidden}.embed #toggle{display:none}
+  .embed.fokus #rail{display:none}.embed.fokus.opened #rail{display:flex}.embed.fokus #toggle{display:inline-flex}}
+ /* IV-047: tabel LK muat otomatis: angka tabular rata kanan, input tanpa lebar minimum bawaan, uraian membungkus. */
+ #content table{width:100%;table-layout:auto}#content td,#content th{font-variant-numeric:tabular-nums}
+ #content td input[type=text],#content td input:not([type]),#content td input[inputmode]{min-width:0;width:100%;box-sizing:border-box}
+ #content td:first-child,#content th{white-space:normal;overflow-wrap:anywhere}
+ .tblwrap,.twrap{overflow-x:auto}
+ @media (max-width:1400px){#content td,#content th{padding-left:6px;padding-right:6px;font-size:13px}}
+ .e1-tunggu{background:#fff2c7;color:#5d3d00;border-radius:12px;padding:10px 14px;margin:0 0 10px}
  .embed #toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:700}
  .embed .crumb{font-size:0}.embed .crumb b{font-size:14px}
  .lamp-baris{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px 28px;font-size:12.5px}
@@ -2116,16 +2149,35 @@ ix.insertAdjacentHTML('beforeend','<div class="legend4"><span>● Belum diisi</s
 })();
 
 </script><script>
+/* Batch IV IV-048: Mode Fokus. Portal menyembunyikan sidebar global; daftar bagian LK dapat dilipat. Esc menutup dialog teratas
+   lebih dulu, baru keluar dari Mode Fokus. Nilai, kursor dan posisi gulir tetap karena bingkai tidak dimuat ulang. */
+(()=>{const b=document.getElementById('bFokus');if(!b)return;let on=false;
+ const atur=v=>{on=v;b.setAttribute('aria-pressed',String(v));b.querySelector('span').textContent=v?'Keluar Mode Fokus':'Mode Fokus';document.body.classList.toggle('fokus',v);try{parent.postMessage({ak:'fokus',on:v},location.origin)}catch(e){}};
+ b.addEventListener('click',()=>{const a=document.activeElement;atur(!on);if(a&&a!==b&&a.focus)a.focus()});
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!on)return;if(document.querySelector('dialog[open]'))return;atur(false);b.focus()});
+ window.addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.ak==='fokus-keluar')atur(false)});
+})();
 /* Batch III tahap F (III-196–210, 458–461): mode LK Eselon I bersama (?e1=1). Angka berasal dari paket sumber aktif
    dan terkunci; narasi, centang dan tabel disimpan per kunci lewat portal (simpan_lk_e1), bukan salinan pribadi. */
 (()=>{if(!/[?&]e1=1\b/.test(location.search))return;
- let siap=false,kirimT=null,akhir={};
- const kunciDari=()=>{const o={};for(const k in S.x)o['x:'+k]=S.x[k];for(const k in S.c)o['c:'+k]=S.c[k];for(const k in S.t)o['t:'+k]=S.t[k];return o};
- const terap=(isi)=>{Object.entries(isi||{}).forEach(([k,v])=>{const i=k.indexOf(':'),j=k.slice(0,i),kk=k.slice(i+1);if(j==='x')S.x[kk]=v;else if(j==='c')S.c[kk]=v;else if(j==='t')S.t[kk]=v})};
+ document.body.classList.add('mode-e1');
+ let siap=false,kirimT=null,akhir={},bolehImpor=false,periode='';
+ const kunciDari=()=>{const o={};for(const k in S.x)o['x:'+k]=S.x[k];for(const k in S.c)o['c:'+k]=S.c[k];for(const k in S.t)o['t:'+k]=S.t[k];for(const k in (S.idE1||{}))o['i:'+k]=S.idE1[k];return o};
+ const terap=(isi)=>{Object.entries(isi||{}).forEach(([k,v])=>{const i=k.indexOf(':'),j=k.slice(0,i),kk=k.slice(i+1);if(j==='x')S.x[kk]=v;else if(j==='c')S.c[kk]=v;else if(j==='t')S.t[kk]=v;else if(j==='i'){(S.idE1??={})[kk]=v;S.id[kk]=v}})};
+ /* IV-029: Impor MyIntress hanya bagi Super Admin; Admin Aklap melihat angka tanpa tombol impor. */
+ const aturImpor=()=>{document.querySelectorAll('#bImpTop,[data-ui="import"]').forEach(b=>{b.hidden=!bolehImpor;b.style.display=bolehImpor?'':'none'})};
+ /* IV-033: banner menunggu sumber; editor tetap dapat dipakai. */
+ const banner=document.createElement('p');banner.className='msg e1-tunggu';banner.setAttribute('role','status');banner.hidden=true;banner.textContent='Menunggu impor data MyIntress. Identitas, sampul, pengantar, dasar hukum dan narasi tetap bisa disusun.';
+ const ct=document.getElementById('content');if(ct)ct.prepend(banner);
  window.addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.ak!=='e1')return;const d=e.data;
-  if(d.tipe==='muat'){const b=blank();S=Object.assign(b,{id:Object.assign({},b.id,(d.sumber||{}).id||{}),n:Object.assign({},(d.sumber||{}).n||{}),src:{e1:(d.sumber||{}).versi||1}});terap(d.isi);akhir=kunciDari();siap=true;fill();try{refresh()}catch(x){}}
+  if(d.tipe==='muat'){const b=blank();periode=d.periode||'';bolehImpor=!!d.bolehImpor;S=Object.assign(b,{id:Object.assign({},b.id,(d.sumber||{}).id||{}),n:Object.assign({},(d.sumber||{}).n||{}),src:{e1:(d.sumber||{}).versi||0}});terap(d.isi);akhir=kunciDari();siap=true;banner.hidden=!d.menunggu;aturImpor();fill();try{refresh()}catch(x){}}
+  if(d.tipe==='sumber-hasil'){const r=document.getElementById('impRes');if(r)r.insertAdjacentHTML('beforeend',`<p class="${d.ok?'ok':'bad'}">${esc(d.pesan||'')}</p>`)}
  });
- const touchAsli=touch;touch=function(){touchAsli.apply(this,arguments);if(!siap)return;clearTimeout(kirimT);kirimT=setTimeout(()=>{const kini=kunciDari(),ubah={};for(const k in kini)if(JSON.stringify(kini[k])!==JSON.stringify(akhir[k]))ubah[k]=kini[k];akhir=kini;if(Object.keys(ubah).length)parent.postMessage({ak:'e1',tipe:'ubah',ubah},location.origin)},1200)};
+ /* Hasil impor dikirim ke portal sebagai versi draf sumber E1 (hanya angka dan identitas, tanpa narasi pribadi). */
+ window.akSesudahImpor=(berkas,posisi)=>{if(!bolehImpor)return;parent.postMessage({ak:'e1',tipe:'sumber',n:S.n,id:S.id,posisi,berkas},location.origin)};
+ /* Bagian aktif untuk tanda hadir dan komentar per bagian. */
+ const spAsli=showPage;showPage=function(t){const r=spAsli.apply(this,arguments);try{parent.postMessage({ak:'e1',tipe:'bagian',bagian:String(t||'')},location.origin)}catch(x){}return r};
+ const touchAsli=touch;touch=function(){touchAsli.apply(this,arguments);if(!siap)return;S.idE1=Object.assign({},S.idE1||{},{penandatangan:S.id.kpa||'',kota:S.id.kota||'',jenis:S.id.jenis||'',ta:S.id.ta||''});clearTimeout(kirimT);kirimT=setTimeout(()=>{const kini=kunciDari(),ubah={};for(const k in kini)if(JSON.stringify(kini[k])!==JSON.stringify(akhir[k]))ubah[k]=kini[k];akhir=kini;if(Object.keys(ubah).length)parent.postMessage({ak:'e1',tipe:'ubah',ubah},location.origin)},1200)};
  parent.postMessage({ak:'e1',tipe:'siap'},location.origin);
 })();
 </script></body></html>
