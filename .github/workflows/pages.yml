@@ -44,7 +44,14 @@ jobs:
             let s = fs.readFileSync(f, "utf8");
             s = s.replace(/supabaseUrl: \x27\x27/, "supabaseUrl: " + JSON.stringify(process.env.SB_URL))
                  .replace(/supabaseKey: \x27\x27/, "supabaseKey: " + JSON.stringify(process.env.SB_KEY));
-            fs.writeFileSync(f, s);'
+            s = s.replace(/versi: \x27dev\x27/, "versi: " + JSON.stringify(process.env.GITHUB_SHA.slice(0, 12)));
+            fs.writeFileSync(f, s);
+            /* IV-039: pecah cache CSS, JS dan Studio di halaman yang disajikan. */
+            const v = process.env.GITHUB_SHA.slice(0, 12);
+            for (const h of ["_site/index.html", "_site/masuk/index.html", "_site/admin/index.html"]) {
+              if (!fs.existsSync(h)) continue;
+              fs.writeFileSync(h, fs.readFileSync(h, "utf8").replace(/(href|src)="([^"?#]+\.(css|js))"/g, (m, a, u) => /^https?:/.test(u) ? m : `${a}="${u}?v=${v}"`));
+            }'
           touch _site/.nojekyll
           # Penjaga terakhir: tidak ada rahasia di hasil build.
           if grep -rEl 'sb_secret_[A-Za-z0-9_-]{16,}|re_[A-Za-z0-9_]{20,}|SUPABASE_SERVICE_ROLE_KEY|SMTP_PASS' _site; then echo "Ditemukan pola rahasia di hasil build"; exit 1; fi

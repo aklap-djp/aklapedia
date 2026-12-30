@@ -161,13 +161,21 @@
     [['tunggu', 'Menunggu verifikasi'], ['kembali', 'Dikembalikan'], ['diterima', 'Diterima']].forEach(([v, l]) => sStatus.append(new Option(l, v)));
     alat.append(sStatus);
     const w = el('div', 'mi-tablewrap'), t = el('table', 'mi-table'), th = el('thead'), tr = el('tr'), tb = el('tbody'); tb.id = 'vf-isi';
-    ['Satker', 'Jenis', 'Dokumen', 'Nilai', 'Penjelasan satker', 'Dikirim', ''].forEach((k, i) => { const c = el('th', i === 3 ? 'mi-num' : '', k); c.scope = 'col'; tr.append(c); });
+    ['Satker', 'Jenis', 'Dokumen', 'Nilai', 'Penjelasan satker', 'Dikirim', 'Aksi'].forEach((k, i) => { const c = el('th', i === 3 ? 'mi-num' : i === 6 ? 'ak-kolom-aksi' : '', k); c.scope = 'col'; tr.append(c); });
     th.append(tr); t.append(th, tb); w.append(t);
     const kartu = el('section', 'mi-card'); kartu.append(alat, w);
     vf.replaceChildren(kepala, ring, kartu);
     const petaRin = new Map(RINCIAN.map((x) => [x.id, x])), petaSat = new Map(REKAP.map((r) => [r.kode_satker, r]));
     const wib = (v) => { try { return new Date(v).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB'; } catch (e) { return ''; } };
-    sStatus.addEventListener('change', () => gambar());
+    /* IV-003: saringan dan posisi gulir dipulihkan setelah kembali dari Buka Satker. */
+    try { const v = sessionStorage.getItem('ak-vf-status'); if (v) sStatus.value = v; } catch (e) { /* abaikan */ }
+    sStatus.addEventListener('change', () => { try { sessionStorage.setItem('ak-vf-status', sStatus.value); } catch (e) { /* abaikan */ } gambar(); });
+    const ingatPosisi = (id) => { try { sessionStorage.setItem('ak-vf-balik', JSON.stringify({ y: window.scrollY, id })); } catch (e) { /* abaikan */ } };
+    new MutationObserver(() => {
+      if (document.getElementById('hal-verifikasi').hidden) return;
+      let b = null; try { b = JSON.parse(sessionStorage.getItem('ak-vf-balik') || 'null'); sessionStorage.removeItem('ak-vf-balik'); } catch (e) { /* abaikan */ }
+      if (b) setTimeout(() => { window.scrollTo(0, b.y || 0); tb.querySelector(`[data-id-baris="${b.id}"] .ak-ikon-aksi`)?.focus({ preventScroll: true }); }, 60);
+    }).observe(document.getElementById('hal-verifikasi'), { attributes: true, attributeFilter: ['hidden'] });
     const gambar = () => {
       const T = AK.terkirim || {};
       if (T.status !== 'ok') { ring.replaceChildren(el('dt', '', 'Status'), el('dd', '', T.status === 'memuat' ? 'Memuat…' : 'Data tindak lanjut belum dapat dimuat.')); tb.replaceChildren(); return; }
@@ -180,9 +188,12 @@
         const s = petaSat.get(r.kode_satker) || {}, row = el('tr'), sel = (v, k) => { const td = el('td', k || ''); if (v instanceof Node) td.append(v); else td.textContent = v == null ? '' : String(v); row.append(td); };
         sel(`${s.nama_satker || r.kode_satker} (${r.kode_satker})`); sel(r.jenis); sel(r.dokumen || ''); sel(r.nilai == null ? '' : fmt(r.nilai), 'mi-num');
         sel(`${b.kirim.status || ''}: ${b.kirim.penjelasan || ''}`); sel(wib(b.kirim.created_at));
-        const a = el('div', 'kd-aksi');
-        if (b.status === 'tunggu' && T.verifikasi && AK.penelaah && AK.penelaah()) a.append(tombol('Verifikasi', 'mi-konsul ak-verif-btn', () => AK.bukaVerif(r)));
-        a.append(tombol('Riwayat', 'mi-konsul', () => AK.bukaRiwayat(r)), tombol('Buka satker', 'mi-konsul', () => { dash.setParams({ satker: r.kode_satker, jenis: r.jenis, saring: null }); AK.ke('hal-satker'); }));
+        /* IV-003: Verifikasi (utama, hanya membuka formulir), Riwayat, Buka Satker. */
+        const nm = s.nama_satker || r.kode_satker; row.dataset.idBaris = r.id;
+        const a = AK.deretAksi(
+          b.status === 'tunggu' && T.verifikasi && AK.penelaah && AK.penelaah() ? (() => { const v = AK.tombolIkon('verifikasi', 'Verifikasi', () => AK.bukaVerif(r), { objek: nm, utama: true }); v.classList.add('ak-verif-btn'); return v; })() : null,
+          AK.tombolIkon('riwayat', 'Riwayat', () => AK.bukaRiwayat(r), { objek: nm }),
+          AK.tombolIkon('satker', 'Buka Satker', () => { ingatPosisi(r.id); dash.setParams({ satker: r.kode_satker, jenis: r.jenis, saring: null }); AK.ke('hal-satker'); }, { objek: nm }));
         sel(a); return row;
       }) : [(() => { const row = el('tr'), td = el('td', '', 'Tidak ada penjelasan dengan status ini.'); td.colSpan = 7; row.append(td); return row; })()]));
     };

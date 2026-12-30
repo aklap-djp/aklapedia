@@ -1,0 +1,124 @@
+/* ===== Batch IV (30 Des 2026) ===== */
+
+/* IV-005: tipografi portal, juga untuk dialog yang dipasang ke body. */
+.mi-app,.mi-dialog,dialog{font-family:"Plus Jakarta Sans",var(--ak-font)}
+.mi-app input,.mi-app select,.mi-app textarea,.mi-app button,.mi-dialog input,.mi-dialog select,.mi-dialog textarea,.mi-dialog button{font-family:inherit}
+
+/* IV-005: komponen formulir bersama. Tinggi 40–44 px, radius 10, jarak label 6–8 px. */
+.mi-app :is(input[type=text],input[type=url],input[type=number],input[type=date],input[type=search],input[type=email],input[type=tel],input:not([type]),select,textarea):not(.ak-berkas-asli),
+.mi-dialog :is(input[type=text],input[type=url],input[type=number],input[type=date],input[type=search],input[type=email],input[type=tel],input:not([type]),select,textarea){
+  min-height:42px;padding:8px 12px;border:1px solid var(--ak-kontrol);border-radius:10px;background:var(--ak-surface);color:var(--ak-ink);font-size:14px;line-height:1.4;box-sizing:border-box;max-width:100%}
+.mi-app textarea,.mi-dialog textarea{min-height:88px;resize:vertical}
+.mi-app :is(input,select,textarea):focus-visible,.mi-dialog :is(input,select,textarea):focus-visible{outline:3px solid var(--ak-gold);outline-offset:1px}
+.mi-app :is(input,select,textarea)[aria-invalid=true],.mi-dialog :is(input,select,textarea)[aria-invalid=true]{border-color:var(--ak-danger)}
+.ak-galat-medan{display:block;margin-top:4px;color:var(--ak-danger);font-size:12.5px;font-weight:600}
+.mi-app label:not(.ak-cek):not(.ak-skema-opsi)>span:first-child,.mi-dialog label:not(.ak-cek)>span:first-child{margin-bottom:6px}
+.mi-app button,.mi-dialog button{min-height:40px}
+@media(min-width:761px){.mi-dialog .mi-dialog-aksi button,.mi-app .reg-alat button{width:auto}}
+
+/* IV-005: berkas berlabel Indonesia. */
+.ak-berkas{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:100%}
+.ak-berkas-asli{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;pointer-events:none}
+.ak-berkas-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:10px}
+.ak-berkas-nama{font-size:13px;color:var(--ak-muted);overflow-wrap:anywhere}
+
+/* IV-005: dialog solid mewarisi tema, latar hanya meredupkan. */
+.mi-dialog,dialog.mi-dialog,.lom-dialog,dialog.ak-dlg{background:var(--ak-surface)!important;color:var(--ak-ink)!important;border:1px solid var(--ak-border);border-radius:14px;opacity:1}
+.mi-dialog::backdrop,.lom-dialog::backdrop,dialog.ak-dlg::backdrop{background:rgba(8,12,40,.55);backdrop-filter:none}
+html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
+.mi-dialog .mi-dialog-aksi{background:var(--ak-surface)}
+.mi-app.mi-gelap~dialog,.mi-gelap .mi-dialog{color-scheme:dark}
+
+/* IV-005: pilihan Kanwil sejajar dan terpusat dengan Nasional. */
+.ak-wil,.ak-cakupan{align-items:center}
+.ak-wil .ak-select,.ak-cakupan select,.ak-kanwil-btn{display:inline-flex;align-items:center;height:44px}
+.ak-kanwil-btn{justify-content:center;gap:8px;text-align:center}
+.reg-kepala h1,.mi-h1{overflow-wrap:anywhere;min-width:0}
+
+/* IV-049: checkbox dan radio rata tengah, tanpa mewarisi width 100%. */
+.mi-app input[type=checkbox],.mi-app input[type=radio],.mi-dialog input[type=checkbox],.mi-dialog input[type=radio]{
+  width:18px!important;height:18px!important;min-width:18px;min-height:0!important;margin:0!important;flex:0 0 auto;padding:0;vertical-align:middle;accent-color:var(--ak-blue);cursor:pointer}
+.mi-app label:has(>input[type=checkbox]),.mi-app label:has(>input[type=radio]),.mi-dialog label:has(>input[type=checkbox]),.mi-dialog label:has(>input[type=radio]),.ak-cek{
+  display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:9px;line-height:1.35;cursor:pointer}
+.mi-app label:has(>input[type=checkbox])>span,.mi-dialog label:has(>input[type=radio])>span{margin:0!important}
+.mi-app input[type=checkbox]:focus-visible,.mi-app input[type=radio]:focus-visible,.mi-dialog input[type=checkbox]:focus-visible,.mi-dialog input[type=radio]:focus-visible{outline:3px solid var(--ak-gold);outline-offset:2px}
+.mi-app input:disabled+*,.mi-dialog input:disabled+*{opacity:.6}
+
+/* IV-001 + IV-042: Beranda. Tiga baris vertikal dalam satu grid dua kolom; angka rata tengah tabular. */
+#depan .z-pair:not(.z-groups){align-items:stretch}
+.z-main{min-height:300px;max-height:none;padding:26px 26px 24px}
+#depan .z-main h2{font-size:clamp(24px,2vw,28px)}
+.z-main b{font-size:15px}
+#depan .z-main p{font-size:15px}
+.z-main .z-cta{min-height:46px;padding:0 18px;font-size:14px}
+.z-main-copy{width:65%}
+.z-art,.z-studio .z-art{width:35%;max-width:35%;right:0}
+.z-stats{display:grid!important;grid-template-columns:max-content minmax(0,1fr);column-gap:14px;row-gap:0;margin:8px 0 18px;width:100%;max-width:100%}
+.z-stat,.z-stat:first-child,.z-stat:last-child{display:grid!important;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;gap:0 14px;margin:0;padding:7px 0!important;border:0!important;border-bottom:1px solid #ffffff2e!important;border-radius:0;background:none;color:#fff;text-align:left;min-height:44px}
+.z-stat:last-child{border-bottom:0!important}
+.z-stat-n{font-size:clamp(24px,2.1vw,30px)!important;font-variant-numeric:tabular-nums lining-nums;text-align:center;line-height:1.1;letter-spacing:0;white-space:nowrap}
+.z-stat-l{display:flex!important;align-items:center;font-size:14.5px!important;font-weight:650;line-height:1.3;white-space:normal;max-width:none!important}
+.z-stat-l>span{white-space:normal!important}
+.z-stat:not(:disabled) .z-stat-n,.z-stat:not(:disabled) .z-stat-l{cursor:pointer}
+.z-stat:disabled .z-stat-n,.z-stat:disabled .z-stat-l{opacity:.7;cursor:default}
+.z-stat:not(:disabled):hover .z-stat-l{text-decoration:underline}
+.z-stat:focus-visible{outline:none}
+.z-stat:focus-visible>.z-stat-n{outline:3px solid #ffdb71;outline-offset:2px;border-radius:6px}
+.z-monitor.z-angka-panjang .z-main-copy{width:65%}
+.z-monitor.z-angka-panjang .z-art{width:30%;top:50%;transform:translateY(-50%);opacity:1}
+.z-studio .z-draf{font-size:15px}
+@container zcopy (max-width:260px){.z-stat-l{font-size:13px!important}}
+@media(max-width:1100px){.z-main-copy{width:68%}.z-art,.z-studio .z-art{width:30%}}
+@media(max-width:840px){.z-pair:not(.z-groups){grid-template-columns:minmax(0,1fr)}.z-main{min-height:0}}
+@media(max-width:520px){.z-main-copy,.z-monitor.z-angka-panjang .z-main-copy{width:100%}.z-art,.z-studio .z-art,.z-monitor.z-angka-panjang .z-art{position:static;transform:none;width:44%;max-width:160px;margin:12px 0 0 auto;display:block;order:2}.z-main{display:flex;flex-direction:column}}
+
+/* IV-003: tombol aksi ikon. */
+.ak-aksi-ikon{display:flex;gap:7px;align-items:center;flex-wrap:nowrap}
+.ak-ikon-aksi{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;min-height:36px!important;padding:0;border:1px solid var(--ak-border);border-radius:8px;background:var(--ak-surface-alt);color:var(--ak-blue);cursor:pointer}
+.ak-ikon-aksi::after{content:'';position:absolute;inset:-4px}
+.ak-ikon-aksi:hover{background:var(--ak-pink-soft);color:var(--ak-ink)}
+.ak-ikon-aksi:focus-visible{outline:3px solid var(--ak-gold);outline-offset:2px}
+.ak-ikon-utama{background:var(--ak-pil-on);color:var(--ak-pil-on-teks);border-color:transparent}
+.ak-ikon-utama:hover{background:var(--ak-blue);color:#fff}
+.ak-ikon-bahaya{color:var(--ak-danger)}
+.ak-ikon-tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:var(--ak-ink);color:var(--ak-surface);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:30}
+.ak-ikon-aksi:hover .ak-ikon-tip,.ak-ikon-aksi:focus-visible .ak-ikon-tip{opacity:1}
+.mi-tablewrap:has(.ak-aksi-ikon){overflow:visible}
+.mi-table th.ak-kolom-aksi{text-align:left;white-space:nowrap}
+@media(hover:none){.ak-ikon-aksi{width:44px;height:44px}}
+
+/* IV-043: nama jenis dan badge frekuensi terpisah. */
+.ak-jenis-sel{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ak-jenis-nama{font-weight:700}
+.ak-frek{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+.ak-frek-bln{background:#e3edff;color:#1c45b4}.ak-frek-tw{background:#dff4e8;color:#17663f}.ak-frek-thn{background:#efe5ff;color:#5b2ea8}.ak-frek-lain{background:#ffeadb;color:#8f4210}
+.mi-gelap .ak-frek-bln{background:#22345e;color:#b9cdff}.mi-gelap .ak-frek-tw{background:#1d3b30;color:#9fe2bf}.mi-gelap .ak-frek-thn{background:#33264f;color:#d8c6ff}.mi-gelap .ak-frek-lain{background:#45301f;color:#ffcfaa}
+.mi-alat.ak-alat-pisah{margin-top:18px;gap:10px;align-items:center}
+.mi-alat.ak-alat-pisah button{display:inline-flex;align-items:center;gap:8px}
+
+/* IV-010: badge tindakan dan daduk. */
+.ak-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.55;white-space:nowrap;border:1px solid transparent}
+.ak-badge-pink{background:#fde4ee;color:#9d1849}.ak-badge-ungu{background:#efe5ff;color:#5b2ea8}.ak-badge-jingga{background:#ffe8d6;color:#8f4210}.ak-badge-kuning{background:#fff3c4;color:#6c4a00}
+.ak-badge-sian{background:#d9f5f7;color:#0d5d66}.ak-badge-abu{background:#eceef3;color:#4a5068}.ak-badge-biru{background:#e3edff;color:#1c45b4}.ak-badge-merah{background:#fde3e0;color:#9c1c10}.ak-badge-netral{background:var(--ak-surface-alt);color:var(--ak-ink);border-color:var(--ak-border)}
+.mi-gelap .ak-badge-pink{background:#4a2135;color:#ffb3cf}.mi-gelap .ak-badge-ungu{background:#33264f;color:#d8c6ff}.mi-gelap .ak-badge-jingga{background:#45301f;color:#ffcfaa}.mi-gelap .ak-badge-kuning{background:#41371f;color:#ffe08a}
+.mi-gelap .ak-badge-sian{background:#173d42;color:#a5e8ee}.mi-gelap .ak-badge-abu{background:#2c3446;color:#cdd3e3}.mi-gelap .ak-badge-biru{background:#22345e;color:#b9cdff}.mi-gelap .ak-badge-merah{background:#4a2522;color:#ffb0a6}
+.ak-badge-pisah{color:var(--ak-muted)}
+
+/* IV-072: Sage & Ivory, hanya warna. Lapisan teks memakai turunan lebih gelap; mode gelap tetap palet gelap bawaan. */
+.mi-app[data-skema=sage-ivory]:not(.mi-gelap){
+  --ak-bg:#F8F5ED;--ak-surface:#FFFEF8;--ak-surface-alt:#F3EFE2;--ak-ink:#354337;--ak-muted:#55634f;--ak-border:#DCD6C4;--ak-border-2:#E8E3D4;
+  --ak-blue:#3b5a3e;--ak-pil-on:#465C47;--ak-pil-on-teks:#FFFEF8;--ak-pink-text:#7a5a3e;--ak-pink-soft:#F5E5C5;--ak-gold:#C9A75F;
+  --ak-bg-gradient:linear-gradient(120deg,#F8F5ED 0%,#F8F5ED 55%,#F3EBD8 100%)}
+.mi-app[data-skema=sage-ivory]{--ak-side-gradient:linear-gradient(165deg,#465C47,#3a4d3b)}
+.mi-app[data-skema=sage-ivory] .z-monitor{background:#748B6F}
+.mi-app[data-skema=sage-ivory] .z-studio{background:#A08064}
+.mi-app[data-skema=sage-ivory] .z-main b{color:#F5E5C5}
+.mi-app[data-skema=sage-ivory] .z-monitor .z-cta{background:#F5E5C5;color:#354337}
+.mi-app[data-skema=sage-ivory] .z-studio .z-cta{background:#FFFEF8;color:#5d4630}
+
+/* IV-048: Mode Fokus Studio menyembunyikan sidebar global. */
+.mi-app.ak-mode-fokus .mi-side{display:none!important}
+.mi-app.ak-mode-fokus{grid-template-columns:minmax(0,1fr)!important}
+.mi-app.ak-mode-fokus .mi-top{display:none}
+.mi-app.ak-mode-fokus #hal-lk iframe,.mi-app.ak-mode-fokus .ak-e1-frame{height:calc(100dvh - 24px)!important}
+@media print{.mi-app.ak-mode-fokus .mi-side{display:none}}

@@ -77,13 +77,13 @@
       const bag = [[x.perlu, 'Perlu tindak lanjut'], [x.tunggu, 'Menunggu verifikasi'], [x.calk, 'Pengungkapan CaLK']].filter(([n]) => n);
       const st2 = !ok ? 'Status tindak lanjut belum tersedia' : !x.baris ? (x.jumlah ? 'Rincian belum tersedia' : 'Tidak ada issue')
         : bag.length === 1 && bag[0][0] === x.jumlah ? bag[0][1] : bag.length ? bag.map(([n, l]) => `${l} ${fmt(n)}`).join(' · ') : 'Tidak ada yang perlu dijawab';
-      const c1 = el('td'); c1.append(el('b', '', x.j), el('span', 'mi-note', ' ' + x.f));
+      const c1 = el('td'); c1.append(window.AK.selJenis ? window.AK.selJenis(x.j, x.f) : el('b', '', x.j));
       const buka = tombol('Buka', () => { window.dash.setParams({ satker: S.kode_satker, jenis: x.j, saring: null, tl: st.f || null }); window.miKe('hal-satker'); }, 'mi-lihat');
       buka.setAttribute('aria-label', `Buka rincian ${x.j}`);
       const c4 = el('td'); c4.append(buka);
       r.append(c1, el('td', 'mi-num', fmt(x.jumlah)), el('td', '', st2), c4); return r;
     }) : [(() => { const r = el('tr'), c = el('td', '', st.f ? 'Tidak ada jenis dengan status ini.' : 'Tidak ada Outstanding Issue untuk satker ini.'); c.colSpan = 4; r.append(c); return r; })()]));
-    const alat = el('div', 'mi-alat');
+    const alat = el('div', 'mi-alat ak-alat-pisah');
     alat.append(tombol('Unduh Excel', () => window.miUnduh && window.AK.bukuOI && window.miUnduh(`Outstanding Issue ${S.kode_satker}${st.f ? ' ' + st.f : ''}.xlsx`, window.AK.bukuOI({ kode: [S.kode_satker], label: `${S.kode_satker} ${S.nama_satker}`, saring: st.f || '' })), 'mi-btn2'),
       tombol('Cetak', () => { try { window.print(); } catch (e) { /* tidak tersedia */ } }, 'mi-btn2'));
     /* III-101: jenis bernilai nol tetap bisa dibuka. */

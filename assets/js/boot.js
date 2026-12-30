@@ -72,7 +72,10 @@
     window.AK_AKSES = { status: pengelola || cakupan.some((x) => x.scope_type === 'nasional') ? 'nasional' : !cakupan.length ? 'belum' : 'terbatas', peran, cakupan, wilayah };
   };
 
-  const muatSkrip = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat ' + src)); document.body.append(s); });
+  /* IV-039: setiap skrip dimuat dengan versi build supaya sesi lama dan baru memakai kode yang sama. */
+  const VERSI = ((window.AKLAP_CONFIG || {}).versi || 'dev').replace(/[^\w.-]/g, '');
+  window.AK_VERSI = VERSI;
+  const muatSkrip = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + (VERSI !== 'dev' ? '?v=' + VERSI : ''); s.async = false; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat ' + src)); document.body.append(s); });
   const gabungKabar = () => {
     const K = window.AK_KONTEN && window.AK_KONTEN['hal-update'];
     if (!K || !window.AK_KABAR_DB || !window.AK_KABAR_DB.length) return;

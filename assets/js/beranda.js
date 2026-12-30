@@ -106,10 +106,9 @@
     (lihat AK.saringTL). Pengungkapan CaLK belum punya sumber data (VER-01/LK-04), jadi tampil nonaktif. */
  const stat=(kode,label,n,ket)=>{
   const b=el('button','z-stat');b.type='button';
-  /* III-191/UI02: angka, pemisah dan label di kolom sendiri; label dipenggal per kata utuh (Menunggu / Verifikasi). */
-  const angka=el('span','z-stat-n',n==null?'–':fmt(n)),teks=el('span','z-stat-l');
-  const baris=({'Perlu Tindak Lanjut':['Perlu','Tindak Lanjut'],'Menunggu Verifikasi':['Menunggu','Verifikasi'],'Pengungkapan CaLK':['Pengungkapan','CaLK']})[label]||[label];
-  baris.forEach((t,i)=>{if(i)teks.append(' ');teks.append(el('span','',t))});
+  /* IV-001: satu label utuh di kanan angka; nilai gagal muat tampil "Belum tersedia", nol redup tetapi terbaca. */
+  const angka=el('span','z-stat-n',n==null?'–':fmt(n)),teks=el('span','z-stat-l',label);
+  if(n==null){const k=el('span','z-stat-ket',' · Belum tersedia');k.style.fontWeight='500';teks.append(k)}
   b.append(angka,teks);
   if(n==null||n===0){b.disabled=true;b.title=ket;b.setAttribute('aria-label',`${label}: ${ket}`)}
   else{b.setAttribute('aria-label',`${fmt(n)} baris ${label.toLowerCase()}`);b.onclick=()=>{window.dash.setParams({tl:kode,satker:(window.AK.satkerTunggal()||{}).kode_satker||null,jenis:null,saring:null});window.miKe('hal-satker')}}
@@ -130,11 +129,25 @@
   /* Ukuran angka seragam per kartu, dihitung dari nilai terpanjang dan ruang kartu (lihat .z-stats di CSS). */
   const pj=Math.max(1,...[perlu,tunggu,calk].map(v=>v==null?1:fmt(v).length));
   wadah.style.setProperty('--z-digit',pj);root.querySelector('.z-monitor')?.classList.toggle('z-angka-panjang',pj>5);
-  /* Studio: draf disimpan sebagai berkas JSON di perangkat pengguna, jadi Beranda tidak bisa membaca progres. Tidak ada persen fiktif. */
-  /* III-290: keterangan mengikuti peran; akun pusat tidak dijanjikan akses ke draf satker. */
+  /* IV-002: satu kalimat sesuai peran. Satker: draf ada di perangkat, jadi Beranda tidak mengarang progres.
+     Pusat: progres LK Eselon I dihitung dari status bagian berstatus Selesai (bukan Dalam reviu) pada periode terakhir dibuka. */
   const pr=(window.AK_AKSES||{}).peran||[],pusat=pr.includes('super_admin')||pr.includes('admin_aklap');
-  document.getElementById('z-draf').textContent=pusat?'Susun LK Eselon I bersama tim dari sumber aktif per periode. Draf LK UAKPA milik satker tersimpan di perangkat satker dan tidak terbuka dari akun pusat.':'Belum ada draf terbuka. Draf tersimpan sebagai berkas di perangkat Anda dan dibuka dari dalam Studio. Setelah ditandatangani, unggah LK final ke folder SharePoint dari halaman Studio.';
-  const cta=document.getElementById('z-studio-aksi');if(pusat&&cta&&!cta.dataset.pusat){cta.dataset.pusat='1';cta.firstChild.textContent='Buka Studio ';}
+  const cta=document.getElementById('z-studio-aksi'),draf=document.getElementById('z-draf');
+  const tulisCta=(t)=>{if(cta&&cta.firstChild)cta.firstChild.textContent=t+' '};
+  if(!pusat){draf.textContent='Susun Laporan Keuangan satuan kerja Anda.';tulisCta('Mulai penyusunan');return}
+  draf.textContent='Susun Laporan Keuangan Eselon I bersama tim.';tulisCta('Buka Studio');
+  if(cta)cta.setAttribute('href','#hal=hal-lk-e1'),cta.dataset.ke='hal-lk-e1';
+  progresE1().then((p)=>{if(!p)return;draf.textContent=`${p.label} · ${p.selesai} dari ${p.total} bagian selesai.`;tulisCta('Lanjutkan penyusunan')}).catch(()=>{});
  }
+ /* IV-002: progres E1 dari server (sama dengan Ikhtisar Studio E1). Tanpa penyebut tidak ada angka. */
+ let cacheE1=null;
+ async function progresE1(){
+  const SB=window.akSupabase;if(!SB)return null;let per='';try{per=localStorage.getItem('ak-e1-periode')||''}catch(e){}
+  if(!/^\d{4}-(S1|TW3|T|TA)$/.test(per))return null;if(cacheE1&&cacheE1.per===per&&Date.now()-cacheE1.t<60000)return cacheE1.v;
+  const {data,error}=await SB.from('lk_e1_isi').select('kunci,nilai').eq('periode',per).like('kunci','s:%');if(error)return null;
+  const B=window.AK_BAGIAN_E1||[];const total=B.length;if(!total||!(data||[]).length){cacheE1={per,t:Date.now(),v:null};return null}
+  const st=Object.fromEntries((data||[]).map(x=>[x.kunci.slice(2),x.nilai]));const selesai=B.filter(b=>st[b]==='selesai').length;
+  const NAMA={S1:'Semester I',TW3:'Triwulan III',T:'Tahunan (Unaudited)',TA:'Tahunan (Audited)'},m=/^(\d{4})-(\w+)$/.exec(per);
+  const v={label:`${NAMA[m[2]]} ${m[1]}`,selesai,total};cacheE1={per,t:Date.now(),v};return v}
  let prev=false;window.dash.onData(()=>{let on=!document.getElementById('hal-home').hidden;if(on)draw();prev=on});draw()
 })();
