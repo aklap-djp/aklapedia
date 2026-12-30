@@ -49,6 +49,7 @@
     masukan.addEventListener('change', () => { tambahBerkas([...masukan.files]); masukan.value = ''; });
     const tDaftar = tabel(['Berkas · sheet', 'Jenis terdeteksi', 'Keyakinan', 'Posisi', 'Baris sah', 'Ditahan', 'Status', 'Aksi']); tDaftar.w.id = px('daftar'); tDaftar.w.hidden = true;
     const ulMasalah = el('ul', 'kd-galat'); ulMasalah.id = px('masalah');
+    const ulInfo = el('ul', 'kd-ket'); ulInfo.id = px('info'); ulInfo.setAttribute('role', 'status');
     const lPos = el('label', 'kd-posisi'), iPos = el('input'); iPos.type = 'date'; iPos.id = px('posisi'); lPos.append(el('span', '', 'Posisi data paket (menurut sumber, bukan waktu unggah)'), iPos);
     iPos.addEventListener('change', () => { st.posisi = iPos.value; gambar(); });
     const ringkas = el('div', 'kd-ringkas'); ringkas.id = px('ringkas');
@@ -60,7 +61,7 @@
     const aksiBawah = el('div', 'kd-aksi ak-aksi-akhir'); aksiBawah.append(bBatalSemua, bUnggah);
     const judulKartu = TELAAH ? 'Telaah Akun' : 'Impor MyIntress';
     const ketKartu = TELAAH ? 'Tahap 1: baca Nercob Akrual E1 dan bandingkan dengan Nercob serta saldo SUM sah sebelumnya. Tahap 2: impor rincian satker hanya untuk akun berselisih, rekonsiliasi per akun, lalu terbitkan.' : 'Cakupan, unggah, hasil deteksi, posisi data, lalu tindakan.';
-    kartu.append(el('h2', '', judulKartu), el('p', 'kd-ket', ketKartu), fsC, el('span', 'kd-langkah', TELAAH ? 'Unggah' : '2. Unggah'), zona, el('span', 'kd-langkah', TELAAH ? 'Hasil deteksi' : '3. Hasil deteksi'), tDaftar.w, ulMasalah,
+    kartu.append(el('h2', '', judulKartu), el('p', 'kd-ket', ketKartu), fsC, el('span', 'kd-langkah', TELAAH ? 'Unggah' : '2. Unggah'), zona, el('span', 'kd-langkah', TELAAH ? 'Hasil deteksi' : '3. Hasil deteksi'), tDaftar.w, ulMasalah, ulInfo,
       el('span', 'kd-langkah', TELAAH ? 'Posisi data' : '4. Posisi data'), lPos, ringkas, el('span', 'kd-langkah', TELAAH ? 'Tindakan' : '5. Tindakan'), aksiBawah, hasil, pesan);
     /* IV-027: konfirmasi sebelum meninggalkan berkas yang belum diperiksa. */
     window.addEventListener('beforeunload', (e) => { if (st.sheet.length && !st.draf) { e.preventDefault(); e.returnValue = ''; } });
@@ -151,6 +152,7 @@
       tDaftar.tb.querySelectorAll('tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (kepala[i] && td.colSpan === 1) td.dataset.label = kepala[i]; }));
       const ms = masalah();
       ulMasalah.replaceChildren(...ms.map((x) => el('li', '', x)));
+      ulInfo.replaceChildren(...st.sheet.filter((s) => s.gagal).map((s) => el('li', '', `${s.berkas} · ${s.sheet}: ${s.alasan} Berkas ini tidak ikut; berkas lain tetap diproses.`)));
       const ikut = st.sheet.filter((s) => s.ikut && !s.gagal && s.hasil);
       const perJenis = {}; ikut.forEach((s) => { if (s.hasil.rincian) perJenis[s.jenis] = (perJenis[s.jenis] || 0) + s.hasil.rincian.length; });
       const rekap = ikut.find((s) => s.jenis === 'Rekap'), tR = tabel(['Jenis', 'Baris rincian', 'Rekap', 'Keterangan']);

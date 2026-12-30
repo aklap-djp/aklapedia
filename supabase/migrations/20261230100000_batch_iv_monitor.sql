@@ -209,15 +209,9 @@ end;
 $$;
 revoke all on function public.simpan_aturan(text, integer, text, text, jsonb, date, date, text, text, text) from public, anon;
 grant execute on function public.simpan_aturan(text, integer, text, text, jsonb, date, date, text, text, text) to authenticated;
--- Perubahan master hanya lewat simpan_aturan (cek versi dan dampak di server).
-revoke insert on public.master_instruksi from authenticated;
-
--- ---------- IV-012: usulan dari SUM dinonaktifkan ----------
-do $$ begin
-  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'usulkan_master') then
-    execute 'revoke execute on function public.usulkan_master(jsonb, text) from authenticated';
-  end if;
-end $$;
+-- Layar Master Instruksi memakai simpan_aturan (cek versi dan dampak di server). Hak tulis tabel tetap dibatasi RLS
+-- untuk Super Admin, jadi jalur pemasangan master internal yang sudah ada tidak terputus.
+-- IV-012: jalur "Usulan dari SUM" dihapus dari layar; fungsi basis data lama dibiarkan agar riwayat usulan tetap terbaca.
 
 -- ---------- IV-014–016: Monitoring Khusus ----------
 alter table public.mk_permintaan add column if not exists mode text;
@@ -398,8 +392,6 @@ do $$ begin
 end $$;
 
 -- Pemulihan (non-destruktif): fungsi baru dapat di-revoke; kolom baru bernilai null diabaikan pembaca lama.
---   grant insert on public.master_instruksi to authenticated;  -- membuka kembali jalur lama bila diperlukan
---   grant execute on function public.usulkan_master(jsonb, text) to authenticated;
 
 -- ---------- IV-021/022: pengaturan folder pengumpulan LK pindah ke Studio, revisi terlacak ----------
 create table if not exists public.setelan_pengumpulan_riwayat (

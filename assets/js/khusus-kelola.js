@@ -50,7 +50,7 @@
   const mk = { q: '', status: '', asal: '', daftar: [], objek: new Map(), dijawab: new Map(), selesai: new Map() };
   const muatMk = async () => {
     const [p, o, r, k] = await Promise.all([
-      SB.from('mk_permintaan').select('*').order('id', { ascending: false }),
+      SB.from('mk_permintaan').select('id,judul,asal,nomor,tanggal,referensi,arahan,tenggat,status,opsi_jawaban,perlu_bukti,perlu_nominal,perlu_tanggal,perlu_verifikasi,hitung_aktif,jenis,mode,opsi,draf').order('id', { ascending: false }),
       SB.from('mk_objek').select('id,permintaan_id,kode_satker'),
       SB.from('mk_respons').select('id,objek_id'),
       SB.from('mk_keputusan').select('objek_id,respons_id,keputusan').order('id', { ascending: true })
@@ -160,10 +160,10 @@
       const opsi = ['mandiri', 'verifikasi'].includes(st.mode) ? st.opsi.map((o) => ({ id: o.id, label: o.label.trim().replace(/\s+/g, ' '), aturan: o.aturan, verifikasi: st.mode === 'verifikasi' ? !!o.verifikasi : false, outstanding: !!o.outstanding })) : [{ id: 'info', label: 'Dibaca', aturan: {}, verifikasi: false, outstanding: false }];
       const baris = { judul: i.judul.trim(), asal: i.asal, nomor: i.nomor.trim() || null, tanggal: i.tanggal || null, referensi: i.referensi.trim() || null, tenggat: i.tenggat || null, arahan: i.arahan.trim() || null, mode: st.mode, opsi, draf: { langkah: st.langkah } };
       if (!p) {
-        const { data, error } = await SB.from('mk_permintaan').insert(baris).select('*').single();
+        const { data, error } = await SB.from('mk_permintaan').insert(baris).select('id,judul,asal,nomor,tanggal,referensi,arahan,tenggat,status,opsi_jawaban,perlu_bukti,perlu_nominal,perlu_tanggal,perlu_verifikasi,hitung_aktif,jenis,mode,opsi,draf').single();
         if (error || !data) return salah(error); p = data;
       } else {
-        const { data, error } = await SB.from('mk_permintaan').update(baris).eq('id', p.id).select('*').single();
+        const { data, error } = await SB.from('mk_permintaan').update(baris).eq('id', p.id).select('id,judul,asal,nomor,tanggal,referensi,arahan,tenggat,status,opsi_jawaban,perlu_bukti,perlu_nominal,perlu_tanggal,perlu_verifikasi,hitung_aktif,jenis,mode,opsi,draf').single();
         if (error) return salah(error); p = data || p;
       }
       { const isiC = i.catatan.trim() || null; const u = await SB.from('mk_catatan').update({ isi: isiC }).eq('permintaan_id', p.id).select('permintaan_id'); if (!u.error && !(u.data || []).length && isiC) await SB.from('mk_catatan').insert({ permintaan_id: p.id, isi: isiC }); }

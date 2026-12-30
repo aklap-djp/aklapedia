@@ -105,7 +105,7 @@
     let ditambah = false;
     const muat = async () => {
       if (!ditambah) { vf.append(kotak); ditambah = true; }
-      const [p, o, r, k] = await Promise.all([SB.from('mk_permintaan').select('id,judul,tenggat,perlu_verifikasi,status,opsi,mode').then((r) => (r.error && /opsi|mode/.test(r.error.message || '') ? SB.from('mk_permintaan').select('id,judul,tenggat,perlu_verifikasi,status') : r)), SB.from('mk_objek').select('id,permintaan_id,kode_satker'), SB.from('mk_respons').select('*').order('id', { ascending: true }), SB.from('mk_keputusan').select('objek_id,respons_id,keputusan,created_at').order('id', { ascending: true })]);
+      const [p, o, r, k] = await Promise.all([SB.from('mk_permintaan').select('id,judul,tenggat,perlu_verifikasi,status,opsi,mode').then((r) => (r.error && /opsi|mode/.test(r.error.message || '') ? SB.from('mk_permintaan').select('id,judul,tenggat,perlu_verifikasi,status') : r)), SB.from('mk_objek').select('id,permintaan_id,kode_satker'), SB.from('mk_respons').select('id,objek_id,jawaban,opsi_id,nominal,tanggal,eta,penjelasan,bukti_ket,created_at').order('id', { ascending: true }).then((r) => (r.error && /opsi_id|eta|bukti_ket/.test(r.error.message || '') ? SB.from('mk_respons').select('id,objek_id,jawaban,nominal,tanggal,penjelasan,created_at').order('id', { ascending: true }) : r)), SB.from('mk_keputusan').select('objek_id,respons_id,keputusan,created_at').order('id', { ascending: true })]);
       if (p.error) { kotak.hidden = true; return; }
       const P = new Map((p.data || []).map((x) => [x.id, x])), O = new Map((o.data || []).map((x) => [x.id, x]));
       const resp = new Map(); (r.data || []).forEach((x) => resp.set(x.objek_id, x));
@@ -138,7 +138,7 @@
     let dipasang = false;
     const muat = async () => {
       const [p, o, r, k] = await Promise.all([SB.from('mk_permintaan').select('id,judul,asal,nomor,tanggal,arahan,opsi_jawaban,perlu_bukti,perlu_nominal,perlu_tanggal,tenggat,status,jenis,hitung_aktif,opsi,mode').then((r) => (r.error && /jenis|hitung_aktif|opsi|mode/.test(r.error.message || '') ? SB.from('mk_permintaan').select('id,judul,asal,nomor,tanggal,arahan,opsi_jawaban,perlu_bukti,perlu_nominal,perlu_tanggal,tenggat,status') : r)),
-        SB.from('mk_objek').select('id,permintaan_id,kode_satker,rincian,arahan_objek'), SB.from('mk_respons').select('*').order('id', { ascending: true }), SB.from('mk_keputusan').select('objek_id,respons_id,keputusan,catatan,created_at').order('id', { ascending: true })]);
+        SB.from('mk_objek').select('id,permintaan_id,kode_satker,rincian,arahan_objek'), SB.from('mk_respons').select('id,objek_id,jawaban,opsi_id,nominal,tanggal,eta,penjelasan,bukti_ket,created_at').order('id', { ascending: true }).then((r) => (r.error && /opsi_id|eta|bukti_ket/.test(r.error.message || '') ? SB.from('mk_respons').select('id,objek_id,jawaban,nominal,tanggal,penjelasan,created_at').order('id', { ascending: true }) : r)), SB.from('mk_keputusan').select('objek_id,respons_id,keputusan,catatan,created_at').order('id', { ascending: true })]);
       if (!dipasang) { sec.prepend(kartu); dipasang = true; }
       // K01.3: gangguan layanan dibedakan dari nol permintaan, dengan jalur coba lagi.
       if ([p, o, r, k].some((x) => x.error)) { const ul = tombol('Coba lagi', 'mi-btn2', () => { kartu.replaceChildren(el('p', 'mi-note', 'Memuat permintaan khusus…')); muat(); }); kartu.hidden = false; kartu.replaceChildren(el('h2', '', 'Permintaan khusus'), el('p', 'mi-msg ak-warn', 'Permintaan khusus gagal dimuat. Ini gangguan sementara, bukan berarti tidak ada permintaan.'), ul); return; }
@@ -178,7 +178,7 @@
             ISI.forEach(([k, l, f]) => { const atur = (o.aturan || {})[k] || 'opsional'; if (atur === 'sembunyi') return; const n = f(); if (a && k === 'penjelasan' && a.penjelasan) n.value = a.penjelasan; if (a && k === 'eta' && a.eta) n.value = a.eta; medan[k] = { n, wajib: atur === 'wajib' }; isian.append(field(`${l}${atur === 'wajib' ? '' : ' (opsional)'}`, n)); });
             if (o.verifikasi) isian.append(el('p', 'mi-note', 'Jawaban ini diperiksa penelaah sebelum selesai.'));
           };
-          if (a) { const ix = OPSI.findIndex((o) => (a.opsi_id && o.id === a.opsi_id) || String(o.label).trim() === String(a.jawaban).trim()); if (ix >= 0) sJ.value = String(ix); }
+          if (a) { const ix = OPSI.findIndex((o) => (a.opsi_id && o.id === a.opsi_id) || String(o.label).trim() === String(a.jawaban).trim()); if (ix >= 0) sJ.value = String(ix); } else if (OPSI.length) sJ.value = '0';
           sJ.addEventListener('change', bangun); bangun();
           w.append(field('Jawaban', sJ), isian);
           kirim.addEventListener('click', async () => {
