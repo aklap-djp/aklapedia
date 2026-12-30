@@ -41,13 +41,18 @@
   const kepala = el('header', 'reg-kepala'); kepala.append(el('h1', 'mi-h1', 'Kelola Data'), el('p', '', 'Impor dan terbitkan data monitoring nasional. Hanya Super Admin. Setiap penerbitan tercatat dan versi sebelumnya bisa dipulihkan.'));
   const kAktif = el('section', 'mi-card kd-kartu'); kAktif.id = 'kd-aktif';
   let impor = null;
-  const kRiwayat = el('section', 'mi-card kd-kartu'), tRiwayat = tabel(['Posisi', 'Berkas', 'Status', 'Ringkasan', 'Waktu', '']);
+  const kRiwayat = el('section', 'mi-card kd-kartu'); kRiwayat.id = 'kd-riwayat'; const tRiwayat = tabel(['Posisi', 'Berkas', 'Status', 'Ringkasan', 'Waktu', '']);
   kRiwayat.append(el('h2', '', 'Riwayat impor'), tRiwayat.w);
   const kMaster = el('section', 'mi-card kd-kartu'); kMaster.id = 'kd-master';
   let paket = [], aktif = null, profil = new Map();
   impor = window.AK_KELOLA_IMPOR({ SB, el, tabel, isiBaris, tombol, yakin, pesanGalat, fmt, tglPendek, sidik, muat: () => muat(), aktif: () => aktif });
   const kImpor = impor.kartu;
-  akar.replaceChildren(kepala, kAktif, kImpor, kRiwayat, kMaster);
+  /* IV-027: Telaah Akun dua tahap sebagai submenu sendiri, memakai jalur impor dan rekonsiliasi yang sama. */
+  const telaah = window.AK_KELOLA_IMPOR({ SB, el, tabel, isiBaris, tombol, yakin, pesanGalat, fmt, tglPendek, sidik, muat: () => muat(), aktif: () => aktif, mode: 'telaah' });
+  telaah.kartu.dataset.kdPanel = 'telaah';
+  kepala.dataset.kdPanel = 'semua'; [kAktif, kImpor, kRiwayat].forEach((k) => { k.dataset.kdPanel = 'impor'; }); kMaster.dataset.kdPanel = 'atur';
+  akar.replaceChildren(kepala, kAktif, kImpor, kRiwayat, telaah.kartu, kMaster);
+  window.AK_KELOLA = { impor, telaah, belumSimpan: () => (kImpor.akBelumSimpan && kImpor.akBelumSimpan()) || (telaah.kartu.akBelumSimpan && telaah.kartu.akBelumSimpan()) };
 
   const muat = async () => {
     const [p, u] = await Promise.all([
@@ -74,129 +79,202 @@
     return true;
   };
 
-  /* ---------- Master instruksi per kode akun (III-429–435, III-463, UI07) ---------- */
+  /* ---------- Master instruksi per kode akun (IV-008–012) ----------
+     Satu tabel ringkas dengan aksi per baris. Ubah lewat dialog: isi → pratinjau dampak → simpan atomik di server (simpan_aturan),
+     yang menolak bila versi dasar sudah diganti admin lain. Riwayat versi dibuka dari ikon riwayat; kolom Versi dihapus.
+     Usulan dari SUM dihapus (IV-012); saldo SUM tetap dipakai sebagai pembanding di Telaah Akun. */
   const LABEL_ST = { aktif: 'Aktif', khusus: 'Khusus', ditunda: 'Ditunda', nonaktif: 'Nonaktif' };
-  const mst = { q: '', status: '', periode: '' };
+  const mst = { q: '', status: '', tindakan: '', daduk: '', periode: '' };
+  const tglSingkat = (d) => { try { return d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; } catch (e) { return d || ''; } };
+  const berlakuTeks = (m) => !m.berlaku_mulai && !m.berlaku_sampai ? 'Sejak awal' : `${m.berlaku_mulai ? tglSingkat(m.berlaku_mulai) : 'Awal'} – ${m.berlaku_sampai ? tglSingkat(m.berlaku_sampai) : 'seterusnya'}`;
+  let dataMaster = [];
+  const terbaruDari = (data) => { const t = new Map(); data.forEach((m) => { const k = m.kode_akun; if (!t.has(k) || t.get(k).versi < m.versi) t.set(k, m); }); return t; };
+  const versiPada = (kode, hari) => dataMaster.filter((m) => m.kode_akun === kode && (!m.berlaku_mulai || m.berlaku_mulai <= hari) && (!m.berlaku_sampai || m.berlaku_sampai >= hari)).sort((a, b) => b.versi - a.versi)[0];
   const gambarMaster = async () => {
-    kMaster.replaceChildren(el('h2', '', 'Master instruksi per akun'));
+    const kepalaM = el('div', 'kd-kepala-baris'), bTambah = tombol('+ Tambah aturan', 'mi-btn-utama'); bTambah.id = 'kd-master-tambah';
+    kepalaM.append(el('h2', '', 'Master Instruksi'), bTambah);
+    kMaster.replaceChildren(kepalaM);
     const muatEl = el('p', 'kd-ket', 'Memuat master instruksi…'); muatEl.setAttribute('role', 'status'); kMaster.append(muatEl);
     let data = null, error = null;
-    try { ({ data, error } = await SB.from('master_instruksi').select('id,kode_akun,jenis,instruksi,kondisi,status,berlaku_mulai,berlaku_sampai,versi,alasan,konflik,created_at').order('kode_akun', { ascending: true })); } catch (e) { error = e; }
+    try { ({ data, error } = await SB.from('master_instruksi').select('id,kode_akun,jenis,instruksi,kondisi,status,berlaku_mulai,berlaku_sampai,versi,alasan,konflik,created_at,diubah_oleh,cakupan_dampak,versi_asal,dampak').eq('jenis', 'Telaah Akun').order('kode_akun', { ascending: true })); } catch (e) { error = e; }
     muatEl.remove();
     if (error) {
-      // Bedakan instalasi yang belum dimigrasi dari gangguan baca sesaat.
-      const belum = /does not exist|relation|column .*konflik/i.test(error.message || '');
-      const p = el('p', 'mi-msg mi-gagal', belum ? 'Master instruksi belum terpasang di basis data ini. Jalankan migrasi III-477 (20261228100000_iii477_master53.sql).' : 'Master instruksi gagal dimuat. Data tidak berubah.');
-      const ulang = el('button', 'mi-btn2', 'Coba lagi'); ulang.type = 'button'; ulang.addEventListener('click', gambarMaster);
-      kMaster.append(p, ...(belum ? [] : [ulang])); return;
+      // IV-011: gagal baca bukan "belum ada aturan"; tidak ada seed ulang.
+      const belum = /does not exist|relation/i.test(error.message || '');
+      const p = el('p', 'mi-msg mi-gagal', belum ? 'Master instruksi belum terpasang di basis data ini.' : 'Master instruksi gagal dimuat. Data tidak berubah.');
+      const ulang = tombol('Coba lagi'); ulang.addEventListener('click', gambarMaster);
+      kMaster.append(p, ...(belum ? [] : [ulang])); bTambah.disabled = true; return;
     }
-    const terbaru = new Map(); (data || []).forEach((m) => { const k = m.kode_akun + '|' + m.jenis; if (!terbaru.has(k) || terbaru.get(k).versi < m.versi) terbaru.set(k, m); });
-    const versiPer = new Map(); (data || []).forEach((m) => versiPer.set(m.kode_akun, (versiPer.get(m.kode_akun) || 0) + 1));
-    const semua = [...terbaru.values()];
+    dataMaster = data || [];
+    const terbaru = terbaruDari(dataMaster), semua = [...terbaru.values()];
+    const kond = (m) => m.kondisi || {};
     const hitung = (st) => semua.filter((m) => m.status === st).length;
-    kMaster.append(el('p', 'kd-ket', `${semua.length} kode · ${hitung('aktif')} aktif · ${hitung('khusus')} khusus · ${hitung('nonaktif')} nonaktif${hitung('ditunda') ? ' · ' + hitung('ditunda') + ' ditunda' : ''}. Kebijakan aktif hanya menimbulkan tugas bila posisi yang diimpor memenuhi pemicunya. Setiap perubahan membuat versi baru; instruksi yang sudah terbit tetap menyimpan versi saat itu.`));
+    // IV-011: ringkasan yang dapat diklik.
+    const ring = el('div', 'ak-pils kd-ringkas-st'); ring.setAttribute('role', 'group'); ring.setAttribute('aria-label', 'Saring status');
+    [['', 'Semua', semua.length], ['aktif', 'Aktif', hitung('aktif')], ['khusus', 'Khusus', hitung('khusus')], ['nonaktif', 'Nonaktif', hitung('nonaktif')], ...(hitung('ditunda') ? [['ditunda', 'Ditunda', hitung('ditunda')]] : [])].forEach(([v, l, n]) => {
+      const b = tombol(`${l} ${fmt(n)}`, 'ak-pil'); b.setAttribute('aria-pressed', String(mst.status === v)); b.addEventListener('click', () => { mst.status = v; sSt.value = v; gambarTabel(); ring.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }); ring.append(b);
+    });
     const konflik = semua.filter((m) => m.konflik);
-    if (konflik.length) kMaster.append(el('p', 'mi-msg ak-warn', `Isi ${konflik.length} kode berbeda dari master III-477: ${konflik.map((m) => m.kode_akun).join(', ')}. Versi tersimpan tetap berlaku sampai Anda menyimpan versi baru.`));
-
-    // Saringan: pencarian kode/nama, status, periode berlaku.
+    // Saringan gabungan.
     const bar = el('div', 'kd-master-saring');
     const cari = el('input', 'ak-input'); cari.type = 'search'; cari.id = 'kd-master-cari'; cari.placeholder = 'Cari kode atau nama akun'; cari.value = mst.q; cari.setAttribute('aria-label', 'Cari kode atau nama akun');
-    const sSt = el('select', 'ak-select'); sSt.id = 'kd-master-status'; sSt.setAttribute('aria-label', 'Saring status'); [['', 'Semua status'], ['aktif', 'Aktif'], ['khusus', 'Khusus'], ['nonaktif', 'Nonaktif'], ['ditunda', 'Ditunda']].forEach(([v, l]) => sSt.append(new Option(l, v))); sSt.value = mst.status;
+    const opsi = (id, label, list, nilai) => { const sel = el('select', 'ak-select'); sel.id = id; sel.setAttribute('aria-label', label); list.forEach(([v, l]) => sel.append(new Option(l, v))); sel.value = nilai; return sel; };
+    const sSt = opsi('kd-master-status', 'Status', [['', 'Semua status'], ['aktif', 'Aktif'], ['khusus', 'Khusus'], ['nonaktif', 'Nonaktif'], ['ditunda', 'Ditunda']], mst.status);
+    const tindakanAda = [...new Set(semua.map((m) => kond(m).tindakan).filter(Boolean))].sort();
+    const sTi = opsi('kd-master-tindakan', 'Tindakan', [['', 'Semua tindakan'], ...tindakanAda.map((x) => [x, x])], mst.tindakan);
+    const sDa = opsi('kd-master-daduk', 'Daduk', [['', 'Semua daduk'], ['Wajib', 'Wajib'], ['Opsional', 'Opsional'], ['Bersyarat', 'Bersyarat'], ['—', 'Tidak relevan']], mst.daduk);
     const iPer = el('input', 'ak-input'); iPer.type = 'month'; iPer.id = 'kd-master-periode'; iPer.value = mst.periode; iPer.setAttribute('aria-label', 'Berlaku pada bulan');
     const lPer = el('label', 'kd-inline'); lPer.append(el('span', '', 'Berlaku pada'), iPer);
-    bar.append(cari, sSt, lPer);
+    const bReset = tombol('Reset'); bReset.id = 'kd-master-reset';
+    bar.append(cari, sSt, sTi, sDa, lPer, bReset);
     const info = el('p', 'kd-ket'); info.setAttribute('aria-live', 'polite');
-    const t = tabel(['Kode', 'Nama sumber', 'Status', 'Tindakan · daduk', 'Instruksi untuk satker', 'Berlaku', 'Versi']);
+    const t = tabel(['Kode', 'Nama Akun', 'Status', 'Tindakan', 'Daduk', 'Instruksi untuk Satker', 'Berlaku', 'Aksi']);
+    t.w.classList.add('kd-master-tabel');
     const gambarTabel = () => {
-      const qv = mst.q.trim().toLowerCase();
-      const hari = mst.periode ? mst.periode + '-01' : null;
-      const rows = semua.filter((m) => (!qv || m.kode_akun.includes(qv) || ((m.kondisi || {}).nama_sumber || '').toLowerCase().includes(qv))
-        && (!mst.status || m.status === mst.status)
-        && (!hari || ((!m.berlaku_mulai || m.berlaku_mulai <= hari) && (!m.berlaku_sampai || m.berlaku_sampai >= hari))));
-      info.textContent = rows.length === semua.length ? `Menampilkan semua ${semua.length} kode.` : `Menampilkan ${rows.length} dari ${semua.length} kode.`;
-      isiBaris(t.tb, rows.map((m) => { const k = m.kondisi || {}; return [m.kode_akun + (m.konflik ? ' ⚑' : ''), k.nama_sumber || '–', LABEL_ST[m.status] || m.status, [k.tindakan, k.daduk && k.daduk !== '—' ? 'daduk ' + k.daduk.toLowerCase() : ''].filter(Boolean).join(' · ') || '–', m.status === 'aktif' ? (m.instruksi || '–') : m.status === 'khusus' ? 'Pemeriksaan internal, tanpa tugas rutin' : 'Tidak terbit', [m.berlaku_mulai, m.berlaku_sampai].filter(Boolean).join(' s.d. ') || 'tanpa batas', 'v' + m.versi + (versiPer.get(m.kode_akun) > 1 ? ` (${versiPer.get(m.kode_akun)} versi)` : '')]; }),
-        semua.length ? 'Tidak ada kode yang cocok dengan saringan. Ubah atau kosongkan pencarian.' : 'Belum ada aturan.', 7);
+      const qv = mst.q.trim().toLowerCase(), hari = mst.periode ? mst.periode + '-01' : null;
+      const sumber = hari ? [...terbaru.keys()].map((k) => versiPada(k, hari)).filter(Boolean) : semua;
+      const daduk = (m) => String(kond(m).daduk || '—');
+      const rows = sumber.filter((m) => (!qv || m.kode_akun.includes(qv) || String(kond(m).nama_sumber || '').toLowerCase().includes(qv))
+        && (!mst.status || m.status === mst.status) && (!mst.tindakan || kond(m).tindakan === mst.tindakan)
+        && (!mst.daduk || (mst.daduk === 'Bersyarat' ? /bersyarat|bila/i.test(daduk(m)) : mst.daduk === '—' ? /^[—-]?$/.test(daduk(m).trim()) : daduk(m).startsWith(mst.daduk))));
+      info.textContent = rows.length === sumber.length ? `Menampilkan semua ${fmt(sumber.length)} kode${hari ? ' yang berlaku pada bulan itu' : ''}.` : `Menampilkan ${fmt(rows.length)} dari ${fmt(sumber.length)} kode.`;
+      isiBaris(t.tb, rows.map((m) => {
+        const k = kond(m), nm = k.nama_sumber || '–';
+        const aksi = window.AK.deretAksi(
+          window.AK.tombolIkon('pensil', 'Ubah aturan', () => bukaUbah(m.kode_akun), { objek: m.kode_akun, utama: true }),
+          window.AK.tombolIkon('riwayat', 'Riwayat versi', () => bukaRiwayatAturan(m.kode_akun), { objek: m.kode_akun }),
+          window.AK.tombolIkon('aktif', m.status === 'nonaktif' ? 'Aktifkan' : 'Nonaktifkan', () => bukaUbah(m.kode_akun, { status: m.status === 'nonaktif' ? 'aktif' : 'nonaktif' }), { objek: m.kode_akun }));
+        return [el('b', '', m.kode_akun + (m.konflik ? ' ⚑' : '')), nm, LABEL_ST[m.status] || m.status, window.AK.badgeTindakan(k.tindakan || (m.status === 'nonaktif' ? 'Tidak terbit' : '—')), m.status === 'nonaktif' ? window.AK.badgeDaduk('—') : window.AK.badgeDaduk(k.daduk, k.syarat_daduk),
+          m.status === 'aktif' || m.status === 'khusus' ? (m.instruksi || '–') : '–', berlakuTeks(m), aksi];
+      }), sumber.length ? 'Tidak ada kode yang cocok dengan saringan.' : 'Belum ada aturan.', 8);
     };
     cari.addEventListener('input', () => { mst.q = cari.value; gambarTabel(); });
     sSt.addEventListener('change', () => { mst.status = sSt.value; gambarTabel(); });
+    sTi.addEventListener('change', () => { mst.tindakan = sTi.value; gambarTabel(); });
+    sDa.addEventListener('change', () => { mst.daduk = sDa.value; gambarTabel(); });
     iPer.addEventListener('change', () => { mst.periode = iPer.value; gambarTabel(); });
+    bReset.addEventListener('click', () => { Object.assign(mst, { q: '', status: '', tindakan: '', daduk: '', periode: '' }); cari.value = ''; sSt.value = ''; sTi.value = ''; sDa.value = ''; iPer.value = ''; gambarTabel(); });
+    bTambah.addEventListener('click', () => bukaUbah(null));
+    kMaster.append(ring, ...(konflik.length ? [el('p', 'mi-msg ak-warn', `${konflik.length} kode berbeda dari master III-477: ${konflik.map((m) => m.kode_akun).join(', ')}.`)] : []), bar, info, t.w);
     gambarTabel();
+  };
 
-    // Formulir versi baru: label di atas, tinggi kontrol satu baris seragam, galat di dekat isian.
-    const f = el('form', 'kd-master-form'); f.noValidate = true;
-    const isian = (nama, label, tipe = 'text', extra = {}) => { const l = el('label', 'kd-field'), i = el(tipe === 'textarea' ? 'textarea' : 'input', tipe === 'textarea' ? 'ak-input kd-area' : 'ak-input'); if (tipe !== 'textarea') i.type = tipe; i.name = nama; i.id = 'kd-m-' + nama; Object.assign(i, extra); l.append(el('span', '', label), i); return l; };
-    const lStatus = el('label', 'kd-field'), sStatus = el('select', 'ak-select'); sStatus.name = 'status'; sStatus.id = 'kd-m-status'; [['aktif', 'Aktif'], ['khusus', 'Khusus'], ['ditunda', 'Ditunda'], ['nonaktif', 'Nonaktif']].forEach(([v, l]) => sStatus.append(new Option(l, v))); lStatus.append(el('span', '', 'Status'), sStatus);
-    const simpan = el('button', 'mi-btn-utama', 'Simpan versi baru'); simpan.type = 'submit';
-    const pm = el('p', 'mi-msg'); pm.setAttribute('role', 'status');
-    const kisi = el('div', 'kd-master-kisi');
-    kisi.append(isian('kode_akun', 'Kode akun (6 angka)', 'text', { inputMode: 'numeric', maxLength: 6, autocomplete: 'off' }), lStatus, isian('berlaku_mulai', 'Berlaku mulai', 'date'), isian('berlaku_sampai', 'Berlaku sampai', 'date'),
-      isian('instruksi', 'Instruksi untuk satker (1–2 kalimat, mulai dengan kata kerja)', 'textarea', { maxLength: 600, rows: 2 }), isian('alasan', 'Alasan perubahan', 'text', { maxLength: 300 }));
-    const aksi = el('div', 'kd-master-aksi'); aksi.append(simpan, pm);
-    f.append(kisi, aksi);
-    f.querySelector('#kd-m-kode_akun').addEventListener('change', (e) => { const m = terbaru.get(e.target.value + '|Telaah Akun'); if (m) { f.instruksi.value = m.instruksi || ''; sStatus.value = m.status; } });
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault(); const v = Object.fromEntries(new FormData(f));
-      const galat = (t, nama) => { pm.textContent = t; pm.className = 'mi-msg mi-gagal'; if (nama) f.querySelector('#kd-m-' + nama).focus(); };
-      if (!/^\d{6}$/.test(v.kode_akun || '')) return galat('Kode akun terdiri dari 6 angka.', 'kode_akun');
-      if (v.status === 'aktif' && (v.instruksi || '').trim().length < 5) return galat('Aturan aktif harus berisi instruksi.', 'instruksi');
-      if (v.berlaku_mulai && v.berlaku_sampai && v.berlaku_sampai < v.berlaku_mulai) return galat('Tanggal berlaku sampai tidak boleh sebelum tanggal mulai.', 'berlaku_sampai');
-      if ((v.alasan || '').trim().length < 5) return galat('Tuliskan alasan perubahan.', 'alasan');
-      simpan.disabled = true;
-      const { error: er } = await SB.from('master_instruksi').insert({ kode_akun: v.kode_akun, instruksi: (v.instruksi || '').trim() || null, status: v.status, berlaku_mulai: v.berlaku_mulai || null, berlaku_sampai: v.berlaku_sampai || null, alasan: v.alasan.trim() });
-      simpan.disabled = false;
-      if (er) return galat(pesanGalat(er));
-      pm.textContent = 'Versi baru tersimpan.'; pm.className = 'mi-msg'; f.reset(); gambarMaster();
+  /* IV-008: dialog ubah/tambah aturan dengan pratinjau dampak dan tiga cakupan penerapan. */
+  const bukaUbah = async (kode, praisi = {}) => {
+    const lama = kode ? terbaruDari(dataMaster).get(kode) : null, k0 = (lama && lama.kondisi) || {};
+    const dlg = el('dialog', 'mi-dialog ak-dlg kd-aturan-dlg'); dlg.setAttribute('aria-labelledby', 'kd-at-h');
+    const f = el('form'); f.method = 'dialog'; f.noValidate = true;
+    const judul = el('h2', '', kode ? `Ubah aturan ${kode}` : 'Tambah aturan'); judul.id = 'kd-at-h';
+    const medan = (label, node) => { const l = el('label', 'kd-field'); l.append(el('span', '', label), node); return l; };
+    const inp = (v, extra = {}) => { const i = el('input', 'ak-input'); Object.assign(i, extra); i.value = v == null ? '' : v; return i; };
+    const area = (v, n = 2, max = 600) => { const a = el('textarea', 'ak-input kd-area'); a.rows = n; a.maxLength = max; a.value = v || ''; return a; };
+    const iKode = inp(kode || '', { inputMode: 'numeric', maxLength: 6, readOnly: !!kode });
+    const iNama = inp(k0.nama_sumber || '', { maxLength: 160 }), iPemicu = inp(k0.pemicu || '', { maxLength: 300 });
+    const sStatus = el('select', 'ak-select'); [['aktif', 'Aktif'], ['khusus', 'Khusus'], ['ditunda', 'Ditunda'], ['nonaktif', 'Nonaktif']].forEach(([v, l]) => sStatus.append(new Option(l, v))); sStatus.value = praisi.status || (lama ? lama.status : 'aktif');
+    const iTind = inp(k0.tindakan || '', { maxLength: 60 }); iTind.setAttribute('list', 'kd-at-tind');
+    const dl = el('datalist'); dl.id = 'kd-at-tind'; ['Penjelasan', 'Reklasifikasi', 'Jurnal manual', 'Koreksi SSBP', 'Progres', 'Tidak terbit'].forEach((x) => dl.append(new Option(x, x)));
+    const sDaduk = el('select', 'ak-select'); [['Opsional', 'Opsional'], ['Wajib', 'Wajib'], ['Bersyarat', 'Bersyarat'], ['—', 'Tidak relevan']].forEach(([v, l]) => sDaduk.append(new Option(l, v)));
+    sDaduk.value = /^wajib/i.test(k0.daduk || '') ? 'Wajib' : /bersyarat|bila/i.test(k0.daduk || '') ? 'Bersyarat' : /^opsional/i.test(k0.daduk || '') ? 'Opsional' : (k0.daduk ? '—' : 'Opsional');
+    const iSyarat = inp(k0.syarat_daduk || (/bersyarat|bila/i.test(k0.daduk || '') ? k0.daduk : ''), { maxLength: 160, placeholder: 'Syarat singkat bila Bersyarat' });
+    const iInstr = area(lama ? lama.instruksi : '', 2, 600);
+    const iKecuali = inp((k0.kecuali_satker || []).join(', '), { maxLength: 300, placeholder: 'Kode satker dipisah koma, misalnya 119091' });
+    const iMulai = inp(lama ? lama.berlaku_mulai || '' : '', { type: 'date' }), iSampai = inp(lama ? lama.berlaku_sampai || '' : '', { type: 'date' });
+    const iAlasan = inp('', { maxLength: 300 });
+    const galat = el('p', 'mi-dialog-pesan'); galat.setAttribute('role', 'alert');
+    const langkah1 = el('div', 'kd-at-isi');
+    langkah1.append(medan('Kode akun (6 digit)', iKode), medan('Nama akun', iNama), medan('Kondisi atau pemicu', iPemicu), medan('Status', sStatus), medan('Tindakan', iTind), dl,
+      medan('Daduk', sDaduk), medan('Syarat daduk', iSyarat), medan('Instruksi untuk satker (1–2 kalimat, diawali kata kerja)', iInstr), medan('Pengecualian satker', iKecuali),
+      medan('Berlaku mulai', iMulai), medan('Berlaku sampai', iSampai), medan('Alasan perubahan (wajib)', iAlasan));
+    const langkah2 = el('div', 'kd-at-dampak'); langkah2.hidden = true;
+    const bBatal = tombol('Batal'), bKembali = tombol('Kembali'), bLanjut = tombol('Lanjut ke pratinjau dampak', 'mi-btn-utama'), bSimpan = tombol('Simpan aturan', 'mi-btn-utama');
+    bKembali.hidden = true; bSimpan.hidden = true;
+    const aksi = el('div', 'mi-dialog-aksi'); aksi.append(bBatal, bKembali, bLanjut, bSimpan);
+    f.append(judul, langkah1, langkah2, galat, aksi); dlg.append(f); (document.getElementById('mi-akar') || document.body).append(dlg);
+    dlg.addEventListener('close', () => dlg.remove()); bBatal.addEventListener('click', () => dlg.close());
+    const nilaiBaru = () => ({
+      kode: iKode.value.trim(), status: sStatus.value, instruksi: iInstr.value.trim(),
+      kondisi: { nama_sumber: iNama.value.trim() || null, pemicu: iPemicu.value.trim() || null, tindakan: iTind.value.trim() || null, daduk: sDaduk.value === 'Bersyarat' ? (iSyarat.value.trim() ? 'Bersyarat: ' + iSyarat.value.trim() : 'Bersyarat') : sDaduk.value, syarat_daduk: sDaduk.value === 'Bersyarat' ? iSyarat.value.trim() || null : null,
+        kecuali_satker: iKecuali.value.split(/[,\s]+/).map((x) => x.trim()).filter((x) => /^\d{6}$/.test(x)) },
+      mulai: iMulai.value || null, sampai: iSampai.value || null, alasan: iAlasan.value.trim()
     });
-    // I04: usulan dari SUM Telaah Akun (kolom AKUN dan KETERANGAN), ditinjau dan disimulasikan sebelum disimpan sebagai Ditunda.
-    const kSum = el('section', 'kd-sum'); kSum.id = 'kd-sum';
-    const iSum = el('input'); iSum.type = 'file'; iSum.id = 'kd-sum-berkas'; iSum.accept = '.xlsx,.csv,.tsv,.txt';
-    const lSum = el('label', 'kd-unggah kd-zona'); lSum.append(el('span', '', 'Pilih workbook atau sheet SUM Telaah Akun. Hanya kolom AKUN (teks) dan KETERANGAN yang dipakai; jawaban satker dan catatan pemeriksa tidak dipakai.'), iSum);
-    const hSum = el('div', 'kd-hasil'); hSum.id = 'kd-sum-hasil';
-    const pSum = el('p', 'mi-msg'); pSum.setAttribute('role', 'status');
-    const LABEL_H = { sama: 'Sama', usulan: 'Usulan baru', baru: 'Kode baru', kosong: 'Keterangan kosong', kode_tidak_sah: 'Kode tidak sah', ganda: 'Kode ganda', terlalu_panjang: 'Perlu diringkas', status_beda: 'Status berbeda' };
-    const simulasi = async (kode, wadah) => {
-      const { data: r, error: e } = await SB.rpc('simulasi_master', { p_kode: kode });
-      if (e) { wadah.textContent = pesanGalat(e); return; }
-      const ts = tabel(['Satker', 'Baris', 'Nilai']);
-      isiBaris(ts.tb, r.satker.map((x) => [`${x.kode_satker} ${x.nama_satker}`, fmt(x.baris), fmt(x.nilai)]), 'Tidak ada satker dengan saldo Telaah Akun untuk kode ini pada posisi aktif.', 3);
-      wadah.replaceChildren(el('h4', '', `Simulasi ${kode} · versi ${r.versi || '-'} (${LABEL_ST[r.status_master] || 'belum ada'})${r.berlaku_sekarang ? '' : ': belum memberi tugas sampai diaktifkan'}`), ts.w,
-        ...(r.dikecualikan.length ? [el('p', 'kd-ket', `Dikecualikan: ${r.dikecualikan.map((x) => x.kode_satker).join(', ')}.`)] : []));
+    const periksa = (v) => {
+      if (!/^\d{6}$/.test(v.kode)) return ['Kode akun terdiri dari 6 angka.', iKode];
+      if (!kode && terbaruDari(dataMaster).has(v.kode)) return ['Kode ini sudah ada. Ubah lewat ikon pensil pada barisnya.', iKode];
+      if ((v.status === 'aktif' || v.status === 'khusus') && v.instruksi.length < 5) return ['Aturan aktif harus berisi instruksi.', iInstr];
+      if (v.instruksi && (v.instruksi.match(/[.!?](\s|$)/g) || []).length > 2) return ['Ringkas instruksi menjadi 1–2 kalimat.', iInstr];
+      if (/https?:\/\//i.test(v.instruksi)) return ['Instruksi tidak boleh berisi tautan.', iInstr];
+      if (v.mulai && v.sampai && v.sampai < v.mulai) return ['Tanggal berlaku sampai tidak boleh sebelum tanggal mulai.', iSampai];
+      if (v.alasan.length < 5) return ['Tuliskan alasan perubahan.', iAlasan];
+      return null;
     };
-    iSum.addEventListener('change', async () => {
-      const fl = iSum.files[0]; if (!fl || !window.AK_CETAKAN) return;
-      pSum.textContent = 'Membaca SUM…'; hSum.replaceChildren();
-      try {
-        const b = await window.AK_CETAKAN.bacaBerkas(fl.name, await fl.arrayBuffer());
-        const sh = b.sheets.find((x) => x.jenis === 'SUM Telaah Akun');
-        if (!sh) { pSum.textContent = 'Sheet SUM Telaah Akun tidak ditemukan (judul kolom AKUN, URAIAN AKUN, KETERANGAN, TELAAH, NERACA, SELISIH).'; return; }
-        const baris = window.AK_CETAKAN.bacaSum(sh).map((x) => ({ kode_akun: x.kode_akun, uraian: x.uraian, keterangan: x.keterangan, baris: x.baris }));
-        const { data: r, error: e } = await SB.rpc('tinjau_master_sum', { p_baris: baris });
-        if (e) { pSum.textContent = pesanGalat(e); return; }
-        pSum.textContent = '';
-        const hitungH = {}; r.baris.forEach((x) => { hitungH[x.hasil] = (hitungH[x.hasil] || 0) + 1; });
-        const ringkas = el('p', 'kd-ket', `${fmt(r.baris.length)} baris SUM · ` + Object.entries(hitungH).map(([k, n]) => `${LABEL_H[k] || k} ${fmt(n)}`).join(' · ') + (r.bentrok.length ? ` · aturan aktif tumpang tindih: ${r.bentrok.join(', ')}` : ''));
-        const tt = tabel(['Kode', 'Hasil', 'Berlaku sekarang', 'Usulan dari SUM', 'Alasan', '']);
-        const simWadah = el('div', 'kd-sim'); simWadah.id = 'kd-sum-sim';
-        isiBaris(tt.tb, r.baris.map((x) => { const bS = tombol('Simulasi'); bS.disabled = !/^\d{6}$/.test(x.kode_akun); bS.addEventListener('click', () => simulasi(x.kode_akun, simWadah));
-          return [x.kode_akun, LABEL_H[x.hasil] || x.hasil, x.instruksi_berlaku || '-', x.usulan || '-', x.alasan || '', bS]; }), 'Tidak ada baris.', 6);
-        const nUsul = r.baris.filter((x) => x.hasil === 'usulan' || x.hasil === 'baru').length;
-        const lA = el('label', 'kd-field'), iA = el('input', 'ak-input'); iA.id = 'kd-sum-alasan'; iA.maxLength = 300; lA.append(el('span', '', 'Alasan usulan'), iA);
-        const bU = tombol(`Simpan ${fmt(nUsul)} usulan sebagai Ditunda`, 'mi-btn-utama'); bU.id = 'kd-sum-usulkan'; bU.disabled = !nUsul;
-        bU.addEventListener('click', async () => {
-          if (iA.value.trim().length < 5) { pSum.textContent = 'Tuliskan alasan usulan.'; iA.focus(); return; }
-          bU.disabled = true;
-          const { data: u, error: e2 } = await SB.rpc('usulkan_master', { p_baris: baris, p_alasan: iA.value.trim() });
-          bU.disabled = false;
-          if (e2) { pSum.textContent = pesanGalat(e2); return; }
-          pSum.textContent = `${fmt(u.ditunda)} usulan tersimpan sebagai Ditunda; ${fmt(u.dilewati)} baris tidak diusulkan. Aktifkan satu per satu lewat formulir di bawah setelah ditinjau.`;
-          gambarMaster();
-        });
-        hSum.replaceChildren(ringkas, tt.w, simWadah, lA, bU);
-      } catch (er) { pSum.textContent = 'Berkas SUM tidak bisa dibaca: ' + String(er.message || er); }
-      finally { iSum.value = ''; }
+    let dampak = null, token = null;
+    bLanjut.addEventListener('click', async () => {
+      const v = nilaiBaru(), g = periksa(v); galat.textContent = '';
+      if (g) { galat.textContent = g[0]; g[1].setAttribute('aria-invalid', 'true'); g[1].focus(); return; }
+      bLanjut.disabled = true; dampak = null;
+      try { const r = await SB.rpc('dampak_aturan', { p_kode: v.kode }); if (!r.error) dampak = r.data; } catch (e) { /* tanpa pratinjau angka */ }
+      bLanjut.disabled = false;
+      const d = dampak || {}, n = (k) => (d[k] || { temuan: 0, satker: 0 });
+      const radio = (val, label, ket) => { const l = el('label', 'ak-cek kd-at-radio'), r = el('input'); r.type = 'radio'; r.name = 'kd-at-cakupan'; r.value = val; r.checked = val === 'berikutnya'; l.append(r, el('span', '', label), el('small', 'kd-ket', ' ' + ket)); return l; };
+      const banding = tabel(['Bagian', 'Sebelum', 'Sesudah']);
+      const lk = lama && lama.kondisi || {};
+      isiBaris(banding.tb, [['Status', lama ? LABEL_ST[lama.status] : '–', LABEL_ST[v.status]], ['Tindakan', lk.tindakan || '–', v.kondisi.tindakan || '–'], ['Daduk', lk.daduk || '–', v.kondisi.daduk || '–'], ['Instruksi', lama ? lama.instruksi || '–' : '–', v.instruksi || '–'], ['Berlaku', lama ? berlakuTeks(lama) : '–', berlakuTeks({ berlaku_mulai: v.mulai, berlaku_sampai: v.sampai })]]
+        .filter((x) => x[1] !== x[2] || x[0] === 'Instruksi'), '', 3);
+      const risiko = lama && ((lk.daduk || '') !== (v.kondisi.daduk || '') || (lama.status !== v.status)) ? el('p', 'mi-msg ak-warn', 'Perubahan ini mengubah syarat (status atau daduk). Jawaban dan bukti yang sudah dikirim tetap tersimpan; temuan yang sudah selesai tidak dibuka ulang.') : null;
+      const fs = el('fieldset', 'kd-at-cakupan'); fs.append(el('legend', '', 'Terapkan perubahan ke'),
+        radio('berikutnya', 'Hanya penerbitan berikutnya', '(bawaan)'),
+        radio('belum_jawab', 'Berikutnya serta temuan aktif yang belum dijawab', `${fmt(n('belum').temuan)} temuan · ${fmt(n('belum').satker)} satker`),
+        radio('semua_aktif', 'Berikutnya serta seluruh temuan aktif, termasuk Menunggu Verifikasi', `${fmt(n('semua_aktif').temuan)} temuan · ${fmt(n('semua_aktif').satker)} satker`));
+      langkah2.replaceChildren(el('h3', '', 'Pratinjau dampak'), ...(dampak ? [el('p', 'kd-ket', `Temuan selesai (${fmt(n('selesai').temuan)}) tetap selesai pada pilihan apa pun.`)] : [el('p', 'mi-msg ak-warn', 'Jumlah temuan terdampak belum dapat dihitung. Pilihan penerapan tetap divalidasi di server.')]), banding.w, ...(risiko ? [risiko] : []), fs);
+      langkah1.hidden = true; langkah2.hidden = false; bLanjut.hidden = true; bKembali.hidden = false; bSimpan.hidden = false;
+      token = token || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
     });
-    kSum.append(el('h3', '', 'Usulan dari SUM Telaah Akun'), lSum, hSum, pSum);
-    kMaster.append(bar, info, t.w, kSum, el('h3', '', 'Tambah atau ubah aturan'), f);
+    bKembali.addEventListener('click', () => { langkah1.hidden = false; langkah2.hidden = true; bLanjut.hidden = false; bKembali.hidden = true; bSimpan.hidden = true; });
+    bSimpan.addEventListener('click', async () => {
+      const v = nilaiBaru(), cak = (f.querySelector('input[name=kd-at-cakupan]:checked') || {}).value || 'berikutnya';
+      bSimpan.disabled = true; galat.textContent = '';
+      const { data: r, error: er } = await SB.rpc('simpan_aturan', { p_kode: v.kode, p_versi_dasar: lama ? lama.versi : 0, p_status: v.status, p_instruksi: v.instruksi || null, p_kondisi: v.kondisi, p_mulai: v.mulai, p_sampai: v.sampai, p_alasan: v.alasan, p_cakupan: cak, p_token: token });
+      bSimpan.disabled = false;
+      if (er) {
+        if (/sudah diubah admin lain/i.test(er.message || '')) {
+          galat.textContent = 'Aturan ini sudah diubah admin lain. Isian Anda tidak disimpan; tinjau versi terbaru di Riwayat lalu ulangi.';
+          const bR = tombol('Lihat riwayat'); bR.addEventListener('click', () => { dlg.close(); bukaRiwayatAturan(v.kode); }); galat.append(' ', bR); return;
+        }
+        galat.textContent = pesanGalat(er); return;
+      }
+      dlg.close();
+      const ket = r && r.temuan ? ` Diterapkan ke ${fmt(r.temuan)} temuan aktif di ${fmt(r.satker)} satker; notifikasi dikirim sekali per satker.` : '';
+      await gambarMaster();
+      const pm = el('p', 'mi-msg', `Aturan ${v.kode} tersimpan sebagai v${r ? r.versi : ''}.${ket}`); pm.setAttribute('role', 'status'); kMaster.insertBefore(pm, kMaster.children[1] || null);
+    });
+    dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', '');
+    (kode ? iNama : iKode).focus();
+  };
+
+  /* IV-009: riwayat versi per kode, hanya baca, dengan pembanding dua versi. */
+  const bukaRiwayatAturan = (kode) => {
+    const list = dataMaster.filter((m) => m.kode_akun === kode).sort((a, b) => b.versi - a.versi);
+    const dlg = el('dialog', 'mi-dialog ak-dlg'); dlg.setAttribute('aria-labelledby', 'kd-rw-h');
+    const h = el('h2', '', `Riwayat aturan ${kode}`); h.id = 'kd-rw-h';
+    const t = tabel(['Versi', 'Status', 'Berlaku', 'Dicatat', 'Pengubah', 'Alasan', 'Cakupan dampak']);
+    const CAK = { berikutnya: 'Penerbitan berikutnya', belum_jawab: 'Juga temuan belum dijawab', semua_aktif: 'Juga seluruh temuan aktif' };
+    isiBaris(t.tb, list.map((m) => ['v' + m.versi, LABEL_ST[m.status] || m.status, berlakuTeks(m), tgl(m.created_at), profil.get(m.diubah_oleh) || '–', m.alasan || '', (CAK[m.cakupan_dampak] || '–') + (m.dampak && m.dampak.temuan ? ` (${fmt(m.dampak.temuan)} temuan)` : '')]), 'Belum ada versi.', 7);
+    const sA = el('select', 'ak-select'), sB = el('select', 'ak-select');
+    list.forEach((m, i) => { sA.append(new Option('v' + m.versi, String(m.versi))); sB.append(new Option('v' + m.versi, String(m.versi))); }); if (list[1]) sA.value = String(list[1].versi);
+    const banding = el('div');
+    const gambarBanding = () => {
+      const a = list.find((m) => String(m.versi) === sA.value), b = list.find((m) => String(m.versi) === sB.value); if (!a || !b) return;
+      const ka = a.kondisi || {}, kb = b.kondisi || {}, tb = tabel(['Field', 'v' + a.versi, 'v' + b.versi]);
+      const baris = [['Status', LABEL_ST[a.status], LABEL_ST[b.status]], ['Instruksi', a.instruksi || '–', b.instruksi || '–'], ['Berlaku', berlakuTeks(a), berlakuTeks(b)], ...['nama_sumber', 'pemicu', 'tindakan', 'daduk'].map((x) => [x.replace('_', ' '), ka[x] || '–', kb[x] || '–']), ['Pengecualian', (ka.kecuali_satker || []).join(', ') || '–', (kb.kecuali_satker || []).join(', ') || '–']];
+      isiBaris(tb.tb, baris.map((r) => r[1] === r[2] ? r : [el('b', '', r[0]), r[1], r[2]]), '', 3); banding.replaceChildren(tb.w);
+    };
+    sA.addEventListener('change', gambarBanding); sB.addEventListener('change', gambarBanding);
+    const alat = el('div', 'reg-alat'); alat.append(el('span', '', 'Bandingkan'), sA, el('span', '', 'dengan'), sB);
+    const tutup = tombol('Tutup'); tutup.addEventListener('click', () => dlg.close());
+    const aksi = el('div', 'mi-dialog-aksi'); aksi.append(tutup);
+    dlg.append(h, el('p', 'kd-ket', 'Riwayat tidak dapat disunting. Waktu pencatatan berbeda dari tanggal berlaku; permintaan lama tetap merujuk redaksi saat itu.'), t.w, ...(list.length > 1 ? [el('h3', '', 'Pembanding dua versi'), alat, banding] : []), aksi);
+    (document.getElementById('mi-akar') || document.body).append(dlg); dlg.addEventListener('close', () => dlg.remove());
+    dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); gambarBanding();
   };
 
   let dimuat = false;

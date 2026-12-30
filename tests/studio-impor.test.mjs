@@ -170,16 +170,21 @@ test('N473.1 / N476.1 delapan lampiran wajib: berkas sumber dipakai ulang, BMN k
   const isi = (j, nama, isiBerkas) => { const inp = d.querySelector(`input[data-wajib-file="${j}"]`); Object.defineProperty(inp, 'files', { value: [new w.File([isiBerkas], nama, { type: 'application/pdf' })], configurable: true }); inp.dispatchEvent(new w.Event('change')); };
   isi('bmn', 'bmn-kosong.pdf', ''); await jeda(120);
   assert.equal(L.wajibStatus('bmn').ok, false, 'berkas kosong tidak lolos');
-  for (const j of ['lra', 'nr', 'lo', 'lpe', 'nck', 'kkt']) { isi(j, j + '.pdf', '%PDF-1.4 fiktif'); await jeda(60); }
+  // IV-068: delapan sumber (KK dibuat Studio, tidak diunggah); BMN dokumen wajib tambahan dihitung terpisah.
+  assert.equal(d.querySelector('input[data-wajib-file="kkt"]'), null, 'KK tidak diminta diunggah');
+  for (const j of ['lra', 'nr', 'lo', 'lpe', 'nck', 'ncaw']) { isi(j, j + '.pdf', '%PDF-1.4 fiktif'); await jeda(60); }
   assert.equal(L.wajib(), 7);
-  isi('bmn', 'bmn-smt1.pdf', '%PDF-1.4 fiktif'); await jeda(120);
+  assert.ok(L.kurang().some((x) => /Realisasi Pendapatan dan Belanja per Akun \(wajib\)/.test(x)));
+  isi('rak', 'rak.pdf', '%PDF-1.4 fiktif'); await jeda(60);
   assert.equal(L.wajib(), 8);
+  isi('bmn', 'bmn-smt1.pdf', '%PDF-1.4 fiktif'); await jeda(120);
+  assert.equal(L.wajib(), 8, 'BMN tidak termasuk delapan sumber');
   const id = (k, v) => { const e = d.querySelector(`[data-i="${k}"]`); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); };
   id('jenis', [...d.querySelectorAll('[data-i="jenis"] option')].find((o) => /Triwulan/.test(o.textContent)).value); await jeda(80);
   assert.match(d.getElementById('lampWajib').textContent, /Laporan BMN Semester I tahun anggaran yang sama/);
   const p0 = w.akProgres(); assert.ok(p0.total > 0 && p0.persen < 100);
   d.querySelector('[data-wajib="bmn"] button:last-of-type').click(); await jeda(80);
-  assert.equal(L.wajib(), 7); assert.ok(w.akProgres().terpenuhi < p0.terpenuhi, 'progres turun saat lampiran wajib dihapus');
+  assert.equal(L.wajib(), 8); assert.ok(w.akProgres().terpenuhi < p0.terpenuhi, 'progres turun saat lampiran wajib dihapus');
   assert.ok(L.kurang().some((x) => /Barang Milik Negara \(wajib\)/.test(x)), 'final tertahan');
 });
 

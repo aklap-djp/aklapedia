@@ -18,20 +18,16 @@ test('A05.3 video sah, URL kosong, rusak, halaman pencarian, belum diperiksa; re
   assert.equal(v('https://www.youtube.com/results?search_query=jurnal+akrual').alasan, 'Halaman pencarian, bukan video');
   assert.equal(v('https://www.google.com/search?q=video+jurnal').alasan, 'Halaman pencarian, bukan video');
   assert.equal(v('https://www.youtube.com/watch?v=abcdEFGh123', null).alasan, 'Belum diperiksa');
-  // Kamus: pemetaan video bermasalah tidak memunculkan tombol dan tercatat; yang sah tampil.
-  const E = ((w.AK_KAMUS || {}).entri || []).find((e) => (e.jenis || []).length === 1);
-  assert.ok(E, 'ada entri Kamus satu jenis');
-  const ts = E.id, jn = E.jenis[0];
-  w.AK_PETA = [
-    { id: 901, jenis: jn, akun: null, tujuan: 'video', nilai: 'https://www.youtube.com/results?search_query=x', diperiksa: '2026-12-20', aktif: true, label: 'Video cari' },
-    { id: 902, jenis: jn, akun: null, tujuan: 'video', nilai: 'https://www.youtube.com/watch?v=abcdEFGh123', diperiksa: '2026-12-20', aktif: true, label: 'Video sah' }
-  ];
-  w.location.hash = '#hal=hal-buku&ts=' + ts; await T.jeda(300);
-  const tombol = [...d.querySelectorAll('#hal-buku a.aj-tombol')].map((a) => a.textContent);
-  {
-    assert.ok(tombol.includes('Video sah'), 'video sah tampil: ' + tombol);
-    assert.ok(!tombol.includes('Video cari'), 'halaman pencarian tidak ditampilkan sebagai video');
-    assert.ok(w.AK.tautanBermasalah.some((t) => t.id === 901 && /pencarian/.test(t.alasan)), 'tautan bermasalah tercatat');
-  }
-  assert.deepEqual(galat, []);
+  // IV-037: video per topik dari paket; pemutar hanya dimuat saat diklik, tautan YouTube langsung selalu ada.
+  w.location.hash = '#hal=hal-buku&ts=ts-040'; await T.jeda(300);
+  const kartu = [...d.querySelectorAll('#hal-buku .ts-video-kartu')];
+  assert.equal(kartu.length, 2, 'ts-040 punya dua posisi video');
+  assert.equal(d.querySelectorAll('#hal-buku iframe').length, 0, 'tanpa pemutar sebelum diklik');
+  const href = kartu.map((k) => k.querySelector('a').href);
+  assert.ok(href.some((h) => /t=37s/.test(h)) && href.some((h) => /t=92s/.test(h)), 'detik 37 dan 92 berbeda: ' + href);
+  kartu[0].querySelector('button').click(); assert.equal(d.querySelectorAll('#hal-buku iframe').length, 1);
+  const tanpa = (w.AK_KAMUS.entri || []).find((e) => !w.AK.videoTopik(e.id).length);
+  w.location.hash = '#hal=hal-buku&ts=' + tanpa.id; await T.jeda(300);
+  assert.equal(d.querySelectorAll('#hal-buku .ts-video').length, 0, 'topik tanpa video tanpa placeholder');
+  assert.deepEqual(galat.filter((g) => !/Could not load iframe/.test(g)), []); // lingkungan uji tanpa internet
 });

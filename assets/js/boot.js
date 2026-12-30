@@ -17,6 +17,11 @@
   const JENIS = ['Aset Belum Detil', 'Aset Belum Valprove', 'TKI-TMI Ast', 'Persediaan Belum Detil', 'Persediaan Belum Approve', 'TDK', 'Belum Catat SP2D Koreksi', 'TK-TM Ast',
     'Kode Akun vs BMN', 'Kode Akun vs Persediaan', 'Saldo Tidak Normal', 'Pagu Minus', 'TGR Belum Settlement', 'UYBDT', 'Telaah Akun', 'Jurnal Manual'];
 
+  /* IV-006: daftar jenis dari katalog bila ada (nama saat terbit tetap dipakai riwayat), selain itu 16 jenis bawaan. */
+  const jenisAktif = () => { const K = window.AK_KATALOG; if (!K) return JENIS; const pos = (window.MI_META || {}).posisi || new Date().toISOString().slice(0, 10);
+    const a = K.filter((x) => x.berlaku_mulai <= pos && (x.status === 'aktif' || (x.berlaku_sampai && x.berlaku_sampai >= pos))).map((x) => x.nama); return [...JENIS.filter((j) => a.includes(j) || !K.some((x) => x.nama === j)), ...a.filter((j) => !JENIS.includes(j))]; };
+  window.AK_JENIS_AKTIF = jenisAktif;
+
   /* Mengambil seluruh baris sebuah tabel per halaman 1.000 baris (batas bawaan Data API). */
   const semua = async (tabel, kolom, urut) => {
     const out = [];
@@ -40,6 +45,11 @@
       sb.rpc('akses_saya')
     ]);
     for (const r of [posisi, kabar, akses]) if (r.error) throw r.error;
+    /* IV-006: katalog Jenis Telaah berversi. Tabel belum ada atau gagal dibaca = pakai 16 jenis bawaan (tidak memblokir Monitor). */
+    try {
+      const k = await sb.from('jenis_telaah').select('kode,nama,frekuensi,status,berlaku_mulai,berlaku_sampai,versi,profil,kolom,instruksi,sumber').order('versi', { ascending: true });
+      if (!k.error && k.data && k.data.length) { const t = new Map(); k.data.forEach((x) => t.set(x.kode, x)); window.AK_KATALOG = [...t.values()]; window.AK_KATALOG_RIWAYAT = k.data; }
+    } catch (e) { /* katalog opsional */ }
     const p = (posisi.data || [])[0];
     window.MI_META = p ? { posisi: p.posisi, jam: p.jam || '', contoh: p.contoh === true, ...(p.posisi_jenis && Object.keys(p.posisi_jenis).length ? { posisi_jenis: p.posisi_jenis } : {}) } : { posisi: '', jam: '', contoh: false };
     const S = new Map(satker.map((s) => [s.kode_satker, s]));
@@ -47,7 +57,7 @@
       rekap: rekap.map((r) => {
         const s = S.get(r.kode_satker) || {};
         const o = { no: r.no, kode_kanwil: s.kode_kanwil, wilayah: s.wilayah, kode_satker: r.kode_satker, nama_satker: s.nama_satker, status_rekon: r.status_rekon, kelompok_status: r.kelompok_status };
-        for (const j of JENIS) o[j] = Number((r.jumlah || {})[j]) || 0;
+        for (const j of jenisAktif()) o[j] = Number((r.jumlah || {})[j]) || 0;
         for (const [k, v] of Object.entries(r.jumlah || {})) if (!(k in o)) o[k] = v;
         o.total = r.total; return o;
       }),
@@ -72,7 +82,10 @@
     window.AK_AKSES = { status: pengelola || cakupan.some((x) => x.scope_type === 'nasional') ? 'nasional' : !cakupan.length ? 'belum' : 'terbatas', peran, cakupan, wilayah };
   };
 
-  const muatSkrip = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat ' + src)); document.body.append(s); });
+  /* IV-039: setiap skrip dimuat dengan versi build supaya sesi lama dan baru memakai kode yang sama. */
+  const VERSI = ((window.AKLAP_CONFIG || {}).versi || 'dev').replace(/[^\w.-]/g, '');
+  window.AK_VERSI = VERSI;
+  const muatSkrip = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + (VERSI !== 'dev' ? '?v=' + VERSI : ''); s.async = false; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat ' + src)); document.body.append(s); });
   const gabungKabar = () => {
     const K = window.AK_KONTEN && window.AK_KONTEN['hal-update'];
     if (!K || !window.AK_KABAR_DB || !window.AK_KABAR_DB.length) return;

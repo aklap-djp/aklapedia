@@ -13,7 +13,9 @@
     ['pine', 'Pine & Mint', '#163D36', '#166453', '#71314D', '#ACEDD2', 'pinus'],
     ['plum', 'Plum & Lilac', '#39213F', '#693473', '#833556', '#EAD0FA', 'kelopak'],
     ['graphite', 'Graphite & Blush', '#28262D', '#514B58', '#783145', '#FFD5E1', 'lingkaran'],
-    ['espresso', 'Espresso & Peach', '#422B27', '#80493B', '#84374B', '#FFD5BF', 'gelombang']
+    ['espresso', 'Espresso & Peach', '#422B27', '#80493B', '#84374B', '#FFD5BF', 'gelombang'],
+    /* IV-072: skema opsional, hanya palet. Latar, kartu dan teks diatur token CSS [data-skema=sage-ivory]; tanpa motif. */
+    ['sage-ivory', 'Sage & Ivory', '#465C47', '#748B6F', '#A08064', '#F5E5C5', 'tanpa']
   ];
   const AWAL = { id: 'cobalt' };
   /* A04: Mix & Match dapat memakai motif tema mana pun atau mematikannya. */

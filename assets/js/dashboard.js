@@ -488,16 +488,13 @@
       w.append(t);
     }
     if (b.status === 'kembali' && b.kep.catatan) { const c = document.createElement('p'); c.className = 'ak-verif-alasan'; c.textContent = 'Alasan: ' + b.kep.catatan; w.append(c); }
-    const jml = (TL.riwayat.get(r.id) || []).length;
-    if (jml) {
-      const h = document.createElement('button'); h.type = 'button'; h.className = 'mi-konsul ak-riwayat-btn'; h.textContent = `Riwayat (${jml})`; h.dataset.idBaris = r.id;
-      h.setAttribute('aria-label', `Riwayat kiriman dan keputusan, ${jml} catatan`);
-      h.addEventListener('click', (ev) => { ev.stopPropagation(); bukaRiwayat(r); }); w.append(h);
-    }
-    if (TL.verifikasi && b.status === 'tunggu' && penelaah()) {
-      const v = document.createElement('button'); v.type = 'button'; v.className = 'mi-konsul ak-verif-btn'; v.textContent = 'Verifikasi'; v.dataset.idBaris = r.id;
-      v.addEventListener('click', (ev) => { ev.stopPropagation(); bukaVerif(r, b); }); w.append(v);
-    }
+    /* IV-003: komponen aksi ikon yang sama dengan tabel Verifikasi. */
+    const jml = (TL.riwayat.get(r.id) || []).length, objek = r.dokumen || r.uraian || r.jenis || '';
+    const vb = TL.verifikasi && b.status === 'tunggu' && penelaah() ? window.AK.tombolIkon('verifikasi', 'Verifikasi', () => bukaVerif(r, b), { objek, utama: true }) : null;
+    const hb = jml ? window.AK.tombolIkon('riwayat', `Riwayat (${jml})`, () => bukaRiwayat(r), { objek }) : null;
+    if (vb) vb.classList.add('ak-verif-btn'), vb.dataset.idBaris = r.id;
+    if (hb) hb.classList.add('ak-riwayat-btn'), hb.dataset.idBaris = r.id;
+    if (vb || hb) w.append(window.AK.deretAksi(vb, hb));
     return w;
   };
   const wib = (v) => { try { return new Date(v).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB'; } catch (e) { return String(v || ''); } };

@@ -202,7 +202,7 @@
     data('Dikurasi', tglKurasi); data('Status keberlakuan', arsip(r) ? 'Dicabut atau diganti. Lihat relasi antarregulasi.' : punya(r, 'dicabut') || punya(r, 'diganti') ? 'Ada pencabutan atau penggantian. Lihat relasi antarregulasi.' : 'Belum diverifikasi per dokumen. Periksa naskah di sumber resminya.');
     blok('Data dokumen', dl);
     const terkait = window.AK.kamusUntukRegulasi ? window.AK.kamusUntukRegulasi(r.id) : [];
-    if (terkait.length) { const x = el('ul', 'reg-balik'); x.append(...terkait.map((a) => { const li = el('li'); li.append(a); return li; })); blok('Terkait di Kamus Troubleshooting', x); }
+    if (terkait.length) { const x = el('ul', 'reg-balik'); x.append(...terkait.map((a) => { const li = el('li'); li.append(a); return li; })); blok('Terkait di Troubleshooting', x); }
     if (r.kata_kunci.length) { const x = el('div', 'reg-relasis'); x.append(...r.kata_kunci.map((t) => el('span', 'reg-kunci', t))); blok('Kata kunci', x); }
     const u = el('p', 'reg-url', r.url || ''); blok('Sumber', sumber(r), u);
     k.append(el('p', 'mi-note', D.keterangan));

@@ -33,7 +33,7 @@ test('H01 Beranda satker: identitas, tiga angka dengan sasaran berbeda, nol/tanp
   assert.equal(st[2].disabled, true); assert.equal(st[2].querySelector('.z-stat-n').textContent, '0'); assert.match(st[2].getAttribute('aria-label'), /Belum ada transaksi/);
   assert.equal(d.getElementById('z-sat'), null, 'panel Satker saya dihapus'); assert.equal(d.getElementById('z-news'), null, 'panel kabar dihapus');
   assert.doesNotMatch(d.getElementById('depan').textContent, /\d+%/, 'tanpa persen fiktif');
-  assert.match(d.getElementById('z-draf').textContent, /Belum ada draf terbuka/);
+  assert.match(d.getElementById('z-draf').textContent, /Susun Laporan Keuangan satuan kerja Anda/); // IV-002
   // Perlu Tindak Lanjut: Cek Telaah satker sendiri dengan baris yang belum dijawab.
   st[0].click(); await T.jeda(200);
   let p = w.dash.params(); assert.equal(p.hal, 'hal-satker'); assert.equal(p.tl, 'perlu'); assert.equal(p.satker, sk.kode_satker);
@@ -109,7 +109,7 @@ test('U01 Tema per pengguna: tujuh tema + Mix & Match, tersimpan per akun, kemba
   const app = d.querySelector('.mi-app');
   d.getElementById('ak-skema-btn').click();
   const opsi = [...d.querySelectorAll('#ak-skema input[name="ak-skema"]')].map((r) => r.value);
-  assert.deepEqual(opsi, ['cobalt', 'garnet', 'matcha', 'pine', 'plum', 'graphite', 'espresso', 'mix']);
+  assert.deepEqual(opsi, ['cobalt', 'garnet', 'matcha', 'pine', 'plum', 'graphite', 'espresso', 'sage-ivory', 'mix']); // IV-072 Sage & Ivory
   assert.equal(app.dataset.skema, undefined, 'bawaan Cobalt & Violet');
   const r = d.getElementById('ak-skema-garnet'); r.checked = true; r.dispatchEvent(new w.Event('change'));
   assert.equal(app.dataset.skema, 'garnet'); assert.equal(app.style.getPropertyValue('--z-mon'), '#90151B');

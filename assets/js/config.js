@@ -11,5 +11,6 @@ window.AKLAP_CONFIG = {
   sesiMaksJam: 12,          // batas absolut juga ditegakkan di basis data (aklap.sesi_sah)
   otpMenit: 10,
   kirimUlangDetik: 60,
-  passwordMin: 8
+  passwordMin: 8,
+  versi: 'dev'              // IV-039: diisi SHA build oleh workflow Deploy Pages; dipakai untuk memecah cache aset
 };

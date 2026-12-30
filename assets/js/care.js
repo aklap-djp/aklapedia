@@ -141,12 +141,12 @@
     const tp = window.AK.dariPeta ? window.AK.dariPeta('care', jenis, akun || '')[0] : null; if (tp && TOPIK.includes(tp.nilai)) q('topik').value = tp.nilai;
     const catatan = [];
     if (s && jenis === 'TDK' && window.AK.rekon) { const k = window.AK.rekon(s.kode); if (k && k.perlu) catatan.push(`Catatan Aklapedia: status rekonsiliasi di Rekap (${k.rekap.teks}) dan pada rincian TDK (${k.tdk.teks}) perlu dikonfirmasi. ${k.tdk.periode ? `Status pada rincian TDK berasal dari ${k.tdk.dokumen || k.tdk.periode.teks}.` : ''}`.trim()); }
-    if (panduan && !baris && !kosong) q('uraian').value = `Permasalahan: ${panduan} (Kamus Troubleshooting)\n\nPertanyaan: `;
+    if (panduan && !baris && !kosong) q('uraian').value = `Permasalahan: ${panduan} (Troubleshooting)\n\nPertanyaan: `;
     if (kosong) q('uraian').value = [`Rekap Aklapedia mencatat ${Number(kosong.jumlah).toLocaleString('id-ID')} Outstanding Issue ${jenis} untuk satker ini, tetapi rinciannya belum tersedia di Aklapedia.`, ...catatan].join('\n') + '\n\nMohon informasi rinciannya.\n\nPertanyaan: ';
     if (baris) {
       const ragu = (window.AK.mutu.RAGU_URAIAN || {})[jenis];
       q('akun').value = (/\bakun\s+(\d{6})\b/i.exec(`${baris.dokumen || ''} ${baris.uraian || ''}`) || [])[1] || (/^\d{6}$/.test(akun || '') ? akun : '');
-      q('uraian').value = [panduan && `Permasalahan: ${panduan} (Kamus Troubleshooting)`, baris.dokumen && `Dokumen: ${baris.dokumen}${/^\d{2}-/.test(baris.tanggal || '') ? `, ${baris.tanggal}` : ''}`,
+      q('uraian').value = [panduan && `Permasalahan: ${panduan} (Troubleshooting)`, baris.dokumen && `Dokumen: ${baris.dokumen}${/^\d{2}-/.test(baris.tanggal || '') ? `, ${baris.tanggal}` : ''}`,
         baris.uraian && (ragu ? 'Uraian: tidak disalin karena uraian sumber jenis ini sedang diverifikasi penelaah.' : `Uraian: ${baris.uraian}`), nilai(baris.nilai) && `Nilai: ${nilai(baris.nilai)}`, baris.tindakan && `Catatan penelaah: ${baris.tindakan}`, ...catatan].filter(Boolean).join('\n') + '\n\nPertanyaan: ';
     }
     if (s) { pakaiSatker(s, true); terakhir = window.dash.params().satker || ''; } else segarkan();

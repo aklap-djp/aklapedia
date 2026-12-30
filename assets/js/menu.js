@@ -10,8 +10,8 @@ window.AK_MENU = [
     { hal: 'hal-lo', label: 'Monitoring LO' }
   ] },
   { id: 'lk', label: 'Aklap Studio', judul: 'Studio Laporan Keuangan', ikon: 'lk', ket: 'Susun dan periksa LK UAKPA', anak: [{ hal: 'hal-lk', label: 'Studio Laporan Keuangan' }] },
-  { id: 'library', label: 'Aklap Library', ikon: 'buku', ket: 'Kamus Troubleshooting, istilah, dan regulasi', anak: [
-    { hal: 'hal-buku', label: 'Kamus Troubleshooting' },
+  { id: 'library', label: 'Aklap Library', ikon: 'buku', ket: 'Troubleshooting, istilah, dan regulasi', anak: [
+    { hal: 'hal-buku', label: 'Troubleshooting' },
     { hal: 'hal-istilah', label: 'Panduan Istilah' },
     { hal: 'hal-regulasi', label: 'Regulasi' }
   ] },
@@ -35,6 +35,7 @@ window.AK_MENU = [
   /* Tahap F (III-196–210): LK Eselon I bersama untuk Admin Aklap dan Super Admin. */
   if (peran.includes('super_admin') || peran.includes('admin_aklap')) {
     const st = window.AK_MENU.find((x) => x.id === 'lk');
-    if (st) st.anak = [{ hal: 'hal-lk', label: 'LK UAKPA' }, { hal: 'hal-lk-e1', label: 'LK Eselon I' }];
+    /* IV-034: pusat langsung ke LK Eselon I, tanpa pemilih LK UAKPA. */
+    if (st) { st.anak = [{ hal: 'hal-lk-e1', label: 'Studio Laporan Keuangan' }]; st.ket = 'Susun LK Eselon I bersama tim'; }
   }
 })();

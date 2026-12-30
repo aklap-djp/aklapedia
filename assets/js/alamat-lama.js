@@ -21,6 +21,12 @@
         else if (m[1] === 'jenis-telaah') baru = '#hal=hal-jenis' + (p.get('jenis') ? '&' + new URLSearchParams({ jenis: p.get('jenis') }) : '');
       }
     }
+    /* IV-034: pusat yang membuka alamat LK UAKPA diarahkan ke Studio Eselon I; satker yang membuka E1 ke LK unitnya. */
+    if (!baru) {
+      const a2 = window.AK_AKSES || {}, pr = a2.peran || [], pusat = pr.includes('super_admin') || pr.includes('admin_aklap');
+      if (pr.length && pusat && /(?:^#|&)hal=hal-lk(?:&|$)/.test(h)) baru = h.replace(/hal=hal-lk(?=&|$)/, 'hal=hal-lk-e1');
+      else if (pr.length && !pusat && /(?:^#|&)hal=hal-lk-e1(?:&|$)/.test(h)) baru = h.replace(/hal=hal-lk-e1/, 'hal=hal-lk');
+    }
     if (baru) history.replaceState(null, '', baru);
   };
   alih(); window.addEventListener('popstate', alih); window.addEventListener('hashchange', alih);
