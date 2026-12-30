@@ -109,7 +109,7 @@ test('U01 Tema per pengguna: tujuh tema + Mix & Match, tersimpan per akun, kemba
   const app = d.querySelector('.mi-app');
   d.getElementById('ak-skema-btn').click();
   const opsi = [...d.querySelectorAll('#ak-skema input[name="ak-skema"]')].map((r) => r.value);
-  assert.deepEqual(opsi, ['cobalt', 'garnet', 'matcha', 'pine', 'plum', 'graphite', 'espresso', 'sage-ivory', 'mix']); // IV-050 Sage & Ivory
+  assert.deepEqual(opsi, ['cobalt', 'garnet', 'matcha', 'pine', 'plum', 'graphite', 'espresso', 'sage-ivory', 'mix']); // IV-072 Sage & Ivory
   assert.equal(app.dataset.skema, undefined, 'bawaan Cobalt & Violet');
   const r = d.getElementById('ak-skema-garnet'); r.checked = true; r.dispatchEvent(new w.Event('change'));
   assert.equal(app.dataset.skema, 'garnet'); assert.equal(app.style.getPropertyValue('--z-mon'), '#90151B');
