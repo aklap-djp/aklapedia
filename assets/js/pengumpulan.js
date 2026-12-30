@@ -38,39 +38,90 @@
     new MutationObserver(cek).observe(hal, { attributes: true, attributeFilter: ['hidden'] }); cek();
   }
 
-  /* ---------- Super Admin: Kelola Data ---------- */
-  const kd = document.getElementById('kd-khusus');
-  if (!kd || !superAdmin) return;
-  const w = el('section', 'mi-card'); w.id = 'kd-kumpul';
-  const thn = new Date().getFullYear(), sPer = el('select', 'ak-select');
-  [thn, thn - 1].forEach((y) => ['T', 'TA', 'TW3', 'S1'].forEach((k) => sPer.append(new Option(label(`${y}-${k}`), `${y}-${k}`))));
-  const iT = el('input'); iT.type = 'url'; iT.placeholder = 'https://….sharepoint.com/…'; iT.maxLength = 1600;
-  const iB = el('input'); iB.type = 'date';
-  const iC = el('input'); iC.type = 'text'; iC.maxLength = 500; iC.placeholder = 'Catatan untuk satker (opsional)';
-  const simpan = el('button', 'mi-btn', 'Simpan tautan'); simpan.type = 'button';
-  const pesan = el('p', 'mi-msg'); pesan.setAttribute('role', 'status');
-  const daftar = el('ul', 'mi-note');
-  const f = (l, i) => { const x = el('label', 'kh-field'); x.append(el('span', '', l), i); return x; };
-  w.append(el('h2', '', 'Pengumpulan LK final'), el('p', 'mi-note', 'Satker membuka folder ini dari Aklap Studio dan mengunggah PDF bertanda tangan di SharePoint. Aplikasi tidak menyimpan berkas dan tidak membaca isi folder. Integrasi otomatis SharePoint, reviu, persetujuan KPA dan TTE institusi belum tersedia.'),
-    f('Periode', sPer), f('Tautan folder SharePoint', iT), f('Batas penyampaian', iB), f('Catatan', iC), simpan, pesan, daftar);
-  kd.append(w);
-  let ada = [];
-  const isi = () => { const x = ada.find((r) => r.periode === sPer.value); iT.value = x ? x.tautan : ''; iB.value = x && x.batas ? x.batas : ''; iC.value = x && x.catatan ? x.catatan : ''; };
-  const segar = async () => {
-    ada = (await muat()) || [];
-    daftar.replaceChildren(...(ada.length ? ada.map((r) => el('li', '', `${label(r.periode)}: terpasang${r.batas ? ', batas ' + tglD(r.batas) : ''}`)) : [el('li', '', 'Belum ada tautan terpasang.')]));
-    isi();
+  /* ---------- Super Admin: pengaturan di Studio (IV-021/022). Kelola Data tidak lagi memuat atau meminta data ini. ---------- */
+  if (!superAdmin) return;
+  const host = () => document.getElementById('hal-lk-e1');
+  const BATAS_HOST = /(^|\.)sharepoint\.com$/i;
+  const urlSah = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && BATAS_HOST.test(x.hostname) && /^[A-Za-z0-9-]+\.sharepoint\.com$/i.test(x.hostname) && sah(u); } catch (e) { return false; } };
+  const hariIni = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+  const bukaPengaturan = async () => {
+    const d = el('dialog', 'mi-dialog ak-dlg kh-dlg-lebar'); d.setAttribute('aria-labelledby', 'kumpul-judul');
+    const h = el('h2', '', 'Pengaturan Pengumpulan LK'); h.id = 'kumpul-judul';
+    const pesan = el('p', 'mi-msg'); pesan.setAttribute('role', 'status');
+    const wadahT = el('div', 'mi-tablewrap'), t = el('table', 'mi-table'), tb = el('tbody'), thd = el('thead'), tr0 = el('tr');
+    ['Periode', 'Batas penyampaian', 'Status', 'Catatan', 'Tautan', 'Aksi'].forEach((k) => { const c = el('th', '', k); c.scope = 'col'; tr0.append(c); }); thd.append(tr0); t.append(thd, tb); wadahT.append(t);
+    const riwayat = el('details', 'kd-riwayat-kumpul'); riwayat.append(el('summary', '', 'Riwayat perubahan'));
+    const tutup = el('button', 'mi-btn2', 'Tutup'); tutup.type = 'button'; tutup.addEventListener('click', () => d.close());
+    const tambah = el('button', 'mi-btn-utama', '+ Tambah periode'); tambah.type = 'button';
+    const aksiD = el('div', 'mi-dialog-aksi'); aksiD.append(tutup);
+    d.append(h, el('p', 'mi-note', 'Satker membuka folder SharePoint ini dari Studio. Aplikasi tidak menyimpan berkas, tidak membaca isi folder dan tidak menandai berkas sudah diunggah.'), tambah, pesan, wadahT, riwayat, aksiD);
+    (document.getElementById('mi-akar') || document.body).append(d); d.addEventListener('close', () => d.remove());
+    const segar = async () => {
+      const ada = (await muat()) || [];
+      tb.replaceChildren(...(ada.length ? ada.map((r) => {
+        const tr = el('tr'), lewat = r.batas && r.batas < hariIni();
+        const st = el('span', 'mi-lencana ' + (lewat ? 'ak-frek-lain' : 'ak-frek-bln'), lewat ? 'Lewat tenggat' : 'Aktif');
+        const link = el('a', '', r.tautan.replace(/^https:\/\//, '').slice(0, 48) + (r.tautan.length > 56 ? '…' : '')); link.href = r.tautan; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        const aksi = AK.deretAksi ? AK.deretAksi([
+          AK.tombolIkon('salin', 'Salin tautan', async () => { try { await navigator.clipboard.writeText(r.tautan); pesan.textContent = 'Tautan tersalin.'; } catch (e) { pesan.textContent = 'Salin tidak tersedia di peramban ini.'; } }, { objek: label(r.periode) }),
+          AK.tombolIkon('buka', 'Buka folder', () => window.open(r.tautan, '_blank', 'noopener'), { objek: label(r.periode) }),
+          AK.tombolIkon('pensil', 'Ubah', () => form(r), { objek: label(r.periode) })
+        ]) : el('span');
+        [label(r.periode), r.batas ? tglD(r.batas) + ' 23.59 WIB' : '–', st, r.catatan || '', link, aksi].forEach((v) => { const td = el('td'); if (v instanceof Node) td.append(v); else td.textContent = v; tr.append(td); });
+        return tr;
+      }) : [(() => { const tr = el('tr'), td = el('td', '', 'Belum ada periode terpasang.'); td.colSpan = 6; tr.append(td); return tr; })()]));
+      const rw = await SB.from('setelan_pengumpulan_riwayat').select('periode,tautan,batas,aksi,created_at').order('id', { ascending: false }).limit(50);
+      const ul = el('ul', 'mi-note');
+      (rw.data || []).forEach((x) => ul.append(el('li', '', `${new Date(x.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB · ${label(x.periode)} · ${x.aksi}${x.batas ? ' · batas ' + tglD(x.batas) : ''}`)));
+      if (!(rw.data || []).length) ul.append(el('li', '', rw.error ? 'Riwayat belum tersedia.' : 'Belum ada perubahan.'));
+      riwayat.replaceChildren(el('summary', '', 'Riwayat perubahan'), ul);
+      return ada;
+    };
+    const form = (r) => {
+      const f = el('dialog', 'mi-dialog ak-dlg'); f.setAttribute('aria-labelledby', 'kumpul-form');
+      const hf = el('h2', '', r ? `Ubah ${label(r.periode)}` : 'Tambah periode'); hf.id = 'kumpul-form';
+      const thn = new Date().getFullYear();
+      const sJ = el('select', 'ak-select'); [['S1', 'Semester I'], ['TW3', 'Triwulan III'], ['T', 'Tahunan (unaudited)'], ['TA', 'Tahunan (audited)']].forEach(([v, l]) => sJ.append(new Option(l, v)));
+      const sY = el('select', 'ak-select'); [thn + 1, thn, thn - 1, thn - 2].forEach((y) => sY.append(new Option(String(y), String(y))));
+      if (r) { const [y, k] = r.periode.split('-'); sY.value = y; sJ.value = k; sJ.disabled = true; sY.disabled = true; } else sY.value = String(thn);
+      const iT = el('input'); iT.type = 'url'; iT.placeholder = 'https://….sharepoint.com/…'; iT.maxLength = 1600; iT.value = r ? r.tautan : '';
+      const iB = el('input'); iB.type = 'date'; iB.value = r && r.batas ? r.batas : '';
+      const iC = el('input'); iC.type = 'text'; iC.maxLength = 500; iC.value = r && r.catatan ? r.catatan : '';
+      const pf = el('p', 'mi-dialog-pesan'); pf.setAttribute('role', 'alert');
+      const fl = (l, i, k) => { const x = el('label', 'kh-field'); x.append(el('span', '', l), i); if (k) x.append(el('small', 'kd-ket', k)); return x; };
+      const batal = el('button', 'mi-btn2', 'Batal'); batal.type = 'button'; batal.addEventListener('click', () => f.close());
+      const simpan = el('button', 'mi-btn-utama', 'Simpan'); simpan.type = 'button';
+      simpan.addEventListener('click', async () => {
+        const u = iT.value.trim(), per = `${sY.value}-${sJ.value}`;
+        if (!urlSah(u)) { pf.textContent = 'URL harus https pada host sharepoint.com organisasi.'; iT.setAttribute('aria-invalid', 'true'); iT.focus(); return; }
+        simpan.disabled = true;
+        const baris = { periode: per, tautan: u, batas: iB.value || null, catatan: iC.value.trim() || null };
+        const ada = (await muat()) || [];
+        const { error } = ada.some((x) => x.periode === per) ? await SB.from('setelan_pengumpulan').update({ tautan: baris.tautan, batas: baris.batas, catatan: baris.catatan }).eq('periode', per) : await SB.from('setelan_pengumpulan').insert(baris);
+        simpan.disabled = false;
+        if (error) { pf.textContent = error.message || 'Gagal menyimpan.'; return; }
+        f.close(); pesan.textContent = `${label(per)} tersimpan.`; segar();
+      });
+      const af = el('div', 'mi-dialog-aksi'); af.append(batal, simpan);
+      f.append(hf, fl('Jenis periode', sJ, 'Unaudited dan Audited dipisah.'), fl('Tahun', sY), fl('URL folder SharePoint', iT), fl('Tenggat (WIB)', iB, 'Berlaku sampai pukul 23.59 WIB. Folder tetap bisa dibuka setelah tenggat.'), fl('Catatan (opsional)', iC), pf, af);
+      (document.getElementById('mi-akar') || document.body).append(f); f.addEventListener('close', () => f.remove());
+      f.showModal ? f.showModal() : f.setAttribute('open', ''); iT.focus();
+    };
+    tambah.addEventListener('click', () => form(null));
+    d.showModal ? d.showModal() : d.setAttribute('open', '');
+    segar();
   };
-  sPer.addEventListener('change', isi);
-  simpan.addEventListener('click', async () => {
-    const u = iT.value.trim();
-    if (!sah(u)) { pesan.textContent = 'Tautan harus berupa alamat https pada domain sharepoint.com.'; return; }
-    simpan.disabled = true; pesan.textContent = 'Menyimpan…';
-    const baris = { periode: sPer.value, tautan: u, batas: iB.value || null, catatan: iC.value.trim() || null };
-    const lama = ada.some((r) => r.periode === sPer.value);
-    const { error } = lama ? await SB.from('setelan_pengumpulan').update(baris).eq('periode', sPer.value) : await SB.from('setelan_pengumpulan').insert(baris);
-    simpan.disabled = false; pesan.textContent = error ? (error.message || 'Gagal menyimpan.') : `Tautan ${label(sPer.value)} tersimpan.`;
-    if (!error) segar();
-  });
-  segar();
+  window.AK_PENGUMPULAN = { buka: bukaPengaturan };
+  /* Tombol roda gigi di kepala Studio pusat; muncul saat halaman Studio Eselon I dibuka. */
+  const pasang = () => {
+    const h = host(); if (!h || h.querySelector('#kumpul-atur')) return;
+    const b = AK.tombolIkon ? AK.tombolIkon('roda', 'Pengaturan Pengumpulan LK', bukaPengaturan) : el('button', 'mi-btn2', 'Pengaturan Pengumpulan LK');
+    b.id = 'kumpul-atur'; if (!AK.tombolIkon) { b.type = 'button'; b.addEventListener('click', bukaPengaturan); }
+    const bar = el('div', 'ak-studio-alat'); bar.append(b, el('span', 'kd-ket', 'Pengaturan Pengumpulan LK'));
+    h.insertBefore(bar, h.firstChild);
+  };
+  pasang(); window.dash && window.dash.onData(pasang);
+  /* Jalur lama ke pengaturan di Kelola Data dialihkan ke Studio untuk Super Admin saja. */
+  const alih = () => { const p = window.dash && window.dash.params ? window.dash.params() : {}; if (p.hal === 'hal-kelola' && p.kd === 'kumpul') { window.dash.setParams({ hal: 'hal-lk-e1', kd: null }); setTimeout(bukaPengaturan, 200); } };
+  window.addEventListener('hashchange', alih); alih();
 })();

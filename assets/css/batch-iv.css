@@ -122,3 +122,51 @@ html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
 .mi-app.ak-mode-fokus .mi-top{display:none}
 .mi-app.ak-mode-fokus #hal-lk iframe,.mi-app.ak-mode-fokus .ak-e1-frame{height:calc(100dvh - 24px)!important}
 @media print{.mi-app.ak-mode-fokus .mi-side{display:none}}
+
+/* ===== Tahap 2: Kelola Data lima submenu (IV-027) ===== */
+.kd-submenu{margin:0 0 16px}
+.kd-submenu-daftar{display:flex;flex-wrap:wrap;gap:8px;padding:6px;border:1px solid var(--mi-garis,#e3e1d8);border-radius:12px;background:var(--mi-kartu,#fff)}
+.kd-submenu-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.kd-submenu-btn:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
+.kd-submenu-btn.aktif{background:var(--mi-aksen,#354337);color:#fff}
+.kd-submenu-btn:focus-visible{outline:3px solid var(--mi-fokus,#2f6fed);outline-offset:2px}
+.kd-kepala-baris{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ak-kosong{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px 0}
+
+/* ===== Monitoring Khusus (IV-013–016) ===== */
+.kh-progres{display:flex;flex-direction:column;gap:4px;min-width:150px}
+.kh-meter{position:relative;height:6px;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}
+.kh-meter i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
+.kh-meter-dijawab{background:color-mix(in srgb,var(--mi-aksen,#354337) 40%,transparent)}
+.kh-meter-selesai{background:var(--mi-aksen,#354337)}
+.kh-langkah{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:8px 0 16px}
+.kh-langkah li{padding:6px 12px;border-radius:999px;border:1px solid var(--mi-garis,#e3e1d8);font-size:.9rem}
+.kh-langkah li.aktif{background:var(--mi-aksen,#354337);color:#fff;border-color:transparent}
+.kh-langkah li.selesai{opacity:.75}
+.kh-kisi{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.kh-field{display:flex;flex-direction:column;gap:4px}
+.kh-wizard-aksi{margin-top:16px;justify-content:flex-end}
+.kh-mode{border:0;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.kh-opsi{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-direction:column;gap:10px}
+.kh-opsi-baris{border:1px solid var(--mi-garis,#e3e1d8);border-radius:10px;padding:10px}
+.kh-opsi-atas{display:flex;align-items:center;gap:6px}
+.kh-opsi-atas input{flex:1}
+.kh-pegangan{opacity:.45;user-select:none}
+.kh-opsi-atur{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px;align-items:end}
+.kh-pratinjau{margin-bottom:12px}
+
+/* ===== UYBDT (IV-017–020) ===== */
+.kh-kartu-deret{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:12px 0}
+.kh-kartu{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px;border-radius:12px;border:1px solid var(--mi-garis,#e3e1d8);background:var(--mi-kartu,#fff);color:inherit;font:inherit;cursor:pointer}
+.kh-kartu b{font-size:1.6rem;line-height:1.2}
+.kh-kartu.aktif{outline:2px solid var(--mi-aksen,#354337)}
+.kh-matriks td,.kh-matriks th{text-align:center;padding:4px 6px}
+.kh-matriks td:first-child{text-align:left}
+.kh-sel{border:0;background:transparent;color:color-mix(in srgb,currentColor 55%,transparent);cursor:pointer;font-size:1rem}
+.kh-sel.cocok{color:var(--mi-aksen,#354337);font-weight:800}
+.kh-dlg-lebar{width:min(1100px,96vw)}
+.ak-zona{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:16px;border:2px dashed var(--mi-garis,#cfcbbd);border-radius:12px}
+.ak-zona.kd-seret{border-color:var(--mi-aksen,#354337)}
+
+/* ===== Studio: pengaturan pengumpulan (IV-021) ===== */
+.ak-studio-alat{display:flex;align-items:center;gap:8px;margin:0 0 12px}

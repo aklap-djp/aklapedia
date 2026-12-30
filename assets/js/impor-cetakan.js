@@ -144,6 +144,21 @@
     ['SUM Telaah Akun', H('akun|uraian akun|keterangan|telaah|neraca|selisih')]
   ];
   const JENIS_16 = JENIS.map((j) => j.jenis);
+  /* IV-007: jenis baru dari katalog dengan profil kolom. kolom = { judul: baris judul (0-based), kode, objek, posisi, nilai, uraian } (indeks kolom). */
+  const profilKatalog = () => (window.AK_KATALOG || []).filter((x) => x.status === 'aktif' && x.profil && Array.isArray(x.profil.judul) && x.kolom && x.kolom.kode != null);
+  const petakanProfil = (sh, jenis, k) => {
+    const rows = sh.rows || [], rincian = [], ditahan = [];
+    const mulai = (k.judul != null ? +k.judul : (k.judulCari ? cariJudul(rows, k.judulCari).i : 0)) + 1;
+    for (let i = mulai; i < rows.length; i++) {
+      const r = rows[i] || []; if (!r.some((x) => String(x || '').trim())) continue;
+      const raw = String(r[k.kode] == null ? '' : r[k.kode]).trim();
+      const kode = /^\d{6}$/.test(raw) ? raw : /^\d{5}$/.test(raw) ? '0' + raw : '';
+      if (!kode) { ditahan.push({ baris: i + 1, alasan: `Kode unit "${raw}" bukan 6 angka.` }); continue; }
+      const ambil = (x) => (x == null || x === '' ? '' : String(r[+x] == null ? '' : r[+x]).trim());
+      rincian.push({ kode_satker: kode, jenis, dokumen: ambil(k.objek) || null, tanggal: ambil(k.posisi) ? serial(ambil(k.posisi)) : null, uraian: ambil(k.uraian) || null, nilai: k.nilai == null || k.nilai === '' ? null : num(ambil(k.nilai)), tindakan: null, akun: null, sumber_baris: i + 1 });
+    }
+    return { rincian, ditahan };
+  };
   function skorIsi(rs, f) { const n = rs.filter((r) => r.some((x) => x)).slice(0, 200); if (!n.length) return 0.5; return n.filter(f).length / n.length; }
   const cocok = (judul, kolom) => { let s = 0; for (let i = 0; i < kolom.length; i++) if (norm(judul[i]) === kolom[i]) s++; return s / kolom.length; };
   const cariJudul = (rows, kolom) => { let best = { i: -1, s: 0 }; for (let i = 0; i < Math.min(rows.length, 12); i++) { const s = cocok(rows[i] || [], kolom); if (s > best.s) best = { i, s }; } return best; };
@@ -164,9 +179,11 @@
       const petunjuk = norm(sh.sheet).replace(/\s*-\s*/g, '-') === norm(j.jenis).replace(/\s*-\s*/g, '-') ? 0.05 : 0;
       cand.push({ jenis: j.jenis, judul: h.i, keyakinan: Math.min(1, h.s * 0.7 + isi * 0.25 + petunjuk), alasan: `Judul kolom cocok ${Math.round(h.s * 100)}% di baris ${h.i + 1}` + (j.isi ? `, isi mendukung ${Math.round(isi * 100)}%` : '') });
     }
+    /* IV-007: profil jenis tambahan yang disimpan di katalog (judul kolom yang dinormalkan). */
+    for (const pr of profilKatalog()) { const h = cariJudul(rows, pr.profil.judul); if (h.s < 0.8) continue; cand.push({ jenis: pr.nama, judul: h.i, keyakinan: Math.min(1, h.s * 0.9 + 0.05), alasan: `Profil tersimpan ${pr.nama} cocok ${Math.round(h.s * 100)}%`, profil: pr }); }
     for (const [jenis, kolom] of DIKENAL_LAIN) { const h = cariJudul(rows, kolom); if (h.s >= 0.8) cand.push({ jenis, judul: h.i, keyakinan: h.s, alasan: `Judul kolom ${jenis}`, pembanding: true }); }
     cand.sort((a, b) => b.keyakinan - a.keyakinan);
-    if (!cand.length) return { jenis: null, keyakinan: 0, alasan: 'Judul kolom tidak dikenali sebagai salah satu jenis telaah.' };
+    if (!cand.length) return { jenis: null, keyakinan: 0, perluDikenali: rows.filter((r) => r.some((x) => String(x || '').trim())).length > 1, alasan: 'Perlu dikenali: judul kolom belum cocok dengan jenis mana pun.' };
     const top = cand[0], dua = cand[1];
     if (dua && top.keyakinan - dua.keyakinan < 0.08 && !top.pembanding) return { ...top, ambigu: [top.jenis, dua.jenis], alasan: top.alasan + `. Bisa juga ${dua.jenis}: pilih manual.` };
     return top;
@@ -175,7 +192,8 @@
   const kodeSatker = (v) => { const raw = String(v || '').trim(); const d = raw.replace(/\D/g, ''); return { raw, kode: /^\d{6}$/.test(d) ? d : '' }; };
   /* Memetakan sheet yang sudah dikenali menjadi baris rincian. Baris bermasalah ditahan dengan nomor barisnya. */
   const petakan = (sh, jenis, judulIdx) => {
-    const j = JENIS.find((x) => x.jenis === jenis); if (!j) return { rincian: [], ditahan: [] };
+    const j = JENIS.find((x) => x.jenis === jenis);
+    if (!j) { const pr = sh.profilKolom || (profilKatalog().find((x) => x.nama === jenis) || {}).kolom; return pr ? petakanProfil(sh, jenis, pr) : { rincian: [], ditahan: [] }; }
     const rows = sh.rows || [], mulai = (judulIdx == null ? cariJudul(rows, j.kolom).i : judulIdx) + 1, rincian = [], ditahan = [], rekon = [];
     for (let i = mulai; i < rows.length; i++) {
       const r = rows[i] || []; if (!r.some((x) => String(x || '').trim())) continue;
@@ -272,5 +290,5 @@
     return out;
   };
 
-  G.AK_CETAKAN = { bacaMiData, bacaBerkas, bacaXlsx, bacaTeks, kenali, petakan, bacaRekap, bacaNercob, bacaSum, posisiDari, JENIS_16 };
+  G.AK_CETAKAN = { bacaMiData, bacaBerkas, bacaXlsx, bacaTeks, kenali, petakan, bacaRekap, bacaNercob, bacaSum, posisiDari, petakanProfil, normJudul: norm, JENIS_16 };
 })();

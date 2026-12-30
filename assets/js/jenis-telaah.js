@@ -9,6 +9,12 @@
     ['Kode Akun vs Persediaan', 'Lainnya'], ['Saldo Tidak Normal', 'Lainnya'], ['Pagu Minus', 'Lainnya'],
     ['TGR Belum Settlement', 'Lainnya'], ['UYBDT', 'Tahunan'], ['Telaah Akun', 'Tahunan'], ['Jurnal Manual', 'Tahunan']
   ];
+  /* IV-006: katalog dinamis. Urutan 16 jenis bawaan dipertahankan; jenis baru ditambahkan dengan frekuensi dari katalog. */
+  if (window.AK_KATALOG && window.AK_JENIS_AKTIF) {
+    const aktif = window.AK_JENIS_AKTIF(), frek = new Map(window.AK_KATALOG.map((x) => [x.nama, x.frekuensi]));
+    const daftar = aktif.map((n) => [n, frek.get(n) || (JENIS.find(([j]) => j === n) || [, 'Lainnya'])[1]]);
+    JENIS.splice(0, JENIS.length, ...daftar);
+  }
   window.miJenis = JENIS;
   window.miArti = {
     'Aset Belum Detil': 'Aset Belum Detil: belanja modal sudah dibayar (sudah SP2D), tetapi rincian barangnya belum dicatat di modul aset SAKTI.',

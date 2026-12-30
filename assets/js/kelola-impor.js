@@ -7,33 +7,64 @@
   const C = window.AK_CETAKAN;
   window.AK_KELOLA_IMPOR = (ctx) => {
     const { SB, el, tabel, isiBaris, tombol, yakin, pesanGalat, fmt, tglPendek, sidik } = ctx;
-    const JENIS = C.JENIS_16, PENGURAI = 'cetakan-1';
-    const kartu = el('section', 'mi-card kd-kartu'); kartu.id = 'kd-impor';
+    /* IV-006: daftar jenis dari katalog yang sama dengan Monitor. IV-027: mode telaah hanya untuk Telaah Akun dua tahap. */
+    const TELAAH = ctx.mode === 'telaah';
+    const FREK = new Map((window.miJenis || []).map(([j, f]) => [j, f]));
+    const JENIS = TELAAH ? ['Telaah Akun'] : ((window.miJenis || []).map(([j]) => j).filter(Boolean).length ? window.miJenis.map(([j]) => j) : C.JENIS_16), PENGURAI = 'cetakan-1';
+    const kartu = el('section', 'mi-card kd-kartu'); kartu.id = TELAAH ? 'kd-telaah' : 'kd-impor';
     const st = { cakupan: new Set(JENIS), sheet: [], posisi: '', draf: null, nercob: null, bandingN: null, galatBaca: [] };
+    const px = (id) => (TELAAH ? 'kt-' : 'kd-') + id;
 
-    // 1. Cakupan
-    const fsC = el('fieldset', 'kd-cakupan'); fsC.append(el('legend', '', 'Cakupan paket'));
-    const ulC = el('div', 'kd-cakupan-isi');
-    JENIS.forEach((j) => { const l = el('label', 'kd-cek'), i = el('input'); i.type = 'checkbox'; i.checked = true; i.value = j; i.addEventListener('change', () => { i.checked ? st.cakupan.add(j) : st.cakupan.delete(j); gambar(); }); l.append(i, ' ' + j); ulC.append(l); });
-    fsC.append(ulC, el('p', 'kd-ket', 'Jenis di luar cakupan tidak diubah. Jenis dalam cakupan tanpa berkas wajib diputuskan sebelum terbit.'));
+    // 1. Cakupan (IV-004): dropdown multi-pilih tertutup, dikelompokkan per frekuensi.
+    const fsC = el('div', 'kd-cakupan ak-ms'); fsC.hidden = TELAAH;
+    const bC = el('button', 'ak-ms-btn'); bC.type = 'button'; bC.id = px('cakupan-btn'); bC.setAttribute('aria-haspopup', 'listbox'); bC.setAttribute('aria-expanded', 'false');
+    const panel = el('div', 'ak-ms-panel'); panel.hidden = true; panel.id = px('cakupan-panel');
+    const segarC = () => { bC.textContent = `Cakupan: ${st.cakupan.size} dari ${JENIS.length} jenis`; panel.querySelectorAll('input[type=checkbox]').forEach((i) => { i.checked = st.cakupan.has(i.value); }); };
+    const alatC = el('div', 'ak-ms-alat'), bSemua = tombol('Pilih semua'), bKosong = tombol('Kosongkan');
+    bSemua.addEventListener('click', () => { JENIS.forEach((j) => st.cakupan.add(j)); segarC(); gambar(); });
+    bKosong.addEventListener('click', () => { st.cakupan.clear(); segarC(); gambar(); });
+    alatC.append(bSemua, bKosong); panel.append(alatC);
+    ['Bulanan', 'Triwulanan', 'Tahunan', 'Lainnya'].forEach((f) => {
+      const js = JENIS.filter((j) => (FREK.get(j) || 'Lainnya') === f); if (!js.length) return;
+      const g = el('fieldset', 'ak-ms-grup'); g.append(el('legend', '', f));
+      js.forEach((j) => { const l = el('label', 'ak-cek'), i = el('input'); i.type = 'checkbox'; i.checked = true; i.value = j; i.addEventListener('change', () => { i.checked ? st.cakupan.add(j) : st.cakupan.delete(j); segarC(); gambar(); }); l.append(i, el('span', '', j)); g.append(l); });
+      panel.append(g);
+    });
+    bC.addEventListener('click', () => { panel.hidden = !panel.hidden; bC.setAttribute('aria-expanded', String(!panel.hidden)); });
+    document.addEventListener('click', (e) => { if (!fsC.contains(e.target)) { panel.hidden = true; bC.setAttribute('aria-expanded', 'false'); } });
+    panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { panel.hidden = true; bC.setAttribute('aria-expanded', 'false'); bC.focus(); } });
+    fsC.append(el('span', 'kd-langkah', '1. Cakupan'), bC, panel, el('p', 'kd-ket', 'Jenis di luar cakupan tidak diubah. Jenis dalam cakupan tanpa berkas diputuskan sebelum terbit.'));
+    segarC();
 
-    // 2. Berkas
-    const zona = el('label', 'kd-unggah kd-zona'), masukan = el('input');
-    masukan.type = 'file'; masukan.multiple = true; masukan.id = 'kd-berkas'; masukan.accept = '.xlsx,.csv,.tsv,.txt,.html,.htm,.json';
-    zona.append(el('span', '', 'Pilih atau seret semua cetakan sumber (XLSX, CSV, TSV, TXT, HTML, mi-data.json). Nama berkas hanya petunjuk; jenis dikenali dari judul kolom dan isi.'), masukan);
+    // 2. Berkas (IV-004): area seret banyak berkas dengan tombol berlabel.
+    const zona = el('div', 'kd-zona ak-zona'), masukan = el('input');
+    masukan.type = 'file'; masukan.multiple = true; masukan.id = px('berkas'); masukan.accept = TELAAH ? '.xlsx,.csv,.tsv,.txt' : '.xlsx,.csv,.tsv,.txt,.html,.htm,.json'; masukan.hidden = true;
+    const bPilih = tombol('Pilih Berkas', 'mi-btn-utama'); bPilih.addEventListener('click', () => masukan.click());
+    const ikZ = window.AK.ikon ? window.AK.ikon('unggah', 32) : el('span');
+    zona.append(ikZ, el('b', '', TELAAH ? 'Seret Nercob Akrual E1, SUM dan rincian Telaah Akun ke sini' : 'Seret berkas MyIntress ke sini'), el('span', 'kd-ket', 'Anda dapat mengunggah beberapa berkas sekaligus.'), bPilih, masukan,
+      el('small', 'kd-ket', TELAAH ? 'XLSX, CSV, TSV atau TXT.' : 'XLSX, CSV, TSV, TXT, HTML atau mi-data.json. Jenis dikenali dari isi, sheet dan judul kolom, bukan dari nama berkas.'));
     ['dragover', 'dragenter'].forEach((e) => zona.addEventListener(e, (ev) => { ev.preventDefault(); zona.classList.add('kd-seret'); }));
     zona.addEventListener('dragleave', () => zona.classList.remove('kd-seret'));
     zona.addEventListener('drop', (ev) => { ev.preventDefault(); zona.classList.remove('kd-seret'); tambahBerkas([...(ev.dataTransfer?.files || [])]); });
     masukan.addEventListener('change', () => { tambahBerkas([...masukan.files]); masukan.value = ''; });
-    const tDaftar = tabel(['Berkas · sheet', 'Jenis terdeteksi', 'Keyakinan', 'Posisi', 'Baris sah', 'Ditahan', 'Tindakan']); tDaftar.w.id = 'kd-daftar';
-    const ulMasalah = el('ul', 'kd-galat'); ulMasalah.id = 'kd-masalah';
-    const lPos = el('label', 'kd-posisi'), iPos = el('input'); iPos.type = 'date'; iPos.id = 'kd-posisi'; lPos.append(el('span', '', 'Posisi data paket (menurut sumber, bukan waktu unggah)'), iPos);
+    const tDaftar = tabel(['Berkas · sheet', 'Jenis terdeteksi', 'Keyakinan', 'Posisi', 'Baris sah', 'Ditahan', 'Status', 'Aksi']); tDaftar.w.id = px('daftar'); tDaftar.w.hidden = true;
+    const ulMasalah = el('ul', 'kd-galat'); ulMasalah.id = px('masalah');
+    const lPos = el('label', 'kd-posisi'), iPos = el('input'); iPos.type = 'date'; iPos.id = px('posisi'); lPos.append(el('span', '', 'Posisi data paket (menurut sumber, bukan waktu unggah)'), iPos);
     iPos.addEventListener('change', () => { st.posisi = iPos.value; gambar(); });
-    const ringkas = el('div', 'kd-ringkas'); ringkas.id = 'kd-ringkas';
-    const bUnggah = tombol('Unggah dan bandingkan', 'mi-btn-utama'); bUnggah.id = 'kd-unggah';
-    const hasil = el('div', 'kd-hasil'); hasil.id = 'kd-hasil';
-    const pesan = el('p', 'mi-msg'); pesan.id = 'kd-pesan'; pesan.setAttribute('role', 'status');
-    kartu.append(el('h2', '', 'Impor sumber Monitor'), fsC, zona, tDaftar.w, ulMasalah, lPos, ringkas, bUnggah, hasil, pesan);
+    const ringkas = el('div', 'kd-ringkas'); ringkas.id = px('ringkas');
+    const bUnggah = tombol('Periksa Data', 'mi-btn-utama'); bUnggah.id = px('unggah');
+    const bBatalSemua = tombol('Batal'); bBatalSemua.id = px('batal-berkas');
+    bBatalSemua.addEventListener('click', () => { if (st.sheet.length && !confirm('Buang semua berkas yang belum diperiksa?')) return; st.sheet = []; st.galatBaca = []; st.posisi = ''; iPos.value = ''; hasil.replaceChildren(); gambar(); });
+    const hasil = el('div', 'kd-hasil'); hasil.id = px('hasil');
+    const pesan = el('p', 'mi-msg'); pesan.id = px('pesan'); pesan.setAttribute('role', 'status');
+    const aksiBawah = el('div', 'kd-aksi ak-aksi-akhir'); aksiBawah.append(bBatalSemua, bUnggah);
+    const judulKartu = TELAAH ? 'Telaah Akun' : 'Impor MyIntress';
+    const ketKartu = TELAAH ? 'Tahap 1: baca Nercob Akrual E1 dan bandingkan dengan Nercob serta saldo SUM sah sebelumnya. Tahap 2: impor rincian satker hanya untuk akun berselisih, rekonsiliasi per akun, lalu terbitkan.' : 'Cakupan, unggah, hasil deteksi, posisi data, lalu tindakan.';
+    kartu.append(el('h2', '', judulKartu), el('p', 'kd-ket', ketKartu), fsC, el('span', 'kd-langkah', TELAAH ? 'Unggah' : '2. Unggah'), zona, el('span', 'kd-langkah', TELAAH ? 'Hasil deteksi' : '3. Hasil deteksi'), tDaftar.w, ulMasalah,
+      el('span', 'kd-langkah', TELAAH ? 'Posisi data' : '4. Posisi data'), lPos, ringkas, el('span', 'kd-langkah', TELAAH ? 'Tindakan' : '5. Tindakan'), aksiBawah, hasil, pesan);
+    /* IV-027: konfirmasi sebelum meninggalkan berkas yang belum diperiksa. */
+    window.addEventListener('beforeunload', (e) => { if (st.sheet.length && !st.draf) { e.preventDefault(); e.returnValue = ''; } });
+    kartu.akBelumSimpan = () => st.sheet.length > 0 && !st.draf;
 
     let urutSheet = 0;
     const tambahBerkas = async (files, ganti) => {
@@ -73,7 +104,7 @@
       const m = [];
       st.sheet.forEach((s) => {
         const nm = `${s.berkas} · ${s.sheet}`;
-        if (s.gagal) m.push(`${nm}: ${s.alasan} Ganti berkas ini.`);
+        if (s.gagal) return; // IV-007: sheet rusak tidak menahan sheet lain; kategorinya tetap harus diputuskan sebelum terbit.
         else if (s.ikut && s.ambigu && !s.dipastikan) m.push(`${nm}: jenis ragu (${s.ambigu.join(' atau ')}). Pilih jenis yang benar.`);
         else if (s.ikut && s.jenis && !s.posisi && s.jenis !== 'Ringkasan Kanwil') m.push(`${nm}: posisi data tidak terbaca. Isi posisi sheet ini.`);
         else if (s.ikut && s.posisi && st.posisi && s.posisi !== st.posisi && s.jenis !== 'Ringkasan Kanwil') m.push(`${nm}: posisi ${tglPendek(s.posisi)} berbeda dengan posisi paket ${tglPendek(st.posisi)}.`);
@@ -85,7 +116,13 @@
       const sel = el('select', 'ak-select'); sel.setAttribute('aria-label', `Jenis untuk ${s.berkas} ${s.sheet}`);
       [['', 'Tidak dipakai'], ...JENIS.map((j) => [j, j]), ['Rekap', 'Rekap (pembanding)'], ['Ringkasan Kanwil', 'Ringkasan Kanwil'], ['SUM Telaah Akun', 'SUM Telaah Akun'], ['Nercob Akrual', 'Nercob akrual Eselon I']]
         .forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = (s.jenis || '') === v; sel.append(o); });
-      sel.addEventListener('change', () => { s.jenis = sel.value || null; s.dipastikan = true; s.siap = null; s.keyakinan = 1; s.alasan = 'Dipilih manual'; siapkan(); gambar(); });
+      sel.addEventListener('change', () => {
+        s.jenis = sel.value || null; s.dipastikan = true; s.siap = null; s.keyakinan = 1; s.alasan = 'Dipilih manual';
+        siapkan();
+        /* IV-007: jenis dipilih tetapi judul kolom berbeda dari cetakan yang dikenal → minta pemetaan kolom. */
+        if (s.jenis && JENIS.includes(s.jenis) && s.hasil && s.hasil.rincian && !s.hasil.rincian.length && !s.profilKolom) { kenaliKolom(s, s.jenis); return; }
+        gambar();
+      });
       return sel;
     };
     const gambar = () => {
@@ -97,10 +134,18 @@
         const ip = el('input'); ip.type = 'date'; ip.value = s.posisi || ''; ip.setAttribute('aria-label', `Posisi ${s.berkas} ${s.sheet}`); ip.addEventListener('change', () => { s.posisi = ip.value; gambar(); });
         const h = s.hasil || {}, sah = h.rincian ? h.rincian.length : h.satker ? h.satker.length : h.akun ? h.akun.length : h.sum ? h.sum.length : 0;
         const aksi = el('span', 'kd-aksi');
-        if (!s.gagal) { const b = tombol(s.ikut ? 'Keluarkan' : 'Ikutkan'); b.addEventListener('click', () => { s.ikut = !s.ikut; s.catatan = ''; gambar(); }); aksi.append(b); }
+        if (!s.gagal && !s.jenis && s.perluDikenali) {
+          /* IV-007: Perlu dikenali. Abaikan berkas tidak sama dengan menetapkan nihil. */
+          const bT = tombol('Tambah jenis'); bT.addEventListener('click', () => kenaliKolom(s, null));
+          const bK = tombol('Cocokkan dengan jenis yang ada'); bK.addEventListener('click', () => { const pilih = prompt('Nama jenis yang ada:\n' + JENIS.join(', ')); const j = JENIS.find((x) => x.toLowerCase() === String(pilih || '').trim().toLowerCase()); if (j) kenaliKolom(s, j); });
+          const bA = tombol(s.ikut ? 'Abaikan berkas' : 'Ikutkan'); bA.addEventListener('click', () => { s.ikut = !s.ikut; s.catatan = s.ikut ? '' : 'Diabaikan. Cakupan kategorinya tetap perlu diputuskan.'; gambar(); });
+          aksi.append(bT, bK, bA);
+        } else if (!s.gagal) { const b = tombol(s.ikut ? 'Keluarkan' : 'Ikutkan'); b.addEventListener('click', () => { s.ikut = !s.ikut; s.catatan = ''; gambar(); }); aksi.append(b); }
         const g = tombol('Ganti berkas'); g.addEventListener('click', () => { const i = el('input'); i.type = 'file'; i.accept = masukan.accept; i.addEventListener('change', () => tambahBerkas([...i.files], s.berkas)); i.click(); }); aksi.append(g);
-        return [nama, jenis, yak, s.gagal ? '' : ip, fmt(sah), (h.ditahan || []).length ? `${fmt(h.ditahan.length)} (baris ${h.ditahan.slice(0, 3).map((d) => d.baris).join(', ')}${h.ditahan.length > 3 ? ', …' : ''})` : '0', aksi];
-      }), 'Belum ada berkas.', 7);
+        const status = s.gagal ? 'Gagal dibaca, tidak ikut' : !s.ikut ? 'Tidak ikut' : !s.jenis ? (s.perluDikenali ? 'Perlu dikenali' : 'Tidak dipakai') : s.ambigu && !s.dipastikan ? 'Ragu' : (s.hasil && (s.hasil.ditahan || []).length) ? 'Siap, sebagian ditahan' : 'Siap';
+        return [nama, jenis, yak, s.gagal ? '' : ip, fmt(sah), (h.ditahan || []).length ? `${fmt(h.ditahan.length)} (baris ${h.ditahan.slice(0, 3).map((d) => d.baris).join(', ')}${h.ditahan.length > 3 ? ', …' : ''})` : '0', status, aksi];
+      }), 'Belum ada berkas.', 8);
+      tDaftar.w.hidden = !st.sheet.length;
       // Label kolom per sel agar tabel dapat ditumpuk menjadi kartu di layar sempit.
       const kepala = [...tDaftar.w.querySelectorAll('thead th')].map((t) => t.textContent);
       tDaftar.tb.querySelectorAll('tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (kepala[i] && td.colSpan === 1) td.dataset.label = kepala[i]; }));
@@ -116,7 +161,65 @@
       ringkas.replaceChildren(el('h3', '', 'Ringkasan sebelum unggah'), tR.w);
       ringkas.hidden = !st.sheet.length;
       bUnggah.disabled = !!ms.length || !st.posisi || !ikut.length;
-      bUnggah.hidden = !st.sheet.length;
+      aksiBawah.hidden = !st.sheet.length;
+    };
+
+    /* IV-007: kenali kolom sheet baru. Pilih baris judul dan kolom kode unit, identitas objek, posisi, nilai, uraian.
+       Kode unit dibaca sebagai teks (nol depan dipertahankan). Profil disimpan ke katalog setelah pratinjau disetujui. */
+    const kenaliKolom = (s, jenisAda) => {
+      const dlg = el('dialog', 'mi-dialog ak-dlg'); dlg.setAttribute('aria-labelledby', 'kd-kk-h');
+      const f = el('form'); f.method = 'dialog';
+      const h = el('h2', '', jenisAda ? `Cocokkan dengan ${jenisAda}` : 'Tambah jenis baru'); h.id = 'kd-kk-h';
+      const rows = s.rows || [];
+      const iJudul = el('input'); iJudul.type = 'number'; iJudul.min = 1; iJudul.max = Math.min(rows.length, 20); iJudul.value = 1;
+      const pilihK = (lbl, wajib) => { const sel = el('select', 'ak-select'); sel.dataset.wajib = wajib ? '1' : ''; const l = el('label', 'kd-field'); l.append(el('span', '', lbl + (wajib ? ' (wajib)' : '')), sel); return { l, sel }; };
+      const kK = pilihK('Kolom kode unit', true), kO = pilihK('Identitas objek'), kP = pilihK('Posisi atau tanggal'), kN = pilihK('Nilai'), kU = pilihK('Uraian');
+      const iNama = el('input'); iNama.maxLength = 80; const lNama = el('label', 'kd-field'); lNama.append(el('span', '', 'Nama jenis'), iNama); lNama.hidden = !!jenisAda;
+      const sFrek = el('select', 'ak-select'); ['Bulanan', 'Triwulanan', 'Tahunan', 'Lainnya'].forEach((x) => sFrek.append(new Option(x, x))); const lFrek = el('label', 'kd-field'); lFrek.append(el('span', '', 'Frekuensi (konfirmasi, termasuk TDL/TDK)'), sFrek); lFrek.hidden = !!jenisAda;
+      const contoh = el('div', 'mi-tablewrap'), ring = el('p', 'kd-ket'), pm = el('p', 'mi-dialog-pesan');
+      const isiKolom = () => {
+        const j = Math.max(0, (+iJudul.value || 1) - 1), hdr = rows[j] || [];
+        [kK, kO, kP, kN, kU].forEach((k, x) => { const lama = k.sel.value; k.sel.replaceChildren(new Option(x ? 'Tidak ada' : 'Pilih kolom', ''), ...hdr.map((t, i) => new Option(String(t || `Kolom ${i + 1}`).slice(0, 60), String(i)))); if ([...k.sel.options].some((o) => o.value === lama)) k.sel.value = lama; });
+        const t = el('table', 'mi-table'), tb = el('tbody');
+        rows.slice(j, j + 6).forEach((r, i) => { const tr = el('tr'); r.slice(0, 12).forEach((v) => tr.append(el(i ? 'td' : 'th', '', String(v == null ? '' : v).slice(0, 40)))); tb.append(tr); });
+        t.append(tb); contoh.replaceChildren(t); cek();
+      };
+      const cek = () => {
+        if (kK.sel.value === '') { ring.textContent = 'Pilih kolom kode unit.'; return null; }
+        const k = { judul: Math.max(0, (+iJudul.value || 1) - 1), kode: +kK.sel.value, objek: kO.sel.value, posisi: kP.sel.value, nilai: kN.sel.value, uraian: kU.sel.value };
+        const h2 = C.petakanProfil(s, jenisAda || iNama.value || 'Jenis baru', k), kunci = new Set(h2.rincian.map((r) => r.kode_satker + '|' + (r.dokumen || '')));
+        const total = h2.rincian.reduce((a, r) => a + (Number(r.nilai) || 0), 0);
+        ring.textContent = `${fmt(h2.rincian.length)} baris sah dari ${fmt(new Set(h2.rincian.map((r) => r.kode_satker)).size)} unit, ${fmt(h2.ditahan.length)} ditahan` + (h2.rincian.length - kunci.size ? `, ${fmt(h2.rincian.length - kunci.size)} kunci objek ganda` : '') + (k.nilai !== '' ? `, total nilai ${fmt(total)}` : '') + '.';
+        return { k, h2 };
+      };
+      [iJudul].forEach((x) => x.addEventListener('input', isiKolom)); [kK, kO, kP, kN, kU].forEach((x) => x.sel.addEventListener('change', cek)); iNama.addEventListener('input', cek);
+      const bBatal = tombol('Batal'), bOk = tombol('Simpan profil dan pakai', 'mi-btn-utama'); bBatal.addEventListener('click', () => dlg.close());
+      bOk.addEventListener('click', async () => {
+        const r = cek(); if (!r) { pm.textContent = 'Kolom kode unit wajib dipilih.'; return; }
+        if (!r.h2.rincian.length) { pm.textContent = 'Belum ada baris sah. Periksa baris judul dan kolom kode unit. Kolom yang dibutuhkan: kode unit enam digit, identitas objek, posisi, nilai.'; return; }
+        let nama = jenisAda;
+        const judul = (rows[r.k.judul] || []).map((x) => C.normJudul(x));
+        if (!jenisAda) {
+          nama = iNama.value.trim().replace(/\s+/g, ' ');
+          if (nama.length < 2) { pm.textContent = 'Isi nama jenis.'; return; }
+          if (JENIS.some((x) => x.toLowerCase() === nama.toLowerCase())) { pm.textContent = 'Nama jenis sudah ada. Pakai Cocokkan dengan jenis yang ada.'; return; }
+          const kode = nama.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'jenis-baru';
+          bOk.disabled = true;
+          const { error } = await SB.from('jenis_telaah').insert({ kode, nama, frekuensi: sFrek.value, status: 'aktif', berlaku_mulai: st.posisi || new Date().toISOString().slice(0, 10), profil: { judul, sheet: String(s.sheet).slice(0, 80) }, kolom: r.k, alasan: 'Dikenali dari impor ' + String(s.berkas).slice(0, 120) });
+          bOk.disabled = false;
+          if (error) { pm.textContent = pesanGalat(error); return; }
+          (window.AK_KATALOG ||= []).push({ kode, nama, frekuensi: sFrek.value, status: 'aktif', berlaku_mulai: st.posisi || '', profil: { judul }, kolom: r.k });
+          if (!JENIS.includes(nama)) { JENIS.push(nama); FREK.set(nama, sFrek.value); st.cakupan.add(nama); }
+        }
+        s.jenis = nama; s.profilKolom = r.k; s.dipastikan = true; s.keyakinan = 1; s.alasan = jenisAda ? 'Dicocokkan manual' : 'Jenis baru'; s.hasil = r.h2; s.siap = r.h2.rincian; s.ikut = true;
+        dlg.close(); gambar();
+      });
+      const aksi = el('div', 'mi-dialog-aksi'); aksi.append(bBatal, bOk);
+      const lJ = el('label', 'kd-field'); lJ.append(el('span', '', 'Baris judul'), iJudul);
+      f.append(h, el('p', 'kd-ket', `${s.berkas} · ${s.sheet}`), lNama, lFrek, lJ, kK.l, kO.l, kP.l, kN.l, kU.l, el('h3', '', 'Contoh baris'), contoh, ring, pm, aksi);
+      dlg.append(f); (document.getElementById('mi-akar') || document.body).append(dlg);
+      dlg.addEventListener('close', () => dlg.remove());
+      isiKolom(); dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', '');
     };
 
     // 3. Unggah draf (dan Nercob tahap 1)

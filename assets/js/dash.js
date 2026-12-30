@@ -45,7 +45,7 @@
   const jadwal = () => { if (antre) return; antre = true; queueMicrotask(() => { antre = false; gambar(); }); };
   /* Alamat ditulis sekali per perubahan. Pindah halaman, satker, jenis, atau wilayah menambah riwayat (tombol Kembali
      berfungsi); perubahan kecil seperti saringan teks hanya mengganti alamat. */
-  const jejak = () => [P.hal, P.satker, P.jenis, P.wilayah, P.reg, P.ts, P.lo].map((v) => v || '').join('|');
+  const jejak = () => [P.hal, P.satker, P.jenis, P.wilayah, P.reg, P.ts, P.lo, P.kd, P.aj].map((v) => v || '').join('|');
   let terakhir = jejak(), menulis = false;
   const tulis = () => {
     if (menulis) return;
