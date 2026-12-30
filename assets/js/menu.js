@@ -10,8 +10,8 @@ window.AK_MENU = [
     { hal: 'hal-lo', label: 'Monitoring LO' }
   ] },
   { id: 'lk', label: 'Aklap Studio', judul: 'Studio Laporan Keuangan', ikon: 'lk', ket: 'Susun dan periksa LK UAKPA', anak: [{ hal: 'hal-lk', label: 'Studio Laporan Keuangan' }] },
-  { id: 'library', label: 'Aklap Library', ikon: 'buku', ket: 'Kamus Troubleshooting, istilah, dan regulasi', anak: [
-    { hal: 'hal-buku', label: 'Kamus Troubleshooting' },
+  { id: 'library', label: 'Aklap Library', ikon: 'buku', ket: 'Troubleshooting, istilah, dan regulasi', anak: [
+    { hal: 'hal-buku', label: 'Troubleshooting' },
     { hal: 'hal-istilah', label: 'Panduan Istilah' },
     { hal: 'hal-regulasi', label: 'Regulasi' }
   ] },

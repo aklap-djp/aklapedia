@@ -78,7 +78,7 @@
     semua.hidden = cari; semua.textContent = GRUP.every((g) => buka.has(g.akun)) ? 'Tutup semua' : 'Buka semua';
     /* III-439: pemeriksaan biasa diarahkan ke cek transaksi asal, bukan perekaman jurnal. */
     keTs.replaceChildren();
-    if (cari && t.length) { const b = el('button', 'mi-lihat', `Lihat ${t.length} petunjuk cek transaksi asal`); b.type = 'button'; b.addEventListener('click', () => bukaTs(st.q)); keTs.append('Belum perlu jurnal manual? ', b, ' di Kamus Troubleshooting.'); }
+    if (cari && t.length) { const b = el('button', 'mi-lihat', `Lihat ${t.length} petunjuk cek transaksi asal`); b.type = 'button'; b.addEventListener('click', () => bukaTs(st.q)); keTs.append('Belum perlu jurnal manual? ', b, ' di Troubleshooting.'); }
     if (nm) { daftar.replaceChildren(...m.map(kelompok)); return; }
     const k = el('div', 'ak-kosong'), aksi = el('div', 'mi-alat');
     k.append(el('h2', '', t.length ? 'Tidak ada jurnal manual' : 'Tidak ditemukan'), el('p', '', t.length ? `Ada ${t.length} petunjuk cek transaksi asal untuk pencarian ini.` : 'Coba kode atau nama akun lain, atau tanyakan ke narahubung di Aklap Care.'), aksi);
@@ -91,11 +91,8 @@
   };
   inp.addEventListener('input', () => { st.q = inp.value; gambar(); });
 
-  const lain = el('div', 'mi-card aj-lain');
-  const kamus = el('dl', 'aj-kamus'); kamus.append(...Object.entries(D.kamus_akun).map(([a, b]) => { const d = el('div'); d.append(el('dt', '', a), el('dd', '', b)); return d; }));
-  const buku = el('ul', 'aj-rujukan'); buku.append(...['ts-041', 'ts-017', 'ts-021'].map((id) => { const e = window.AK_KAMUS.entri.find((x) => x.id === id), li = el('li'), a = el('a', '', e.judul); a.href = '#hal=hal-buku&ts=' + id; a.setAttribute('data-ts', id); li.append(a); return li; }));
-  lain.append(lipat('Kamus akun jurnal', kamus), lipat('Rujukan', el('p', 'mi-note', D.catatan_rujukan), rujukan(Object.keys(D.sumber))), lipat('Terkait di Kamus Troubleshooting', buku));
-  w.append(kepala, panel, lain); akar.replaceChildren(w); gambar();
+  /* IV-041: panel Kamus akun jurnal, Rujukan dan Terkait di Troubleshooting dihapus; nama akun dan bukti tetap di detail tiap jurnal. */
+  w.append(kepala, panel); akar.replaceChildren(w); gambar();
 
   /* Dipakai Kamus Troubleshooting: periksa dulu ada hasilnya, baru tombolnya ditampilkan. */
   const dengan = (q, fn) => { const dulu = st.q; st.q = q; const r = fn(); st.q = dulu; return r; };

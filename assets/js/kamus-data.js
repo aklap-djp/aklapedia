@@ -10,7 +10,7 @@
    status   = 'draf' sampai langkah, akun, dasar hukum, dan menu SAKTI divalidasi. Setelah divalidasi, ganti menjadi 'final'.
    Jangan menulis nomor regulasi, pasal, kode akun, atau jalur menu yang belum dicek ke sumbernya. Berkas ini bisa dibaca publik. */
 window.AK_KAMUS = {
- "judul": "Kamus Troubleshooting",
+ "judul": "Troubleshooting",
  "keterangan": "Panduan identifikasi dan penyelesaian permasalahan akuntansi dan pelaporan satuan kerja DJP.",
  "catatan": "Draf pemutakhiran. Referensi awal: buku 20 Desember 2026. Validasi teknis dan regulasi masih diperlukan.",
  "belum": "Langkah teknis, pasal, menu SAKTI versi terkini, dan ketentuan periode berjalan.",

@@ -1,13 +1,48 @@
-/* Materi Aklap Journal versi 2.0: jurnal manual per akun dan penelusuran. Sumber: Aklap_Journal_Claude_v2.md, tanpa perubahan isi.
+/* Materi Aklap Journal versi 2.1 (Batch IV: merge journal.json per transaksi, IV-040 baris 491429): jurnal manual per akun dan penelusuran. Sumber: Aklap_Journal_Claude_v2.md, tanpa perubahan isi.
    Satu `baris` = satu pasangan buku akrual dengan nilai debit dan kredit yang sama. Nama akun hanya ditulis di `kamus_akun`. */
 window.AK_JURNAL = {
- "versi": "2.0",
+ "versi": "2.1",
  "judul": "Aklap Journal",
  "catatan": "Draf untuk reviu Aklap. Verifikasi bukti, periode, akun aktif, jurnal otomatis, menu penyesuaian khusus dan otorisasi sebelum merekam. Gunakan hanya nilai yang belum tercatat.",
  "catatan_manual": "Seluruh pasangan dalam tab ini menggunakan buku akrual. Pilih baris yang sesuai dengan kondisi transaksi. Setiap pasangan memakai nilai debit dan kredit yang sama.",
  "catatan_penelusuran": "Periksa transaksi asal dulu. Bagian ini tidak memuat perintah untuk merekam jurnal.",
  "catatan_rujukan": "Contoh laporan menggambarkan penerapan pada objek dan waktu tertentu. Periksa ketentuan serta kode akun yang sesuai untuk periode satker.",
  "jurnal": [
+  {
+   "akun": "114112",
+   "baris": [
+    {
+     "transaksi": "Penyesuaian BDDM sewa gedung",
+     "jenis": "Penyesuaian",
+     "debit": "114112",
+     "kredit": "522141",
+     "dasar": "Nilai manfaat tersisa menurut kontrak dikurangi BDDM yang sudah dibukukan untuk kontrak itu.",
+     "syarat": "Sewa sudah dibayar dan dibebankan penuh ke 522141. Sebagian masa manfaat jatuh setelah tanggal laporan. Gunakan arah ini hanya untuk kekurangan BDDM. Ikuti dasar alokasi kontrak dan cek menu penyesuaian khusus.",
+     "bukti": "Kontrak dan adendum, BAST, bukti pembayaran, kertas kerja masa manfaat, jurnal dan buku besar.",
+     "rujukan": [
+      "KAP",
+      "SAI",
+      "SEWAL",
+      "RES"
+     ]
+    },
+    {
+     "transaksi": "Jurnal balik BDDM sewa gedung",
+     "jenis": "Pembalikan",
+     "debit": "522141",
+     "kredit": "114112",
+     "dasar": "Nilai penyesuaian yang masih perlu dibalik untuk kontrak yang sama.",
+     "syarat": "Penyesuaian normal periode sebelumnya perlu dibalik pada awal periode berikutnya. Periksa pembalikan sistem. Pisahkan koreksi periode lalu dengan lawan ekuitas. Hitung kembali sisa manfaat pada tanggal laporan berikutnya.",
+     "bukti": "Kontrak dan adendum, BAST, bukti pembayaran, kertas kerja masa manfaat, jurnal dan buku besar.",
+     "rujukan": [
+      "KAP",
+      "SAI",
+      "SEWAL",
+      "RES"
+     ]
+    }
+   ]
+  },
   {
    "akun": "212112",
    "baris": [
@@ -143,56 +178,36 @@ window.AK_JURNAL = {
    ]
   },
   {
-   "akun": "114112",
+   "akun": "491429",
    "baris": [
     {
-     "transaksi": "Penyesuaian BDDM sewa gedung",
-     "jenis": "Penyesuaian",
-     "debit": "114112",
-     "kredit": "522141",
-     "dasar": "Nilai manfaat tersisa menurut kontrak dikurangi BDDM yang sudah dibukukan untuk kontrak itu.",
-     "syarat": "Sewa sudah dibayar dan dibebankan penuh ke 522141. Sebagian masa manfaat jatuh setelah tanggal laporan. Gunakan arah ini hanya untuk kekurangan BDDM. Ikuti dasar alokasi kontrak dan cek menu penyesuaian khusus.",
-     "bukti": "Kontrak dan adendum, BAST, bukti pembayaran, kertas kerja masa manfaat, jurnal dan buku besar.",
+     "transaksi": "Eliminasi Pendapatan dan Beban Semu atas Perolehan Aset dari Belanja Barang",
+     "jenis": "Eliminasi bersyarat",
+     "debit": "491429",
+     "kredit": "52XXXX",
+     "dasar": "Sisa pasangan semu terverifikasi per transaksi setelah koreksi dan eliminasi sebelumnya.",
+     "syarat": "Telusuri belanja asal dan BMN. Pastikan nilai aset sudah tercatat satu kali. Cocokkan kredit 491429 dan debit beban pada pekerjaan yang sama. Gunakan kode beban sebenarnya. Pisahkan transaksi sah, KDP, pemeliharaan biasa, pasangan 391116 dan perolehan non-DIPA.",
+     "bukti": "Dokumen belanja, register aset, buku besar pasangan dan bukti koreksi atau eliminasi.",
      "rujukan": [
-      "KAP",
-      "SAI",
-      "SEWAL",
-      "RES"
-     ]
-    },
-    {
-     "transaksi": "Jurnal balik BDDM sewa gedung",
-     "jenis": "Pembalikan",
-     "debit": "522141",
-     "kredit": "114112",
-     "dasar": "Nilai penyesuaian yang masih perlu dibalik untuk kontrak yang sama.",
-     "syarat": "Penyesuaian normal periode sebelumnya perlu dibalik pada awal periode berikutnya. Periksa pembalikan sistem. Pisahkan koreksi periode lalu dengan lawan ekuitas. Hitung kembali sisa manfaat pada tanggal laporan berikutnya.",
-     "bukti": "Kontrak dan adendum, BAST, bukti pembayaran, kertas kerja masa manfaat, jurnal dan buku besar.",
-     "rujukan": [
-      "KAP",
-      "SAI",
-      "SEWAL",
-      "RES"
+      "KAPITAL",
+      "BMN"
      ]
     }
    ]
   },
   {
-   "akun": "491429",
+   "akun": "573112",
    "baris": [
     {
-     "transaksi": "Eliminasi pendapatan dan beban semu atas kapitalisasi gedung",
-     "jenis": "Eliminasi bersyarat",
-     "debit": "491429",
-     "kredit": "523111",
-     "dasar": "Nilai pasangan semu terverifikasi yang tersisa setelah koreksi dan eliminasi terdahulu.",
-     "syarat": "Kapitalisasi telah diverifikasi. Nilai aset sudah bertambah satu kali. Kredit 491429 dan debit 523111 terbukti semu untuk pekerjaan yang sama. Telusuri dokumen belanja dan BMN dahulu. Jangan nolkan seluruh akun. Pisahkan perolehan sah, KDP, pemeliharaan biasa dan transaksi dengan lawan 391116.",
-     "bukti": "BA teknis, kontrak, BAST, SP2D, identitas BMN, jurnal aset, riwayat pembalik, memo dan hasil LO/LRA.",
+     "transaksi": "Reklasifikasi beban bantuan sosial ke beban persediaan konsumsi",
+     "jenis": "Reklasifikasi",
+     "debit": "593111",
+     "kredit": "573112",
+     "dasar": "Sisa beban konsumsi yang salah klasifikasi dan belum dikoreksi.",
+     "syarat": "Pastikan transaksi terkait pemakaian persediaan konsumsi. Periksa saldo debit dan koreksi terdahulu.",
+     "bukti": "Rincian pemakaian, buku besar dan bukti jurnal.",
      "rujukan": [
-      "KAP",
-      "BMN",
-      "AKR",
-      "KAPITAL"
+      "GLP"
      ]
     }
    ]
@@ -532,7 +547,8 @@ window.AK_JURNAL = {
   "593131": "Beban Persediaan Bahan Baku",
   "593141": "Beban Persediaan untuk Tujuan Strategis/Berjaga-jaga",
   "593311": "Beban Penyesuaian Nilai Persediaan",
-  "595112": "Beban Aset Ekstrakomptabel Peralatan dan Mesin"
+  "595112": "Beban Aset Ekstrakomptabel Peralatan dan Mesin",
+  "52XXXX": "Beban sesuai kode belanja asal"
  },
  "sumber": {
   "KAP": {

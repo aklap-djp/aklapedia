@@ -150,7 +150,7 @@
   };
   /* Jenis yang uraian sumbernya diragukan: uraian ditampilkan apa adanya, diberi peringatan, dan tidak disalin otomatis ke Aklap Care. */
   const RAGU_URAIAN = {
-    'UYBDT': 'Uraian sumber menyebut "Uang yang belum disetor", sedangkan UYBDT pada Kamus Troubleshooting berarti Utang yang Belum Diterima Tagihannya. Uraian ditampilkan apa adanya sampai kolom sumber, akun, periode dan transformasinya diverifikasi penelaah.'
+    'UYBDT': 'Uraian sumber menyebut "Uang yang belum disetor", sedangkan UYBDT pada Troubleshooting berarti Utang yang Belum Diterima Tagihannya. Uraian ditampilkan apa adanya sampai kolom sumber, akun, periode dan transformasinya diverifikasi penelaah.'
   };
 
   Object.assign(window.AK, { mutu: { status, periode, BEDA, RAGU_URAIAN, periodeResmi, BELUM_PERIODE }, panduanUntuk, akunDari, dariPeta, rekon, rekonTampil, kelengkapan });

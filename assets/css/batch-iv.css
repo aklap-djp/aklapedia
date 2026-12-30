@@ -170,3 +170,12 @@ html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
 
 /* ===== Studio: pengaturan pengumpulan (IV-021) ===== */
 .ak-studio-alat{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+
+/* ===== Troubleshooting: video terkait (IV-037) ===== */
+.ts-video-kartu{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:8px 0}
+.ts-video-main{position:relative;padding:0;border:0;border-radius:10px;overflow:hidden;cursor:pointer;background:#000;line-height:0}
+.ts-video-main img{display:block;width:240px;height:135px;object-fit:cover}
+.ts-video-ikon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2rem;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.ts-video-info{display:flex;flex-direction:column;gap:4px;min-width:200px;flex:1}
+.ts-video iframe{width:min(480px,100%);aspect-ratio:16/9;height:auto;border:0;border-radius:10px}
+.ts-video-saring{display:inline-flex;align-items:center;gap:6px}
