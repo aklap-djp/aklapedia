@@ -307,18 +307,19 @@
   const gambarUy = () => {
     const aktif = uy.indikasi.filter((x) => STATUS_AKTIF.includes(x.status));
     const satkerAktif = new Set(aktif.map((x) => x.kode_satker));
-    const H = uy.harian || { penyebut: 0, pembilang: 0, dasar: [], tambahan: [], diperiksa: [] };
-    const dasar = new Set(H.dasar || []), sudah = new Set(H.diperiksa || []);
-    const belum = [...dasar].filter((k) => !sudah.has(k) && satkerAktif.has(k));
+    /* V-016: tanpa target harian. Sudah/belum diperiksa dihitung dari pemeriksaan atas indikasi aktif. */
+    const kodeInd = new Map(uy.indikasi.map((x) => [x.id, x.kode_satker]));
+    const sudah = new Set(uy.periksa.map((x) => kodeInd.get(x.indikasi_id)).filter((k) => k && satkerAktif.has(k)));
+    const belum = [...satkerAktif].filter((k) => !sudah.has(k));
     const selesai = new Set(uy.indikasi.filter((x) => x.status === 'selesai' || x.status === 'wajar').map((x) => x.kode_satker)); satkerAktif.forEach((k) => selesai.delete(k));
     // IV-017: empat kartu dengan hitungan satker unik dan periode masing-masing; kartu menyaring daftar.
     const kartu = (id, judul, angka, ket) => { const b = el('button', 'kh-kartu' + (uy.saring === id ? ' aktif' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(uy.saring === id)); b.append(el('b', '', angka), el('span', '', judul), el('small', 'kd-ket', ket)); b.addEventListener('click', () => { uy.saring = uy.saring === id ? '' : id; gambarUy(); }); return b; };
     const deret = el('div', 'kh-kartu-deret');
     deret.append(kartu('aktif', 'Satker Terindikasi', fmt(satkerAktif.size), 'Indikasi aktif saat ini, semua sumber'),
-      kartu('sudah', 'Sudah Diperiksa Hari Ini', H.penyebut ? `${fmt(H.pembilang)}/${fmt(H.penyebut)}` : '–', H.penyebut ? `Daftar beku awal hari ${tglD(H.tanggal)} WIB` + ((H.tambahan || []).length ? ` · +${fmt(H.tambahan.length)} masuk hari ini` : '') : 'Tidak ada satker yang perlu diperiksa.'),
-      kartu('belum', 'Belum Diperiksa', fmt(belum.length), 'Dari daftar beku hari ini'),
+      kartu('sudah', 'Sudah Diperiksa', fmt(sudah.size), 'Satker terindikasi yang sudah punya catatan pemeriksaan'),
+      kartu('belum', 'Belum Diperiksa', fmt(belum.length), 'Satker terindikasi tanpa catatan pemeriksaan'),
       kartu('selesai', 'Selesai', fmt(selesai.size), 'Seluruh indikasi satker sudah ditutup'));
-    const alat = el('div', 'kd-aksi'); alat.append(tombol('Impor Data', 'mi-btn-utama', bukaImporUy), tombol('Deteksi Indikasi', 'mi-btn2', bukaDeteksi), tombol('Riwayat', 'mi-btn2', bukaRiwayatUy));
+    const alat = el('div', 'kd-aksi'); alat.append(tombol('Impor rincian 218111', 'mi-btn-utama', bukaImporUy), tombol('Deteksi Indikasi', 'mi-btn2', bukaDeteksi), tombol('Riwayat', 'mi-btn2', bukaRiwayatUy));
     const per = new Map(); uy.indikasi.forEach((x) => { if (!per.has(x.kode_satker)) per.set(x.kode_satker, []); per.get(x.kode_satker).push(x); });
     const akhirPer = new Map(); uy.periksa.forEach((x) => { if (!akhirPer.has(x.indikasi_id)) akhirPer.set(x.indikasi_id, x); });
     let kode = [...per.keys()];
@@ -332,7 +333,7 @@
     isiTabel(t.tb, kode.map((k) => {
       const list = per.get(k), ak = list.filter((i) => STATUS_AKTIF.includes(i.status)), tk = terakhir(list);
       const salin = tombol(k, 'mi-konsul', async () => { try { await navigator.clipboard.writeText(k); salin.textContent = 'Tersalin'; setTimeout(() => { salin.textContent = k; }, 1500); } catch (e) { /* papan klip tidak tersedia */ } }); salin.setAttribute('aria-label', `Salin kode ${k}`);
-      const tambahan = (H.tambahan || []).includes(k) ? el('span', 'mi-lencana', 'Masuk hari ini') : null;
+      const tambahan = null;
       const nm = el('span'); nm.append(NAMA.get(k) || ''); if (tambahan) nm.append(' ', tambahan);
       return [salin, nm, fmt((ak.length ? ak : list).length), (ak.length ? ak : list).map((i) => `${BLN[i.bulan - 1]} ${i.tahun}: ${fmt(i.nominal)}`).join('; '), tk ? tgl(tk.created_at) : 'Belum', ak.length ? (ak.some((i) => i.status === 'ditunda') ? 'Ditunda' : ak.some((i) => i.status === 'diperiksa') ? 'Diperiksa' : 'Baru') : (list.some((i) => i.status === 'diteruskan') ? 'Diteruskan' : 'Selesai'),
         [...new Set(list.map((i) => i.asal))].join(', '), tombol('Catat pemeriksaan', 'mi-btn2', () => catat(k, ak.length ? ak : list))];
@@ -363,8 +364,9 @@
 
   /* IV-018: tiga sumber. PDF buku besar: belum ada contoh resmi, jadi berkas diterima sebagai perlu diperiksa tanpa format karangan. */
   const bukaImporUy = () => {
-    const d = dialog('Impor Data UYBDT');
-    const sSumber = pilih([['rocan', 'Excel asli Rocan'], ['saldo', 'Saldo bulanan MyIntress 218111'], ['pdf', 'PDF buku besar banyak satker']]);
+    const d = dialog('Impor rincian 218111');
+    /* V-011: sumber tunggal rincian 218111 MyIntress; opsi Rocan dihapus untuk impor baru (arsip lama tetap terbaca). */
+    const sSumber = { value: 'saldo', addEventListener() {} };
     const fi = inp('file', { multiple: true, accept: '.xlsx,.csv,.tsv,.txt,.pdf' }); fi.id = 'kh-uy-impor-berkas';
     const zona = el('div', 'ak-zona'); zona.append(el('b', '', 'Seret berkas ke sini atau pilih berkas'), fi);
     ['dragover', 'dragenter'].forEach((e) => zona.addEventListener(e, (ev) => { ev.preventDefault(); zona.classList.add('kd-seret'); }));
@@ -412,6 +414,7 @@
     zona.addEventListener('drop', (ev) => { ev.preventDefault(); zona.classList.remove('kd-seret'); baca([...(ev.dataTransfer?.files || [])]); });
     sSumber.addEventListener('change', () => { if (fi.files && fi.files.length) baca([...fi.files]); });
     const bSimpan = tombol('Simpan ke daftar internal', 'mi-btn-utama'); bSimpan.disabled = true;
+    /* V-011: buku besar baru ditawarkan setelah deteksi menemukan calon. */
     bSimpan.addEventListener('click', async () => {
       bSimpan.disabled = true; let baru = 0, lama = 0;
       const asal = { rocan: 'Rocan', saldo: 'MyIntress 218111' }[sSumber.value] || 'Internal';
@@ -420,7 +423,7 @@
       const info = el('p', 'mi-msg', `${fmt(baru)} indikasi baru masuk daftar internal; ${fmt(lama)} sudah ada dan tidak diulang. Tidak ada jurnal atau penyelesaian otomatis.`); kUy.insertBefore(info, kUy.children[2] || null);
     });
     const aksi = el('div', 'mi-dialog-aksi'); aksi.append(tombol('Batal', 'mi-btn2', () => d.close()), bSimpan);
-    d.append(medan('Sumber', sSumber), zona, hasil, pm, aksi); d.showModal ? d.showModal() : d.setAttribute('open', '');
+    d.append(el('p', 'kd-ket', 'Satu berkas per bulan. Beberapa bulan bisa diunggah sekaligus.'), zona, hasil, pm, aksi); d.showModal ? d.showModal() : d.setAttribute('open', '');
   };
 
   /* IV-019: matriks deteksi Jan–Des per satker, tahun dan nilai bertanda. */
@@ -434,28 +437,42 @@
     const detail = el('p', 'kd-ket'); detail.setAttribute('aria-live', 'polite');
     const rows = [...grup].map(([k, m]) => { const [kode, tahun, nilai] = k.split('|'); return { kode, tahun, nilai: +nilai, m }; }).sort((a, b) => b.m.size - a.m.size).slice(0, 300);
     isiTabel(t.tb, rows.map((r) => [`${r.kode} ${NAMA.get(r.kode) || ''}`, r.tahun, fmt(r.nilai), ...BLN.map((b, i) => { const x = r.m.get(i + 1); if (!x) return ''; const bt = el('button', 'kh-sel' + (r.m.size >= uy.ambang ? ' cocok' : ''), '●'); bt.type = 'button'; bt.setAttribute('aria-label', `${b} ${r.tahun}: ${fmt(x.saldo)}, sumber ${x.sumber || ''}`); bt.addEventListener('click', () => { detail.textContent = `${r.kode} · ${b} ${r.tahun} · ${fmt(x.saldo)} · sumber ${x.sumber || 'tidak tercatat'}`; }); return bt; }), r.m.size >= uy.ambang ? el('b', '', `${r.m.size} (kandidat)`) : String(r.m.size)]),
-      'Belum ada saldo bulanan 218111 di sesi ini. Gunakan Impor Data, pilih Saldo bulanan MyIntress 218111.', 16);
+      'Belum ada rincian 218111 di sesi ini. Gunakan Impor rincian 218111.', 16);
     const rocan = uy.indikasi.filter((x) => x.asal === 'Rocan'), tR = tabel(['Satker', 'Bulan', 'Nominal', 'Referensi', 'Status']);
     isiTabel(tR.tb, rocan.slice(0, 200).map((x) => [`${x.kode_satker} ${NAMA.get(x.kode_satker) || ''}`, `${BLN[x.bulan - 1]} ${x.tahun}`, fmt(x.nominal), x.referensi || '', x.status]), 'Belum ada data Rocan.', 5);
     const aksi = el('div', 'mi-dialog-aksi'); aksi.append(tombol('Tutup', 'mi-btn2', () => d.close()));
     d.classList.add('kh-dlg-lebar');
     d.append(el('p', 'kd-ket', `Ambang berlaku: ${uy.ambang} bulan kalender berbeda (tidak harus berturut-turut). Nol dan kosong diabaikan; impor ulang bulan yang sama tidak menambah bulan. Perubahan tanda, tahun atau unit menjadi kelompok berbeda.`),
-      el('p', 'kh-legenda', '● sel berisi saldo · ● tebal = memenuhi ambang'), t.w, detail, el('h3', '', 'Daftar Rocan (terpisah)'), tR.w, aksi);
+      el('p', 'kh-legenda', '● sel berisi saldo · ● tebal = memenuhi ambang'), t.w, detail, el('h3', '', 'Arsip Rocan (hanya baca)'), tR.w, aksi);
     d.showModal ? d.showModal() : d.setAttribute('open', '');
   };
 
   /* IV-019: ambang di Pengaturan Super Admin, berversi dengan tanggal berlaku dan alasan. */
   const gambarParam = () => {
-    const t = tabel(['Ambang', 'Berlaku mulai', 'Alasan', 'Dicatat']); isiTabel(t.tb, uy.param.map((p) => [`${p.ambang} bulan`, tglD(p.berlaku_mulai), p.alasan, tgl(p.created_at)]), 'Belum ada parameter; nilai bawaan 3 bulan.', 4);
-    const iA = inp('number', { min: 1, max: 12, step: 1, value: uy.ambang }), iM = inp('date', { value: hariIni() }), iAl = inp('text', { maxLength: 300 }), pm = el('p', 'mi-msg');
-    const b = tombol('Simpan ambang baru', 'mi-btn-utama', async () => {
-      const n = +iA.value; if (!Number.isInteger(n) || n < 1 || n > 12) { pm.textContent = 'Ambang harus bilangan bulat 1–12.'; return; }
-      if (iAl.value.trim().length < 5) { pm.textContent = 'Tuliskan alasan.'; return; }
-      const { error } = await SB.from('uybdt_parameter').insert({ ambang: n, berlaku_mulai: iM.value || hariIni(), alasan: iAl.value.trim() });
-      pm.textContent = error ? salah(error) : 'Ambang baru tersimpan. Deteksi lama dan daftar Rocan tidak ditimpa.'; if (!error) muatUy();
-    });
-    const g = el('div', 'kh-kisi'); g.append(medan('Ambang (bulan berbeda)', iA), medan('Berlaku mulai', iM), medan('Alasan', iAl));
-    kParam.replaceChildren(el('h2', '', 'Parameter UYBDT'), el('p', 'kd-ket', `Ambang berlaku hari ini: ${uy.ambang} bulan.`), g, b, pm, el('h3', '', 'Riwayat'), t.w);
+    /* V-016: ringkasan ambang bulanan + dialog Ubah ambang; tidak ada target harian. */
+    const urut = [...uy.param].sort((a, b) => String(a.berlaku_mulai).localeCompare(String(b.berlaku_mulai)) || a.id - b.id);
+    const kini = uy.param.filter((p) => p.berlaku_mulai <= hariIni()).sort((a, b) => b.berlaku_mulai.localeCompare(a.berlaku_mulai) || b.id - a.id)[0];
+    const t = tabel(['Ambang', 'Berlaku mulai', 'Alasan', 'Dicatat']);
+    isiTabel(t.tb, [...urut].reverse().map((p) => [`${p.ambang} bulan`, tglD(p.berlaku_mulai), p === urut[0] && !p.alasan ? 'Nilai awal' : p.alasan || '', tgl(p.created_at)]), 'Belum ada perubahan. Nilai awal 3 bulan.', 4);
+    const pm = el('p', 'mi-msg');
+    const ubah = () => {
+      const d = dialog('Ubah ambang');
+      const iA = inp('number', { min: 1, max: 12, step: 1, value: uy.ambang }), iM = inp('date', { value: hariIni() }), iAl = inp('textarea', { maxLength: 300, rows: 2 }), pd = el('p', 'mi-dialog-pesan');
+      const b = tombol('Simpan', 'mi-btn-utama', async () => {
+        const n = +iA.value; if (!Number.isInteger(n) || n < 1 || n > 12) { pd.textContent = 'Ambang harus bilangan bulat 1–12.'; return; }
+        if (iAl.value.trim().length < 5) { pd.textContent = 'Tuliskan alasan perubahan.'; return; }
+        b.disabled = true;
+        const { error } = await SB.from('uybdt_parameter').insert({ ambang: n, berlaku_mulai: iM.value || hariIni(), alasan: iAl.value.trim() });
+        if (error) { pd.textContent = salah(error); b.disabled = false; return; }
+        d.close(); pm.textContent = 'Ambang baru tersimpan. Deteksi lama dan arsip tidak ditimpa.'; muatUy();
+      });
+      const aksi = el('div', 'mi-dialog-aksi'); aksi.append(tombol('Batal', 'mi-btn2', () => d.close()), b);
+      d.append(medan('Ambang (bulan kalender berbeda, 1–12)', iA), medan('Berlaku mulai', iM), medan('Alasan', iAl), pd, aksi); d.showModal ? d.showModal() : d.setAttribute('open', '');
+    };
+    const ring = el('div', 'kh-ambang-ringkas');
+    ring.append(el('b', '', `${uy.ambang} bulan`), el('span', 'kd-ket', kini ? `Berlaku sejak ${tglD(kini.berlaku_mulai)}` : 'Nilai awal'));
+    const aksi = el('div', 'kd-aksi'); aksi.append(tombol('Ubah ambang', 'mi-btn2', ubah));
+    kParam.replaceChildren(el('h2', '', 'Pengaturan UYBDT'), el('p', 'kd-ket', 'Ambang deteksi saldo 218111: jumlah bulan kalender berbeda (tidak harus berturut-turut) sebelum satker ditandai.'), ring, aksi, pm, el('h3', '', 'Riwayat ambang'), t.w);
   };
 
   let dimuat = false;

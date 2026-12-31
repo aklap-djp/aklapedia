@@ -41,7 +41,7 @@
     masukan.type = 'file'; masukan.multiple = true; masukan.id = px('berkas'); masukan.accept = TELAAH ? '.xlsx,.csv,.tsv,.txt' : '.xlsx,.csv,.tsv,.txt,.html,.htm,.json'; masukan.hidden = true;
     const bPilih = tombol('Pilih Berkas', 'mi-btn-utama'); bPilih.addEventListener('click', () => masukan.click());
     const ikZ = window.AK.ikon ? window.AK.ikon('unggah', 32) : el('span');
-    zona.append(ikZ, el('b', '', TELAAH ? 'Seret Nercob Akrual E1, SUM dan rincian Telaah Akun ke sini' : 'Seret berkas MyIntress ke sini'), el('span', 'kd-ket', 'Anda dapat mengunggah beberapa berkas sekaligus.'), bPilih, masukan,
+    zona.append(ikZ, el('b', '', TELAAH ? 'Seret Nercob Akrual E1 dari MyIntress ke sini atau pilih berkas' : 'Seret berkas MyIntress ke sini'), el('span', 'kd-ket', 'Anda dapat mengunggah beberapa berkas sekaligus.'), bPilih, masukan,
       el('small', 'kd-ket', TELAAH ? 'XLSX, CSV, TSV atau TXT.' : 'XLSX, CSV, TSV, TXT, HTML atau mi-data.json. Jenis dikenali dari isi, sheet dan judul kolom, bukan dari nama berkas.'));
     ['dragover', 'dragenter'].forEach((e) => zona.addEventListener(e, (ev) => { ev.preventDefault(); zona.classList.add('kd-seret'); }));
     zona.addEventListener('dragleave', () => zona.classList.remove('kd-seret'));
@@ -60,7 +60,7 @@
     const pesan = el('p', 'mi-msg'); pesan.id = px('pesan'); pesan.setAttribute('role', 'status');
     const aksiBawah = el('div', 'kd-aksi ak-aksi-akhir'); aksiBawah.append(bBatalSemua, bUnggah);
     const judulKartu = TELAAH ? 'Telaah Akun' : 'Impor MyIntress';
-    const ketKartu = TELAAH ? 'Tahap 1: baca Nercob Akrual E1 dan bandingkan dengan Nercob serta saldo SUM sah sebelumnya. Tahap 2: impor rincian satker hanya untuk akun berselisih, rekonsiliasi per akun, lalu terbitkan.' : 'Cakupan, unggah, hasil deteksi, posisi data, lalu tindakan.';
+    const ketKartu = TELAAH ? 'Tahap 1: seret Nercob Akrual E1 terbaru; aplikasi membandingkannya dengan posisi terbit yang sah. Tahap 2: tambahkan rincian satker hanya untuk akun yang saldonya berubah, rekonsiliasi per akun, lalu terbitkan. Excel SUM tidak diperlukan.' : 'Cakupan, unggah, hasil deteksi, posisi data, lalu tindakan.';
     kartu.append(el('h2', '', judulKartu), el('p', 'kd-ket', ketKartu), fsC, el('span', 'kd-langkah', TELAAH ? 'Unggah' : '2. Unggah'), zona, el('span', 'kd-langkah', TELAAH ? 'Hasil deteksi' : '3. Hasil deteksi'), tDaftar.w, ulMasalah, ulInfo,
       el('span', 'kd-langkah', TELAAH ? 'Posisi data' : '4. Posisi data'), lPos, ringkas, el('span', 'kd-langkah', TELAAH ? 'Tindakan' : '5. Tindakan'), aksiBawah, hasil, pesan);
     /* IV-027: konfirmasi sebelum meninggalkan berkas yang belum diperiksa. */
@@ -96,7 +96,8 @@
         if (s.siap) { s.hasil = { rincian: s.siap, ditahan: [] }; return; }
         if (JENIS.includes(s.jenis)) s.hasil = C.petakan(s, s.jenis);
         else if (s.jenis === 'Rekap') s.hasil = s.rekapSiap ? { satker: s.rekapSiap, ditahan: [] } : C.bacaRekap(s, ring);
-        else if (s.jenis === 'SUM Telaah Akun') s.hasil = { sum: C.bacaSum(s), ditahan: [] };
+        /* V-009: Excel SUM hanya alat pantau pribadi. Bila ikut terseret, ditandai tidak diperlukan dan tidak dibaca. */
+        else if (s.jenis === 'SUM Telaah Akun') { s.ikut = false; s.catatan = 'Berkas SUM tidak diperlukan. Aplikasi membandingkan Nercob dengan posisi terbit yang sah.'; s.hasil = { ditahan: [] }; }
         else if (/^Nercob/.test(s.jenis)) s.hasil = C.bacaNercob(s);
         else s.hasil = null;
       });
@@ -115,7 +116,7 @@
     };
     const opsiJenis = (s) => {
       const sel = el('select', 'ak-select'); sel.setAttribute('aria-label', `Jenis untuk ${s.berkas} ${s.sheet}`);
-      [['', 'Tidak dipakai'], ...JENIS.map((j) => [j, j]), ['Rekap', 'Rekap (pembanding)'], ['Ringkasan Kanwil', 'Ringkasan Kanwil'], ['SUM Telaah Akun', 'SUM Telaah Akun'], ['Nercob Akrual', 'Nercob akrual Eselon I']]
+      [['', 'Tidak dipakai'], ...JENIS.map((j) => [j, j]), ['Rekap', 'Rekap (pembanding)'], ['Ringkasan Kanwil', 'Ringkasan Kanwil'], ['Nercob Akrual', 'Nercob akrual Eselon I']]
         .forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = (s.jenis || '') === v; sel.append(o); });
       sel.addEventListener('change', () => {
         s.jenis = sel.value || null; s.dipastikan = true; s.siap = null; s.keyakinan = 1; s.alasan = 'Dipilih manual';
@@ -243,7 +244,7 @@
           const b = await SB.rpc('bandingkan_nercob', { p_nercob: nercobId });
           if (b.error) throw b.error;
           st.bandingN = b.data;
-          if (b.data.basis_awal_diperlukan) { gambarNercob(nercobId); pesan.textContent = 'Belum ada Nercob sah sebelumnya. Tetapkan dasar awal dulu, lalu unggah Nercob hari ini.'; return; }
+          if (b.data.basis_awal_diperlukan) { gambarNercob(nercobId); pesan.textContent = 'Belum ada posisi pembanding. Unggah Nercob Akrual E1 untuk memulai, lalu tetapkan sebagai dasar awal.'; return; }
         }
         const diminta = st.bandingN ? new Set(st.bandingN.akun.filter((a) => a.perlu_rincian).map((a) => a.kode_akun)) : null;
         const rincian = [];
@@ -273,7 +274,7 @@
           if (r.error) throw r.error;
           pesan.textContent = `Mengunggah rincian ${fmt(Math.min(urut, rincian.length))} dari ${fmt(rincian.length)}…`;
         }
-        const sSum = ikut.find((s) => s.jenis === 'SUM Telaah Akun');
+        const sSum = null; // V-009: SUM tidak lagi diunggah.
         if (sSum) { const r = await SB.from('sum_telaah_akun').insert(sSum.hasil.sum.filter((x) => /^\d{6}$/.test(x.kode_akun)).map((x) => ({ paket_id: id, kode_akun: x.kode_akun, telaah: x.telaah, neraca: x.neraca, selisih: x.selisih }))); if (r.error) throw r.error; }
         st.draf = id; await ctx.muat(); await pratinjau(id, false);
       } catch (e) { pesan.textContent = pesanGalat(e) + ' Posisi aktif tidak berubah.'; }
@@ -281,11 +282,16 @@
     });
 
     const gambarNercob = (nercobId) => {
-      const b = st.bandingN, t = tabel(['Akun', 'Sebelumnya', 'Sekarang', 'Selisih', 'SUM', 'Rincian', 'Alasan']);
-      isiBaris(t.tb, (b.akun || []).map((a) => [a.kode_akun + (a.uraian ? ' ' + a.uraian : ''), a.sebelumnya == null ? '-' : fmt(a.sebelumnya), a.sekarang == null ? '-' : fmt(a.sekarang), fmt(a.selisih), a.status_sum === 'beda' ? 'Berbeda' : a.status_sum === 'cocok' ? 'Cocok' : '-', a.perlu_rincian ? 'Unduh rincian' : '-', a.alasan || '']), 'Tidak ada akun pantauan.', 7);
+      const b = st.bandingN, t = tabel(['Akun', 'Saldo terakhir terbit', 'Saldo baru', 'Selisih', 'Rincian', 'Alasan']);
+      /* V-009: yang perlu tindakan didahulukan; akun tanpa perubahan saldo disembunyikan sampai diminta. */
+      const urut = [...(b.akun || [])].sort((x, y) => (y.perlu_rincian ? 1 : 0) - (x.perlu_rincian ? 1 : 0) || Math.abs(y.selisih || 0) - Math.abs(x.selisih || 0));
+      const cekSemua = el('input'); cekSemua.type = 'checkbox'; cekSemua.id = px('nercob-semua');
+      const lSemua = el('label', 'ak-cek'); lSemua.append(cekSemua, el('span', '', 'Tampilkan juga akun tanpa perubahan saldo'));
+      const isi = () => isiBaris(t.tb, urut.filter((a) => cekSemua.checked || a.perlu_rincian || Number(a.selisih || 0) !== 0).map((a) => [a.kode_akun + (a.uraian ? ' ' + a.uraian : ''), a.sebelumnya == null ? '-' : fmt(a.sebelumnya), a.sekarang == null ? '-' : fmt(a.sekarang), fmt(a.selisih), a.perlu_rincian ? 'Perlu rincian' : '-', a.alasan || '']), 'Tidak ada akun dengan perubahan saldo.', 6);
+      cekSemua.addEventListener('change', isi);
+      isi();
       const kotak = el('section', 'kd-nercob'); kotak.id = 'kd-nercob';
-      kotak.append(el('h3', '', `Nercob akrual E1 · posisi ${tglPendek(b.posisi)}` + (b.posisi_dasar ? ` dibanding ${tglPendek(b.posisi_dasar)}` : '')), t.w);
-      if (b.bentrok_sum) kotak.append(el('p', 'kd-galat', `${fmt(b.bentrok_sum)} akun: saldo dasar berbeda dengan SUM sebelumnya. Periksa internal; satker tidak diminta menjawab.`));
+      kotak.append(el('h3', '', `Nercob akrual E1 · posisi ${tglPendek(b.posisi)}` + (b.posisi_dasar ? ` dibanding posisi terbit ${tglPendek(b.posisi_dasar)}` : '')), lSemua, t.w);
       if (b.basis_awal_diperlukan) {
         const bD = tombol('Jadikan Nercob ini dasar awal', 'mi-btn-utama'); bD.id = 'kd-nercob-dasar';
         yakin(bD, bD.textContent, async () => { const r = await SB.rpc('jadikan_dasar_nercob', { p_nercob: nercobId }); pesan.textContent = r.error ? pesanGalat(r.error) : 'Dasar awal tersimpan. Unggah Nercob posisi berikutnya untuk mendapat daftar akun yang perlu rincian.'; });

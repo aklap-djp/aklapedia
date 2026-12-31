@@ -47,7 +47,7 @@ test('P02 akun nasional: Beranda dan enam modul (termasuk Aklap Studio), data sa
     else assert.ok(d.getElementById(h).textContent.trim().length > 40, h + ' kosong');
   }
   for (const h of ['hal-insight', 'hal-calendar', 'hal-academy']) assert.equal(d.getElementById(h), null, h + ' sudah dihapus');
-  assert.equal(d.querySelector('.ak-akun-email').textContent, 'nasional.satu@kemenkeu.go.id');
+  assert.equal(d.querySelector('.ak-akun-email-menu').textContent, 'nasional.satu@kemenkeu.go.id');
   assert.match(d.getElementById('ak-akun-menu').textContent, /Admin Aklap[\s\S]*Nasional/);
   assert.equal(w.AK_LO.daftar.length, 6);
   assert.deepEqual(galat, []);

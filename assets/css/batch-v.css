@@ -1,0 +1,149 @@
+/* =====================================================================================
+   Batch V (31 Des 2026). Lapisan terakhir di atas tampilan-v7 dan batch-iv.
+   V-001  Ukuran antarmuka dipadatkan secara terukur (tanpa zoom atau transform skala).
+   V-002  Beranda: dua kartu sejajar 200–230 px, tiga indikator Monitor mendatar, angka di atas label.
+   V-003  Header ringkas, pencarian utuh 280–340 px, avatar inisial dan label peran.
+   V-017  Header gradasi halaman memakai token tema (bawaan navy–raspberry, Sage & Ivory sage–zaitun).
+   V-018  Bingkai Studio setinggi isi (dihitung dari editor), satu gulir halaman.
+   ===================================================================================== */
+
+/* ---------- V-001: token ukuran ---------- */
+.mi-app{--ak-side-w:216px;--ak-top-h:54px}
+.mi-side{padding:14px 10px 16px}
+.ak-logo{max-width:176px}
+.ak-menu{min-height:42px;font-size:14px;gap:12px}
+.ak-menu .mi-ic{width:19px;height:19px}
+.mi-top{min-height:54px;height:auto}
+.mi-top-btn{width:40px;height:40px}
+.mi-main{padding:24px}
+.mi-h1{font-size:23px}
+.ak-h1{font-size:23px}
+.mi-seksi h2,.mi-card h2{font-size:17.5px}
+.mi-main{font-size:14px}
+.mi-lead,.kd-ket{font-size:13px}
+.mi-card{padding:20px;border-radius:16px}
+.mi-btn2,.mi-btn-utama,.mi-konsul{min-height:38px}
+.ak-select,.mi-main input[type=text],.mi-main input[type=search],.mi-main input[type=date],.mi-main input[type=number],.mi-main select{min-height:38px}
+.mi-table td,.mi-table th{padding-top:9px;padding-bottom:9px}
+.mi-table tr{min-height:42px}
+.ak-kpis{gap:18px}
+.mi-kanan,.mi-main,.mi-seksi{min-width:0}
+@media (max-width:1200px){.mi-app{--ak-side-w:210px}}
+
+/* ---------- V-003: header ringkas ---------- */
+.ak-top-nama{font-size:16px;font-weight:750;white-space:nowrap}
+.mi-top .ak-tgl{display:none!important} /* posisi data tampil di dekat judul konten yang memakainya */
+.mi-top-cari{flex:0 1 320px;min-width:0;max-width:340px;display:flex;align-items:center;gap:6px;margin-left:auto}
+.mi-top-cari .mi-cari-form{flex:1;min-width:0;height:38px;padding:0 10px;border:1px solid var(--ak-kontrol,var(--ak-border));border-radius:10px;background:var(--ak-surface-alt);box-shadow:none}
+.mi-top-cari .mi-cari-form:focus-within{border-color:var(--ak-blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--ak-blue) 22%,transparent)}
+.mi-top-cari .mi-cari-input{flex:1;min-width:0;width:100%;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;padding:0;min-height:0;height:100%;font-size:14px;color:var(--ak-ink)}
+.mi-top-cari .mi-kbd{flex:none}
+.ak-cari-pemicu{display:none}
+@container mi (max-width: 820px){
+  .mi-top-cari{display:flex!important;flex:0 0 auto;margin-left:auto}
+  .mi-top-cari .mi-cari-form{display:none}
+  .ak-cari-pemicu{display:inline-grid}
+  .mi-top-cari.ak-cari-terbuka{position:absolute;left:8px;right:8px;top:7px;z-index:25;max-width:none;background:var(--ak-surface);padding:2px 0}
+  .mi-top-cari.ak-cari-terbuka .mi-cari-form{display:flex}
+  .mi-top-cari.ak-cari-terbuka .mi-kbd{display:none}
+}
+.ak-akun-btn{max-width:none;gap:8px;padding:0 8px}
+.ak-akun-peran{font-size:12.5px;font-weight:650;color:var(--ak-muted);white-space:nowrap}
+.ak-akun-inisial.ak-akun-netral{background:var(--ak-surface-alt);color:var(--ak-ink);border:1px solid var(--ak-border)}
+.ak-akun-inisial.ak-akun-netral .mi-ic{width:16px;height:16px}
+.ak-akun-nama{font-size:14px}
+.ak-akun-email-menu{font-size:12.5px;overflow-wrap:anywhere}
+.ak-akun-ubahnama{background:none;border:0;padding:0;cursor:pointer;font:inherit;text-align:left}
+.ak-akun-sorot{color:var(--ak-pink-text)}
+.ak-akun-menu{max-width:min(320px,calc(100vw - 24px))}
+@container mi (max-width: 700px){.ak-akun-peran{display:none}}
+.ak-dlg-nama{width:min(480px,94vw)}
+.ak-dlg-kaki{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+
+/* ---------- V-002: Beranda ---------- */
+#depan .z-pair:not(.z-groups){grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#depan .z-main{min-height:212px;padding:20px 22px}
+#depan .z-main h2{font-size:21px}
+#depan .z-main-copy{width:100%}
+#depan .z-art,#depan .z-studio .z-art{width:30%;max-width:150px;top:12px;right:10px;transform:none;opacity:.95}
+#depan .z-main-copy>h2,#depan .z-main-copy>b{max-width:68%}
+#depan .z-main .z-cta{margin-top:auto}
+#depan .z-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:12px 0 16px;gap:0}
+#depan .z-stat{align-items:center;text-align:center;justify-content:flex-start;gap:5px;margin:0;padding:4px 8px;border-right:1px solid #ffffff40}
+#depan .z-stat:last-child{border-right:0}
+#depan .z-stat-n{font-size:26px;letter-spacing:-.5px}
+#depan .z-stat-l{font-size:12.5px;max-width:none;line-height:1.3}
+#depan .z-stat[data-nol] .z-stat-n{opacity:.72}
+@media (max-width:840px){#depan .z-pair:not(.z-groups){grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){#depan .z-stat-n{font-size:22px}#depan .z-stat-l{font-size:11.5px}}
+
+/* ---------- V-017: header gradasi mengikuti tema ---------- */
+.mi-app{--ak-hdr-1:#102956;--ak-hdr-2:#35346D;--ak-hdr-3:#A32A5E;--ak-hdr-teks:#fff;--ak-aksen-1:var(--ak-gold);--ak-aksen-2:var(--ak-pink)}
+.mi-app[data-skema]{--ak-hdr-1:color-mix(in srgb,var(--z-mon,#102956) 78%,#000);--ak-hdr-2:var(--z-mon,#35346D);--ak-hdr-3:var(--z-std,#A32A5E);--ak-aksen-1:var(--z-aksen,var(--ak-gold));--ak-aksen-2:var(--z-std,var(--ak-pink))}
+.mi-app[data-skema=sage-ivory]{--ak-hdr-1:#465C47;--ak-hdr-2:#5d7259;--ak-hdr-3:#8a7458;--ak-hdr-teks:#FFFEF8;--ak-aksen-1:#F5E5C5;--ak-aksen-2:#A08064}
+.reg-kepala{min-height:72px;padding:15px 22px;border-radius:14px;color:var(--ak-hdr-teks);background:linear-gradient(105deg,var(--ak-hdr-1) 0%,var(--ak-hdr-2) 58%,var(--ak-hdr-3) 100%)}
+.reg-kepala::after{background:linear-gradient(90deg,var(--ak-aksen-1),var(--ak-aksen-2))}
+.reg-kepala .mi-h1{font-size:21px;color:var(--ak-hdr-teks)}
+.reg-kepala p{font-size:13.5px;line-height:1.45}
+@media print{.reg-kepala{background:none;color:#000}}
+
+/* ---------- V-018: bingkai Studio setinggi isi ---------- */
+.ak-frame-auto{min-height:0!important;margin-bottom:1rem}
+#hal-lk,#hal-lk-e1{overflow:visible}
+
+/* V-015: sub-tab Pengaturan */
+.kd-subtab{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--ak-border);margin:0 0 16px}
+.kd-subtab-btn{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;min-height:38px;font:inherit;font-weight:600;color:var(--ak-muted,#5b6472);cursor:pointer}
+.kd-subtab-btn[aria-selected="true"]{color:var(--ak-ink);border-bottom-color:var(--ak-blue)}
+.kd-subtab-btn:focus-visible{outline:2px solid var(--ak-blue);outline-offset:2px}
+
+/* V-013: Master Instruksi lima kolom */
+.kd-master-5 table{table-layout:fixed;width:100%}
+.kd-master-5 th:nth-child(1){width:23%}.kd-master-5 th:nth-child(2){width:16%}.kd-master-5 th:nth-child(3){width:11%}.kd-master-5 th:nth-child(4){width:37%}.kd-master-5 th:nth-child(5){width:13%}
+.kd-master-5 td{vertical-align:top;overflow-wrap:anywhere}
+.kd-akun-sel{display:flex;flex-direction:column;gap:2px}
+.kd-akun-kode{font-variant-numeric:tabular-nums}
+.kd-akun-nama{font-size:13px;color:var(--ak-muted,#5b6472)}
+
+/* V-016: ringkasan ambang */
+.kh-ambang-ringkas{display:flex;align-items:baseline;gap:12px;margin:8px 0 12px}
+.kh-ambang-ringkas b{font-size:24px}
+
+/* V-006: kartu filter Verifikasi */
+.vf-kartu-deret{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 16px}
+@media (max-width:760px){.vf-kartu-deret{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vf-kartu{display:flex;align-items:center;gap:12px;min-height:84px;padding:14px 16px;border:1px solid var(--ak-border);border-radius:14px;background:var(--ak-surface);color:var(--ak-ink);cursor:pointer;text-align:left;font:inherit}
+.vf-kartu svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vf-teks{display:flex;flex-direction:column}
+.vf-angka{font-size:25px;line-height:1.1;font-variant-numeric:tabular-nums}
+.vf-label{font-size:13.5px}
+.vf-semua svg{color:#5b6472}.vf-tunggu svg{color:#b7791f}.vf-kembali svg{color:#c53030}.vf-diterima svg{color:#2f855a}
+.vf-kartu.aktif{border-color:var(--ak-blue);box-shadow:0 0 0 2px var(--ak-blue) inset}
+.vf-kartu[data-nol] .vf-angka{opacity:.6}
+.vf-kartu:focus-visible{outline:2px solid var(--ak-blue);outline-offset:2px}
+.vf-satker{display:flex;flex-direction:column}
+.vf-waktu{display:flex;flex-direction:column;white-space:nowrap}
+.vf-klip{margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.vf-klip.vf-buka{display:block;-webkit-line-clamp:unset}
+.vf-kondisi{text-align:center;padding:20px}
+
+/* V-007: dialog keputusan dua kolom */
+.ak-verif-dlg{width:min(980px,90vw)!important;max-height:85vh;padding:0}
+.ak-verif-dlg[open]{display:flex}
+.ak-verif-dlg form{display:flex;flex-direction:column;max-height:85vh;width:100%}
+.ak-verif-kepala{display:flex;align-items:center;gap:12px;padding:20px 24px 12px;border-bottom:1px solid var(--ak-border);flex-wrap:wrap}
+.ak-verif-kepala h2{margin:0;flex:1 1 auto}
+.ak-verif-posisi{font-size:13px;color:var(--ak-muted,#5b6472)}
+.ak-verif-nav{display:flex;gap:6px}
+.ak-verif-x{appearance:none;border:0;background:none;font-size:24px;line-height:1;width:38px;height:38px;cursor:pointer;color:var(--ak-ink)}
+.ak-verif-badan{flex:1 1 auto;overflow:auto;padding:16px 24px;display:grid;grid-template-columns:55fr 45fr;gap:24px}
+@media (max-width:820px){.ak-verif-badan{grid-template-columns:1fr}}
+.ak-verif-kiri,.ak-verif-kanan{min-width:0}
+.ak-verif-teks{white-space:pre-wrap;overflow-wrap:anywhere}
+.ak-verif-pilih label{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--ak-border);border-radius:10px;margin:0 0 6px;cursor:pointer}
+.ak-verif-pilih label:has(input:checked){border-color:var(--ak-blue);background:color-mix(in srgb,var(--ak-blue) 8%,transparent)}
+.ak-verif-catatan+textarea{width:100%;min-height:96px}
+.ak-verif-peringatan{font-size:13px;padding:8px 10px;border-radius:8px;background:#fff7e6;color:#7a4b00}
+.ak-verif-dlg .mi-dialog-pesan{padding:0 24px}
+.ak-verif-dlg .mi-dialog-aksi{padding:12px 24px 20px;border-top:1px solid var(--ak-border);margin:0}
+.ak-akun-ubahnama{display:block;margin:4px 0 8px;font-weight:600;color:var(--ak-pink-text);background:none;border:0;padding:0;font:inherit;font-weight:600;cursor:pointer;text-align:left}
