@@ -462,7 +462,7 @@
      RLS dan trigger di basis data yang menentukan siapa boleh memutus; tombol hanya kemudahan tampilan. */
   const PENELAAH = ['super_admin']; /* III-308: hanya Super Admin yang ditunjuk memutus verifikasi. */
   /* Tahap C (III-412): halaman Verifikasi memakai dialog yang sama. */
-  window.AK.bukaVerif = (r) => { const b = TL.baris.get(r.id); if (b) bukaVerif(r, b); };
+  window.AK.bukaVerif = (r, opsi) => { const b = TL.baris.get(r.id); if (b) bukaVerif(r, b, opsi); };
   window.AK.bukaRiwayat = (r) => bukaRiwayat(r);
   window.AK.penelaah = () => penelaah();
   const penelaah = () => ((window.AK_AKSES || {}).peran || []).some((p) => PENELAAH.includes(p));
@@ -628,15 +628,19 @@
       bt.remove(); await muatTL(); setTimeout(() => { t.hidden = true; }, 4000);
     });
   };
-  const bukaVerif = (r, b) => {
+  const bukaVerif = (r, b, opsi) => {
     let dlg = document.getElementById('ak-verif-dlg');
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.id = 'ak-verif-dlg'; dlg.className = 'mi-dialog ak-verif-dlg'; dlg.setAttribute('aria-labelledby', 'ak-verif-h');
       /* III-462 urutan: ringkasan objek, jawaban, bukti dukung, keputusan, catatan, CaLK, tindakan. */
-      dlg.innerHTML = '<form method="dialog" novalidate><h2 id="ak-verif-h">Verifikasi penjelasan</h2>'
+      /* V-007/V-008: kepala tetap (judul, posisi antrean, navigasi, tutup), badan dua kolom, kaki tetap. */
+      dlg.innerHTML = '<form method="dialog" novalidate><div class="ak-verif-kepala"><h2 id="ak-verif-h">Verifikasi penjelasan</h2><span class="ak-verif-posisi" id="ak-verif-posisi" aria-live="polite"></span>'
+        + '<span class="ak-verif-nav"><button type="button" class="mi-btn2" id="ak-verif-seb">Sebelumnya</button><button type="button" class="mi-btn2" id="ak-verif-ber">Berikutnya</button></span>'
+        + '<button type="button" class="ak-verif-x" id="ak-verif-x" aria-label="Tutup">×</button></div>'
+        + '<div class="ak-verif-badan"><div class="ak-verif-kiri">'
         + '<dl class="ak-verif-objek" id="ak-verif-ket"></dl>'
         + '<section class="ak-verif-jawab" aria-labelledby="ak-verif-jawab-h"><h3 id="ak-verif-jawab-h">Jawaban satker</h3><p class="ak-verif-status" id="ak-verif-status"></p><p class="ak-verif-teks" id="ak-verif-teks"></p></section>'
-        + '<section class="ak-verif-bukti" aria-labelledby="ak-verif-bukti-h"><h3 id="ak-verif-bukti-h">Bukti dukung</h3><ul id="ak-verif-bukti"></ul></section>'
+        + '<section class="ak-verif-bukti" aria-labelledby="ak-verif-bukti-h"><h3 id="ak-verif-bukti-h">Bukti dukung</h3><ul id="ak-verif-bukti"></ul></section></div><div class="ak-verif-kanan">'
         + '<fieldset class="ak-verif-pilih" aria-describedby="ak-verif-galat-pilih"><legend>Keputusan</legend><label><input type="radio" name="keputusan" value="diterima"> <span>Terima</span></label><label><input type="radio" name="keputusan" value="dikembalikan"> <span>Kembalikan untuk diperbaiki</span></label><label><input type="radio" name="keputusan" value="lanjutan"> <span>Minta konfirmasi lanjutan</span></label><p class="ak-verif-galat" id="ak-verif-galat-pilih" role="alert"></p></fieldset>'
         + '<label class="ak-verif-catatan" for="ak-verif-catatan">Catatan penelaah <span class="mi-note" id="ak-verif-catatan-ket">(wajib bila dikembalikan atau meminta konfirmasi, minimal 10 karakter)</span></label><textarea id="ak-verif-catatan" name="catatan" maxlength="2000" aria-describedby="ak-verif-catatan-ket ak-verif-galat-catatan"></textarea><p class="ak-verif-galat" id="ak-verif-galat-catatan" role="alert"></p>'
         + '<label class="ak-verif-calk"><input type="checkbox" name="perlu_calk"> <span>Perlu diungkapkan di CaLK</span></label>'
@@ -646,10 +650,30 @@
         + '<label>Catatan untuk satker <textarea name="calk_catatan" maxlength="1000" rows="2"></textarea></label>'
         + '<label>Usulan redaksi <textarea name="calk_redaksi" id="ak-verif-calk-redaksi" maxlength="4000" rows="4"></textarea></label>'
         + '<p class="mi-note">Satker melihat periode, bagian, catatan untuk satker dan usulan redaksi. Catatan penelaah di atas tetap terpisah.</p></fieldset>'
-        + '<p class="mi-dialog-pesan" id="ak-verif-pesan" role="status"></p><div class="mi-dialog-aksi"><button type="button" class="mi-btn2" id="ak-verif-batal">Batal</button><button type="submit" class="mi-btn-utama" id="ak-verif-kirim">Simpan keputusan</button></div></form>';
+        + '<p class="ak-verif-peringatan">Keputusan dicatat permanen dan dapat dilihat satker. Catatan penelaah terlihat oleh satker bila jawaban dikembalikan atau diminta konfirmasi.</p></div></div>'
+        + '<p class="mi-dialog-pesan" id="ak-verif-pesan" role="status"></p><div class="mi-dialog-aksi"><button type="button" class="mi-btn2" id="ak-verif-batal">Batal</button><button type="submit" class="mi-btn2" id="ak-verif-kirim">Simpan Keputusan</button><button type="submit" class="mi-btn-utama" id="ak-verif-lanjut">Simpan &amp; Lanjut</button></div></form>';
       (document.getElementById('mi-akar') || document.body).append(dlg);
-      const tutup = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
+      const tutupPaksa = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); if (dlg._opsi && dlg._opsi.saat) dlg._opsi.saat(); };
+      /* V-008: isian yang akan hilang meminta konfirmasi; Batal pada konfirmasi menjaga isian. */
+      const kotor = () => { const f = dlg.querySelector('form').elements; return !!(f.keputusan.value || f.catatan.value.trim() || f.perlu_calk.checked); };
+      const boleh = () => !kotor() || window.confirm('Isian keputusan belum disimpan dan akan hilang. Lanjutkan?');
+      const tutup = () => { if (boleh()) tutupPaksa(); };
+      dlg._tutupPaksa = tutupPaksa;
       dlg.querySelector('#ak-verif-batal').addEventListener('click', tutup);
+      dlg.querySelector('#ak-verif-x').addEventListener('click', tutup);
+      dlg.addEventListener('cancel', (ev) => { if (kotor()) { ev.preventDefault(); tutup(); } });
+      const geser = (arah) => {
+        const o = dlg._opsi; if (!o || !o.antrean) return;
+        if (!boleh()) return;
+        let i = dlg._indeks + arah, lewat = 0;
+        while (i >= 0 && i < o.antrean.length) { const bb = TL.baris.get(o.antrean[i].id); if (bb && bb.status === 'tunggu') break; lewat++; i += arah; }
+        if (i < 0 || i >= o.antrean.length) { const p = document.getElementById('ak-verif-pesan'); p.className = 'mi-dialog-pesan'; p.textContent = arah > 0 ? 'Ini entri terakhir yang masih menunggu pada saringan ini.' : 'Ini entri pertama yang masih menunggu pada saringan ini.'; return; }
+        bukaVerif(o.antrean[i], TL.baris.get(o.antrean[i].id), o);
+        if (lewat) { const p = document.getElementById('ak-verif-pesan'); p.textContent = `${lewat} entri dilewati karena sudah diputus.`; }
+      };
+      dlg._geser = geser;
+      dlg.querySelector('#ak-verif-seb').addEventListener('click', () => geser(-1));
+      dlg.querySelector('#ak-verif-ber').addEventListener('click', () => geser(1));
       const galat = (id, t) => { const g = document.getElementById(id); g.textContent = t || ''; };
       dlg.querySelectorAll('input[name=keputusan]').forEach((i) => i.addEventListener('change', () => galat('ak-verif-galat-pilih')));
       dlg.querySelector('textarea').addEventListener('input', () => galat('ak-verif-galat-catatan'));
@@ -658,6 +682,7 @@
         ev.preventDefault();
         if (dlg._menyimpan) return; // cegah simpan ganda
         const f = ev.target.elements, pesan = document.getElementById('ak-verif-pesan'), kirim = document.getElementById('ak-verif-kirim'), x = dlg._aktif;
+        const lanjut = !!(ev.submitter && ev.submitter.id === 'ak-verif-lanjut'), bLanjut = document.getElementById('ak-verif-lanjut'), idOp = dlg._idOp;
         const salah = (t) => { pesan.textContent = t; pesan.className = 'mi-dialog-pesan mi-gagal'; };
         galat('ak-verif-galat-pilih'); galat('ak-verif-galat-catatan'); pesan.textContent = ''; pesan.className = 'mi-dialog-pesan';
         /* Validasi gagal: isian dipertahankan, pesan di dekat isian, fokus ke masalah. */
@@ -666,19 +691,33 @@
           const t = f.keputusan.value === 'lanjutan' ? 'Tuliskan pertanyaan lanjutan minimal 10 karakter.' : 'Tuliskan alasan pengembalian minimal 10 karakter.';
           galat('ak-verif-galat-catatan', t); salah(t); f.catatan.focus(); return;
         }
-        dlg._menyimpan = true; kirim.disabled = true; kirim.setAttribute('aria-busy', 'true'); pesan.textContent = 'Menyimpan…'; pesan.className = 'mi-dialog-pesan';
+        dlg._menyimpan = true; kirim.disabled = true; bLanjut.disabled = true; kirim.setAttribute('aria-busy', 'true'); pesan.textContent = 'Menyimpan…'; pesan.className = 'mi-dialog-pesan';
         const isi = { tindak_lanjut_id: x.kirim.id, keputusan: f.keputusan.value, catatan: f.catatan.value.trim() || null, perlu_calk: f.perlu_calk.checked };
         if (f.perlu_calk.checked) Object.assign(isi, { calk_periode: f.calk_periode.value || null, calk_bagian: f.calk_bagian.value || null, calk_catatan: f.calk_catatan.value.trim() || null, calk_redaksi: f.calk_redaksi.value.trim() || null });
         if (TL.versi.size || x.berlaku) isi.versi_dasar = TL.versi.get(x.kirim.id) ?? null;
         let error = null;
         try { ({ error } = await SB.from('tindak_lanjut_keputusan').insert(isi)); } catch (e) { error = e; }
-        dlg._menyimpan = false; kirim.disabled = false; kirim.removeAttribute('aria-busy');
+        if (idOp !== dlg._idOp) return; // V-008: respons lambat dari entri lama diabaikan.
+        dlg._menyimpan = false; kirim.disabled = false; bLanjut.disabled = false; kirim.removeAttribute('aria-busy');
         if (error) { if (/pemeriksa lain|sudah diputus/.test(error.message || '')) await muatTL(); return salah(/row-level|permission/i.test(error.message || '') ? 'Anda tidak berwenang memverifikasi baris ini.' : /sendiri/.test(error.message || '') ? 'Penelaah tidak boleh memutus kirimannya sendiri.' : /pemeriksa lain|sudah diputus/.test(error.message || '') ? 'Kiriman ini sudah diputus pemeriksa lain. Daftar diperbarui.' : 'Gagal menyimpan keputusan. Coba lagi.'); }
         pesan.textContent = 'Keputusan tersimpan.'; pesan.className = 'mi-dialog-pesan mi-berhasil';
-        await muatTL(); tutup(); toastBatal(x.kirim.id);
+        await muatTL(); toastBatal(x.kirim.id);
+        const o = dlg._opsi;
+        if (lanjut && o && o.antrean) {
+          let i = dlg._indeks + 1; while (i < o.antrean.length) { const bb = TL.baris.get(o.antrean[i].id); if (bb && bb.status === 'tunggu') break; i++; }
+          if (i < o.antrean.length) { bukaVerif(o.antrean[i], TL.baris.get(o.antrean[i].id), o); document.getElementById('ak-verif-pesan').textContent = 'Keputusan sebelumnya tersimpan.'; return; }
+          dlg._tutupPaksa(); return;
+        }
+        dlg._tutupPaksa();
       });
     }
-    dlg._aktif = b; dlg._menyimpan = false;
+    dlg._aktif = b; dlg._menyimpan = false; dlg._idOp = (dlg._idOp || 0) + 1; dlg._opsi = opsi || null;
+    { const kir = document.getElementById('ak-verif-kirim'), lj = document.getElementById('ak-verif-lanjut'); kir.disabled = false; lj.disabled = false; kir.removeAttribute('aria-busy'); }
+    const antr = opsi && opsi.antrean ? opsi.antrean : null;
+    dlg._indeks = antr ? antr.findIndex((x) => x.id === r.id) : -1;
+    document.getElementById('ak-verif-posisi').textContent = antr && dlg._indeks >= 0 ? `${dlg._indeks + 1} dari ${antr.length}` : '';
+    dlg.querySelector('.ak-verif-nav').hidden = !antr; document.getElementById('ak-verif-lanjut').hidden = !antr;
+    if (antr) { document.getElementById('ak-verif-seb').disabled = dlg._indeks <= 0; document.getElementById('ak-verif-ber').disabled = dlg._indeks >= antr.length - 1; }
     const f = dlg.querySelector('form').elements;
     f.catatan.value = ''; f.perlu_calk.checked = false; [...dlg.querySelectorAll('input[name=keputusan]')].forEach((i) => { i.checked = false; });
     /* III-475: usulan tujuan dari konteks temuan; Super Admin dapat menyunting sebelum menyimpan. Periode bawaan = laporan
@@ -707,7 +746,7 @@
       u.addEventListener('click', async () => { if (!SB || !SB.storage) return; const { data } = await SB.storage.from('bukti-temuan').createSignedUrl(x.objek, 300); if (data && data.signedUrl) window.open(data.signedUrl, '_blank', 'noopener'); });
       li.append(u); return li;
     }) : [Object.assign(document.createElement('li'), { className: 'mi-note', textContent: 'Belum ada bukti dukung diunggah.' })]));
-    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
   };
   let isiAktif = null;
   const isiBtn = (r) => {

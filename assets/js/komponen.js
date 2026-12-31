@@ -38,7 +38,9 @@
     b.addEventListener('click', (e) => { e.stopPropagation(); aksi && aksi(e); });
     return b;
   };
-  const deretAksi = (...tombol) => { const w = el('div', 'ak-aksi-ikon'); w.setAttribute('role', 'group'); w.append(...tombol.filter(Boolean)); return w; };
+  /* V-014: terima tombol satu per satu maupun dalam larik. Dulu larik masuk ke append() sebagai satu nilai dan
+     berubah menjadi teks "[object HTMLButtonElement],...". Setiap node kini ditambahkan sendiri-sendiri. */
+  const deretAksi = (...tombol) => { const w = el('div', 'ak-aksi-ikon'); w.setAttribute('role', 'group'); w.append(...tombol.flat(Infinity).filter((t) => t instanceof Node)); return w; };
 
   /* IV-005: kontrol berkas berlabel Indonesia. Input asli tetap ada (tersembunyi secara visual) supaya formulir, validasi
      dan pembaca layar tetap bekerja; tombol meneruskan klik ke input. */

@@ -341,7 +341,7 @@ td input.txt{min-width:15em}.face td:first-child{min-width:200px}
 .face td.n,.face th.n{max-width:184px}
 .dt.list td:first-child{width:96%}
 #index .subv{margin:0 0 4px 14px;border-left:1px solid var(--line);padding-left:4px}#index .subv[hidden]{display:none}
-#index button .lbl{flex:1}#index button .st{flex:none;font-size:10px;font-weight:600;color:#66748c}#index .grup-v .chev{flex:none;transition:transform .15s}#index .grup-v[aria-expanded=false] .chev{transform:rotate(-90deg)}
+#index .grup-h{width:100%;display:flex;align-items:center;gap:6px;margin:13px 0 4px;padding:6px 8px;border:0;background:none;color:#66748c;font-size:10px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:30px}#index .grup-h span:first-child{flex:1;text-align:left}#index .grup-h .chev{transition:transform .15s}#index .grup-h[aria-expanded=false] .chev{transform:rotate(-90deg)}#index .grup-ring{font-size:10px;letter-spacing:0}#index .grup-isi[hidden]{display:none}#index .grup-h:focus-visible{outline:2px solid #2446ae;outline-offset:1px}#index button .lbl{flex:1}#index button .st{flex:none;font-size:10px;font-weight:600;color:#66748c}#index .grup-v .chev{flex:none;transition:transform .15s}#index .grup-v[aria-expanded=false] .chev{transform:rotate(-90deg)}
 #index button[aria-current] .lbl{text-decoration:underline;text-underline-offset:3px}#index button[aria-current] .lbl:before{content:"▸ "}
 #pilihBagian{display:none;width:100%;margin:0 0 12px;padding:10px 12px;font:inherit;font-weight:650;border:1px solid var(--line);border-radius:10px;background:#fff;color:#132744}
 @media (max-width:760px){#pilihBagian{display:block}}
@@ -1030,7 +1030,11 @@ const LAMP=['Cetakan MyIntress / SAKTI · LRA, Neraca, LO, dan LPE','Neraca Perc
 const MAN=['Angka LRA, Neraca, LO, dan LPE sama dengan cetakan SAKTI/MonSAKTI.','Rekonsiliasi SAKTI–SPAN tidak menyisakan selisih pagu, belanja, pendapatan, maupun kas.','Tidak ada akun "belum diregister", saldo tidak normal, atau saldo desimal di neraca percobaan.','Tidak ada pagu minus per tanggal pelaporan.','Persediaan sudah diopname, dirinci, dan disetujui di SAKTI.','Aset tetap dan aset tak berwujud sudah dirinci dan divalidasi; transfer keluar/masuk internal sudah tuntas.','Pendapatan sudah di-settle dengan piutang dan penyisihan piutang sudah dibentuk.','Kas di bendahara pengeluaran sesuai LPJ bendahara dan rekening koran.','Setiap kenaikan atau penurunan yang material sudah dijelaskan penyebabnya di CaLK.','Pengungkapan yang nihil (temuan BPK, kejadian setelah tanggal neraca) tetap ditulis.','Tanda tangan elektronik Kepala Kantor/KPA sudah dibubuhkan pada pengantar, pernyataan tanggung jawab, dan laporan pokok.'];
 
 /* ---------- state ---------- */
-const DEF_ID={per:'',kmn:'KEMENTERIAN KEUANGAN REPUBLIK INDONESIA',es1:'DIREKTORAT JENDERAL PAJAK',kanwil:'',nama:'',kode:'',ba:'015',alamat:'',telp:'',kota:'',ta:String(new Date().getFullYear()),jenis:'Tahunan (Unaudited)',tgllap:'',kpa:'',nip:'',jab:'Kepala Kantor',unit:''};
+/* V-020: satu penanda tingkat laporan untuk seluruh editor. Studio Satker (UAKPA) tidak berubah; mode Eselon I
+   memakai entitas DJP, tanpa kode satker, Kanwil maupun unit bawah, dan tidak mewarisi jabatan Kepala Kantor. */
+const TINGKAT_E1=/[?&]e1=1\b/.test(location.search);
+const LV=TINGKAT_E1?{nama:'Eselon I',singkat:'ESELON I',entitas:'Direktorat Jenderal Pajak',selaku:'selaku Unit Akuntansi Pembantu Pengguna Anggaran Eselon I (UAPPA-E1)',lingkup:'lingkungan Direktorat Jenderal Pajak'}:{nama:'Satuan Kerja',singkat:'UAKPA',entitas:'',selaku:'selaku Unit Akuntansi Kuasa Pengguna Anggaran (UAKPA)',lingkup:'satker'};
+const DEF_ID={per:'',kmn:'KEMENTERIAN KEUANGAN REPUBLIK INDONESIA',es1:'DIREKTORAT JENDERAL PAJAK',kanwil:'',nama:TINGKAT_E1?LV.entitas:'',kode:'',ba:'015',alamat:'',telp:'',kota:'',ta:String(new Date().getFullYear()),jenis:'Tahunan (Unaudited)',tgllap:'',kpa:'',nip:'',jab:TINGKAT_E1?'':'Kepala Kantor',unit:''};
 function blank(){const t={};for(const k in DT)t[k]=DT[k].def.map(r=>({...r}));const c={};LAMP.forEach((_,i)=>c['l.'+i]=i===0);return{sample:false,id:{...DEF_ID},n:{},t,x:{},c,cov:null,src:{},konflik:[],lampFile:{},ungkap:{}}}
 function sample(){
  const s=blank();s.sample=true;
@@ -1091,7 +1095,7 @@ const perD=()=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(S.id.per||'');return m?
 const tglS=()=>{const p=perD();return p?`${p.d} ${BLN[p.m-1]} ${p.y}`:dPer(ta())};
 const tglFp=()=>{const p=perD();return p?`${new Date(p.y-1,p.m,0).getDate()} ${BLN[p.m-1]} ${p.y-1}`:dPer(ta()-1)};
 const tglSp=()=>`31 Desember ${ta()-1}`;
-const nm=()=>S.id.nama||'[nama satker]';
+const nm=()=>TINGKAT_E1?LV.entitas:(S.id.nama||'[nama satker]');
 function fv(t,k,c){const r=IDX[t][k];if(!r)return 0;
  if(r.t==='i')return S.n[`${t}.${k}.${c}`]||0;
  if(r.t==='n')return -Math.abs(S.n[`${t}.${k}.${c}`]||0);
@@ -1118,11 +1122,11 @@ function dtFilled(id,keys){return rowsOf(id).some(r=>keys.some(k=>r[k]!=null&&r[
 const OF={
  sis0:()=>`Sistematika berikut menjelaskan susunan dan isi Laporan Keuangan ${nm()} ${S.id.jenis||''} Tahun Anggaran ${ta()} agar pembaca dapat menelusuri setiap bagian dengan mudah.`,
  ta:()=>String(ta()),ta1:()=>String(ta()-1),tglS,tglFp,tglSp,
- kp1:()=>`Sesuai Undang-Undang Nomor 17 Tahun 2003 tentang Keuangan Negara dan Undang-Undang Nomor 1 Tahun 2004 tentang Perbendaharaan Negara, setiap pengguna anggaran wajib menyusun laporan keuangan sebagai pertanggungjawaban atas pelaksanaan anggaran. ${nm()} selaku Unit Akuntansi Kuasa Pengguna Anggaran (UAKPA) di lingkungan ${S.id.es1?cap(S.id.es1):'unit eselon I'} menyusun Laporan Keuangan ${S.id.jenis} Tahun Anggaran ${ta()} untuk memenuhi kewajiban tersebut.`,
+ kp1:()=>`Sesuai Undang-Undang Nomor 17 Tahun 2003 tentang Keuangan Negara dan Undang-Undang Nomor 1 Tahun 2004 tentang Perbendaharaan Negara, setiap pengguna anggaran wajib menyusun laporan keuangan sebagai pertanggungjawaban atas pelaksanaan anggaran. ${nm()} ${LV.selaku}${TINGKAT_E1?'':` di lingkungan ${S.id.es1?cap(S.id.es1):'unit eselon I'}`} menyusun Laporan Keuangan ${S.id.jenis} Tahun Anggaran ${ta()} untuk memenuhi kewajiban tersebut.`,
  kp2:()=>`Laporan ini terdiri atas Laporan Realisasi Anggaran, Neraca, Laporan Operasional, Laporan Perubahan Ekuitas, dan Catatan atas Laporan Keuangan, yang disusun berdasarkan Peraturan Pemerintah Nomor 71 Tahun 2010 tentang Standar Akuntansi Pemerintahan. Laporan Realisasi Anggaran disajikan dengan basis kas, sedangkan laporan lainnya disajikan dengan basis akrual.`,
  kp3:()=>`Kami berharap laporan ini memberikan informasi yang andal bagi pimpinan dan pemangku kepentingan dalam menilai akuntabilitas dan transparansi pengelolaan keuangan negara, sekaligus menjadi bahan perbaikan pengelolaan anggaran pada periode berikutnya.`,
  ptj1:()=>`Laporan Keuangan ${nm()} yang terdiri atas (a) Laporan Realisasi Anggaran, (b) Neraca, (c) Laporan Operasional, (d) Laporan Perubahan Ekuitas, dan (e) Catatan atas Laporan Keuangan ${S.id.jenis} Tahun Anggaran ${ta()} untuk periode yang berakhir ${tglS()} sebagaimana terlampir merupakan tanggung jawab kami.`,
- rg0:()=>`Berdasarkan Pasal 55 ayat (2) Undang-Undang Nomor 1 Tahun 2004 tentang Perbendaharaan Negara, pengguna anggaran menyusun dan menyampaikan laporan keuangan atas anggaran yang dikelolanya. ${nm()} selaku UAKPA menyusun Laporan Keuangan ${S.id.jenis} Tahun Anggaran ${ta()} sesuai Peraturan Pemerintah Nomor 71 Tahun 2010 tentang Standar Akuntansi Pemerintahan dan kaidah pengelolaan keuangan yang sehat di lingkungan pemerintahan. Laporan Keuangan ini meliputi hal-hal berikut.`,
+ rg0:()=>`Berdasarkan Pasal 55 ayat (2) Undang-Undang Nomor 1 Tahun 2004 tentang Perbendaharaan Negara, pengguna anggaran menyusun dan menyampaikan laporan keuangan atas anggaran yang dikelolanya. ${nm()} ${TINGKAT_E1?LV.selaku:'selaku UAKPA'} menyusun Laporan Keuangan ${S.id.jenis} Tahun Anggaran ${ta()} sesuai Peraturan Pemerintah Nomor 71 Tahun 2010 tentang Standar Akuntansi Pemerintahan dan kaidah pengelolaan keuangan yang sehat di lingkungan pemerintahan. Laporan Keuangan ini meliputi hal-hal berikut.`,
  rgLRA:()=>{const g=(k,c)=>fv('lra',k,c),hb=g('hib','c');return `Realisasi Pendapatan Negara dan Hibah neto untuk periode yang berakhir ${tglS()} sebesar ${rp(g('pend','c'))} atau ${pc(g('pend','c'),g('pend','a'))} dari estimasi pendapatan sebesar ${rp(g('pend','a'))}, terdiri atas penerimaan perpajakan ${rp(g('pjk','c'))} (${pc(g('pjk','c'),g('pjk','a'))} dari estimasi) dan penerimaan negara bukan pajak ${rp(g('pnbp','c'))} (${pc(g('pnbp','c'),g('pnbp','a'))})${hb?`, serta penerimaan hibah ${rp(hb)}`:''}. Realisasi belanja neto sebesar ${rp(g('bel','c'))} atau ${pc(g('bel','c'),g('bel','a'))} dari pagu ${rp(g('bel','a'))}, ${nt(g('bel','c'),g('bel','p'))} dibandingkan realisasi tahun anggaran ${ta()-1}.`},
  rgNR:()=>{const g=(k,c)=>fv('nr',k,c);return `Jumlah aset per ${tglS()} sebesar ${rp(g('aset','c'))}, terdiri atas aset lancar ${rp(g('al','c'))}, aset tetap ${rp(g('at','c'))}, piutang jangka panjang ${rp(g('pjp','c'))}, dan aset lainnya ${rp(g('aln','c'))}. Jumlah kewajiban sebesar ${rp(g('kwj','c'))} dan ekuitas sebesar ${rp(g('ekt','c'))}. Dibandingkan per ${tglSp()}, jumlah aset ${nt(g('aset','c'),present('nr','aset','p')?g('aset','p'):null)}.`},
  rgLO:()=>{const g=(k,c)=>fv('lo',k,c),s1=g('sko','c'),s2=g('sno','c'),s3=g('slo','c');return `Pendapatan operasional untuk periode yang berakhir ${tglS()} sebesar ${rp(g('po','c'))} dan beban operasional sebesar ${rp(g('bo','c'))}, sehingga terdapat ${sd(s1)} dari kegiatan operasional sebesar ${rp(Math.abs(s1))}. Kegiatan non operasional menghasilkan ${sd(s2)} sebesar ${rp(Math.abs(s2))}, sehingga ${sd(s3)}-LO sebesar ${rp(Math.abs(s3))}, ${nsd(s3,present('lo','slo','p')?g('slo','p'):null)} dibandingkan periode yang sama tahun sebelumnya.`},
@@ -1285,12 +1289,24 @@ const pages=[
 const P_CALK=pages.findIndex(p=>p[0]==='calk'),P_LAST=pages.length-1;
 /* III-477 L01: satu daftar kiri. Kelompok V (CaLK) dapat dilipat dengan V.A–V.F; tidak ada lagi tab A–F mendatar.
    Status tertulis dan jumlah usulan ada per subbagian. Melipat kelompok tidak mengubah draf maupun status. */
-const tags={1:'Persiapan',7:'Laporan pokok',11:'Catatan atas LK',12:'Pelengkap',14:'Pemeriksaan'};
+/* V-023: kelompok ditetapkan dengan ID bagian, bukan indeks, supaya tidak bergeser bila urutan berubah.
+   Dulu LPE (indeks 11) tercetak di bawah judul Catatan atas LK dan Lampiran di bawah Pemeriksaan. */
+const GRUP=[['persiapan','Persiapan',['identitas','sampul','sistem','kp3','isi3','ptj3']],['pokok','Laporan Pokok',['ringkasan','lra','neraca','lo','lpe']],['calk','Catatan atas Laporan Keuangan',['calk']],['kkg','KK Telaah',['kk']],['lamp','Lampiran',['lampiran']],['periksa','Pemeriksaan',['periksa']]];
+const grupDari=id=>GRUP.find(g=>g[2].includes(id));
 const tabs=['Umum','LRA','Neraca','LO','LPE','Pengungkapan Lainnya'],HURUF='ABCDEF';
 const subLabel=i=>'V.'+HURUF[i]+' '+tabs[i];
-$('index').innerHTML=pages.map(([id,label,k],i)=>(tags[i]?'<small>'+tags[i].toUpperCase()+'</small>':'')+(id==='calk'
+const tombolBagian=([id,label,k])=>id==='calk'
  ?'<button type="button" class="grup-v" data-grup="calk" aria-expanded="true" aria-controls="grupV">'+ico(k)+'<span class="lbl">'+label+'</span><span class="chev" aria-hidden="true">▾</span></button><div id="grupV" class="subv" role="group" aria-label="Subbagian Catatan atas LK">'+tabs.map((s,j)=>'<button type="button" data-ca="'+j+'"><span class="lbl">'+subLabel(j)+'</span></button>').join('')+'</div>'
- :'<button data-to="'+id+'">'+ico(k)+'<span class="lbl">'+label+'</span></button>')).join('');
+ :'<button data-to="'+id+'">'+ico(k)+'<span class="lbl">'+label+'</span></button>';
+/* V-018: Ikhtisar di atas. Kelompok berisi lebih dari satu bagian dapat dilipat sendiri-sendiri; kelompok berisi satu
+   bagian tampil sebagai judul biasa agar tidak ada dua tombol yang sama. */
+$('index').innerHTML=tombolBagian(pages[0])+GRUP.map(([gid,gl,ids])=>{const isi=ids.map(id=>pages.find(p=>p[0]===id)).filter(Boolean).map(tombolBagian).join('');
+ return ids.length>1?'<div class="grup-lk" data-grup-lk="'+gid+'"><button type="button" class="grup-h" aria-expanded="true" aria-controls="grup-'+gid+'"><span>'+gl+'</span><span class="grup-ring" aria-hidden="true"></span><span class="chev" aria-hidden="true">▾</span></button><div id="grup-'+gid+'" class="grup-isi" role="group" aria-label="'+gl+'">'+isi+'</div></div>'
+  :'<small>'+gl.toUpperCase()+'</small>'+isi}).join('');
+const lipatGrup=(gid,buka)=>{const g=document.querySelector('[data-grup-lk="'+gid+'"]');if(!g)return;g.querySelector('.grup-h').setAttribute('aria-expanded',buka);g.querySelector('.grup-isi').hidden=!buka;ringkasGrup(g)};
+const ringkasGrup=g=>{const r=g.querySelector('.grup-ring'),bs=[...g.querySelectorAll('.grup-isi [data-to]')];const sel=bs.filter(b=>b.dataset.prog==='2').length;r.textContent=g.querySelector('.grup-isi').hidden?sel+'/'+bs.length:''};
+document.querySelectorAll('#index .grup-h').forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.closest('[data-grup-lk]');lipatGrup(g.dataset.grupLk,b.getAttribute('aria-expanded')!=='true')});
+function bukaGrupAktif(id){const g=grupDari(id);if(g&&g[2].length>1)lipatGrup(g[0],true)}
 const bodyCa=$('calk').querySelector('.body');
 let slice;
 [...bodyCa.children].forEach(n=>{if(n.tagName==='H3'){slice=document.createElement('div');slice.className='slice';bodyCa.append(slice);n.tabIndex=-1}if(slice)slice.append(n)});
@@ -1299,7 +1315,7 @@ function lipatV(buka){grupBtn.setAttribute('aria-expanded',buka);grupV.hidden=!b
 grupBtn.onclick=e=>{e.stopPropagation();lipatV(grupBtn.getAttribute('aria-expanded')!=='true')};
 /* Layar sempit: satu pemilih berlabel nama bagian. */
 const pilihBagian=document.createElement('select');pilihBagian.id='pilihBagian';pilihBagian.className='noexp';pilihBagian.setAttribute('aria-label','Bagian laporan');
-{let g=null;pages.forEach(([id,label],i)=>{if(tags[i]||!g){g=document.createElement('optgroup');g.label=tags[i]||'Awal';pilihBagian.append(g)}
+{let g=null,gl=null;pages.forEach(([id,label],i)=>{const t=(grupDari(id)||[0,'Awal'])[1];if(t!==gl||!g){gl=t;g=document.createElement('optgroup');g.label=t;pilihBagian.append(g)}
  if(id==='calk')tabs.forEach((_,j)=>g.append(new Option(subLabel(j),'calk:'+j)));else g.append(new Option(label,id))})}
 pilihBagian.onchange=()=>{const [t,j]=pilihBagian.value.split(':');showPage(t,j==null?0:+j,null,true)};
 $('work').prepend(pilihBagian);
@@ -1314,6 +1330,7 @@ function showPage(target,sub=part,focus,fokusJudul){
  part=+sub;all('.slice').forEach((e,i)=>e.classList.toggle('away',part!==i));
  all('#index [data-ca]').forEach((e,i)=>{if(id==='calk'&&part===i)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')});
  if(id==='calk')lipatV(true);
+ bukaGrupAktif(id);
  pilihBagian.value=id==='calk'?'calk:'+part:id;
  $('next').innerHTML=(current===P_LAST?'Ekspor':id==='calk'&&part<5?subLabel(part+1):pages[current+1]?.[1]||'Ikhtisar')+ico('right');
  $('prev').innerHTML=ico('left')+(id==='calk'&&part?subLabel(part-1):pages[current-1]?.[1]||'Ikhtisar');
@@ -1332,15 +1349,17 @@ const present=(t,k,c)=>{const r=IDX[t][k];return ['i','n'].includes(r.t)?has([t,
 const ident=['kode','nama','kanwil','kota','kpa','nip','tgllap','ta','jenis'];
 function checkIdentity(){
  const warn=[],id=S.id;if(S.derived?.c||S.derived?.p)warn.push('Ekuitas Neraca dihitung dari aset dikurangi kewajiban. Isikan kembali nilai ekuitas dari sumber independen pada kolom terkait untuk menguji keseimbangan.');
- if(ident.some(k=>!String(id[k]||'').trim()))warn.push('Lengkapi identitas, tanggal laporan dan penanda tangan.');
- if(!/^\d{6}$/.test(id.kode))warn.push('Kode satker harus 6 angka.');
+ /* V-020: validasi per tingkat. Kode 6 digit, nama satker dan Kanwil hanya untuk Satker. */
+ const idt=TINGKAT_E1?ident.filter(k=>!['kode','nama','kanwil'].includes(k)):ident;
+ if(idt.some(k=>!String(id[k]||'').trim()))warn.push('Lengkapi identitas, tanggal laporan dan penanda tangan.');
+ if(!TINGKAT_E1&&!/^\d{6}$/.test(id.kode))warn.push('Kode satker harus 6 angka.');
  if(!/^\d{4}$/.test(id.ta)||ta()<1900||ta()>2200)warn.push('Periksa tahun anggaran.');
  if(id.nip&&!/^\d{18}$/.test(id.nip.trim()))warn.push('Periksa NIP 18 angka.');
  const p=perD();
  if(/^Bulanan/.test(id.jenis)&&!p)warn.push('Pilih tanggal akhir periode interim.');
  if(id.per&&(!p||p.m<1||p.m>12||p.d!==new Date(p.y,p.m,0).getDate()||p.y!==ta()||(!/^Bulanan/.test(id.jenis)&&tglS()!==dPer(ta()))))warn.push('Tanggal akhir tidak sesuai tahun atau jenis laporan.');
  if(id.tgllap&&id.tgllap<isoPeriod())warn.push('Tanggal laporan mendahului akhir periode.');
- if(S.origin&&(S.origin.code&&S.origin.code!==id.kode||S.origin.date!==isoPeriod()))warn.push('Identitas atau periode berubah setelah impor. Cocokkan kembali berkas sumber.');
+ if(S.origin&&(!TINGKAT_E1&&S.origin.code&&S.origin.code!==id.kode||S.origin.date!==isoPeriod()))warn.push('Identitas atau periode berubah setelah impor. Cocokkan kembali berkas sumber.');
  return warn
 }
 function isoPeriod(){return S.id.per||[ta(),sem()?'06-30':tw3()?'09-30':'12-31'].join('-')}
@@ -1385,7 +1404,7 @@ function runChecks(){
  $('sampleNote').hidden=!S.sample;
  $('unit').textContent=S.id.nama||'Susun laporan keuangan';
  $('unitmeta').textContent=[S.id.kode,S.id.jenis,'Per '+tglS()].filter(Boolean).join('   •   ');
- $('context').innerHTML='<b>'+esc(S.id.nama||'Satker belum dipilih')+' &nbsp; · &nbsp; '+esc(tglS())+'</b><div class="actions"><button class="link" data-ui="import">'+ico('upload')+' Impor MyIntress</button><button class="link" data-to="periksa">'+ok+'/'+n+' cocok '+ico('right')+'</button></div>';
+ $('context').innerHTML='<b>'+esc(TINGKAT_E1?LV.entitas:(S.id.nama||'Satker belum dipilih'))+' &nbsp; · &nbsp; '+esc(tglS())+'</b><div class="actions"><button class="link" data-ui="import">'+ico('upload')+' Impor MyIntress</button><button class="link" data-to="periksa">'+ok+'/'+n+' cocok '+ico('right')+'</button></div>';
  $('metrics').innerHTML=[['Pendapatan','lra','pend','down','#224bc2','#eaf0ff'],['Belanja','lra','bel','up','#ac2357','#ffecf3'],['Total aset','nr','aset','building','#6f48cb','#f1ecff'],['Ekuitas akhir','lpe','eak','scale','#007966','#e2f5f0']].map(([l,t,k,icon,col,tint])=>{
  let a=fv(t,k,'c'),b=fv(t,k,'p'),ready=present(t,k,'c'),comp=present(t,k,'p'),short=v=>{const [den,suf]=Math.abs(v)>=1e12?[1e12,' T']:Math.abs(v)>=1e9?[1e9,' M']:Math.abs(v)>=1e6?[1e6,' jt']:[1,''];return (v<0?'-':'')+'Rp'+nf.format(Math.abs(v)/den)+suf};
  return '<button class="metric" data-to="'+(t==='nr'?'neraca':t)+'" title="'+(ready?rp(a):'Belum terisi')+'"><span><i class="tile" style="--cl:'+col+';--t:'+tint+'">'+ico(icon)+'</i>'+l+'</span><b>'+(ready?short(a):'—')+'</b><small>'+(ready&&t==='lra'&&fv(t,k,'a')?pc(a,fv(t,k,'a'))+(k==='bel'?' dari pagu':' dari estimasi'):ready&&comp&&b?(a>b?'↑ ':a<b?'↓ ':'')+nf2.format(Math.abs(pcN(a,b)))+'% vs '+(ta()-1):ready?'Per '+tglS():'Belum terisi')+'</small></button>'
@@ -1515,7 +1534,7 @@ $('fOpen').onchange=async e=>{
  ask('Buka '+f.name+' untuk '+(n.id.nama||'satker tanpa nama')+' TA '+n.id.ta+' dan ganti isian saat ini?','Buka draf',()=>{try{swapDraft(n,false);msg('Draf dibuka.')}catch(e){msg('Isi draf tidak dapat diproses.')}})
  }catch(e){msg('Berkas tidak sesuai format draf LK UAKPA.')}
 };
-const filename=()=>[S.sample?'CONTOH':'DRAF','LK',S.id.kode||'UAKPA',isoPeriod()].join('-').replace(/[^a-z0-9-]/gi,'_');
+const filename=()=>[S.sample?'CONTOH':'DRAF','LK',TINGKAT_E1?'ESELON-I':(S.id.kode||'UAKPA'),isoPeriod()].join('-').replace(/[^a-z0-9-]/gi,'_');
 function download(ext,body,type){
  const a=document.createElement('a'),url=URL.createObjectURL(body instanceof Blob?body:new Blob([body],{type}));a.href=url;a.download=filename()+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000)
 }
@@ -1537,7 +1556,7 @@ async function docx(tipe){
  file('_rels/.rels',rels(relation('rId1','officeDocument','word/document.xml')));
  /* L06: setiap gambar punya relasi dan berkas media sendiri sesuai perannya (sampul, logo kop, gambar lain). */
  const media=[];let nImg=0;
- file('word/footer1.xml','<w:ftr xmlns:w="'+w+'"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:color w:val="636977"/><w:sz w:val="17"/></w:rPr><w:t xml:space="preserve">'+(S.sample?'CONTOH FIKTIF':'DRAF')+'   •   LK UAKPA   |   </w:t></w:r><w:fldSimple w:instr="PAGE"/></w:p></w:ftr>');
+ file('word/footer1.xml','<w:ftr xmlns:w="'+w+'"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:color w:val="636977"/><w:sz w:val="17"/></w:rPr><w:t xml:space="preserve">'+(S.sample?'CONTOH FIKTIF':'DRAF')+'   •   LK '+LV.singkat+'   |   </w:t></w:r><w:fldSimple w:instr="PAGE"/></w:p></w:ftr>');
  const clean=s=>esc(String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,''));
  const textOf=e=>{const n=e.cloneNode(true);n.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));n.querySelectorAll('.sp').forEach(b=>b.replaceWith('\n\n'+b.textContent+'\n\n'));return n.textContent.trim()};
  let out='',pb=false;
@@ -2125,7 +2144,7 @@ window.addEventListener('hashchange',ruteLama);ruteLama();
 })();
 (()=>{
 function enhance(){
-document.querySelectorAll('#calk textarea[data-x]').forEach(e=>{e.placeholder='Jelaskan penyebab perubahan dan kondisi di satker Anda, jika relevan…';if(e.dataset.x==='b.pnbp')e.placeholder='Uraikan sumber PNBP dan penyebab kenaikan atau penurunannya…'});
+document.querySelectorAll('#calk textarea[data-x]').forEach(e=>{e.placeholder=TINGKAT_E1?'Jelaskan penyebab perubahan secara konsolidasi di lingkungan DJP, jika relevan…':'Jelaskan penyebab perubahan dan kondisi di satker Anda, jika relevan…';if(e.dataset.x==='b.pnbp')e.placeholder='Uraikan sumber PNBP dan penyebab kenaikan atau penurunannya…'});
 const opts4={LRA:['lra',[['Pegawai','bp'],['Barang','bb'],['Modal','bm']]],Neraca:['nr',[['Tanah','tnh'],['Peralatan','pm'],['Gedung','gb']]],LO:['lo',[['PPh','pph'],['PPN','ppn'],['PBB','pbb']]],LPE:['lpe',[['Ekuitas awal','ea'],['Ekuitas akhir','eak']]]};
 function graph4(k){
  const [t,rows]=opts4[k],l=t==='lra',c=l?'a':'p',data=rows.map(([n,f])=>[n,...['c',c].map(a=>present(t,f,a)?fv(t,f,a):null)]),max=Math.max(1,...data.flatMap(a=>a.slice(1)).map(Math.abs));
@@ -2154,7 +2173,17 @@ const ST=['Belum diisi','Draf','Terisi'];
 /* IV-061: status cukup titik pada kolom tersendiri; nama status lewat tooltip dan label aksesibel, tidak menempel pada judul. */
 const ST_E1=['Belum mulai','Draf','Selesai'],STL=()=>/[?&]e1=1\b/.test(location.search)?ST_E1:ST;
 const tulis=(b,progress)=>{b.dataset.prog=progress;let t=b.querySelector('.st');if(progress===''){if(t)t.remove();b.removeAttribute('title');return}if(!t){t=document.createElement('span');t.className='st st-titik';t.setAttribute('aria-hidden','true');b.append(t)}t.textContent='';const nm=STL()[progress];b.title=nm;const j=(b.dataset.judul||(b.dataset.judul=b.textContent.trim()));b.setAttribute('aria-label',j+', '+nm)};
-document.querySelectorAll('#index button[data-to]').forEach(b=>{let k=b.dataset.to,block=$(k),progress=['home','periksa'].includes(k)?'':k==='sampul'?S.cov?2:0:['lra','neraca','lo','lpe'].includes(k)?(Object.keys(S.n).some(n=>n.startsWith((k==='neraca'?'nr':k)+'.'))?2:0):k==='lampiran'?1:2;tulis(b,progress)});
+/* V-022: status dihitung dari isi nyata. Identitas dan bagian templat otomatis hanya Selesai bila isian yang
+   menjadi dasarnya lengkap; KK mengikuti jawaban sah; membuka halaman atau teks bawaan tidak dihitung. */
+const adaLap=k=>Object.keys(S.n).some(n=>n.startsWith((k==='neraca'?'nr':k)+'.'));
+const identWajib=TINGKAT_E1?ident.filter(k=>!['kode','nama','kanwil'].includes(k)):ident;
+const nIdent=identWajib.filter(k=>String(S.id[k]||'').trim()).length;
+let pIdent=!nIdent?0:(nIdent===identWajib.length&&!checkIdentity().some(w=>/identitas|Kode satker|tahun anggaran|NIP|periode|Tanggal/i.test(w)))?2:1;
+const nLap=['lra','neraca','lo','lpe'].filter(adaLap).length;
+const pKK=(()=>{const h=window.akKKHitung&&window.akKKHitung();if(!h||!h.n)return 0;return !h.j?0:h.j===h.n?2:1})();
+const pTemplat=pIdent===2?2:pIdent;
+document.querySelectorAll('#index button[data-to]').forEach(b=>{let k=b.dataset.to,progress=['home','periksa'].includes(k)?'':k==='sampul'?S.cov?2:0:['lra','neraca','lo','lpe'].includes(k)?(adaLap(k)?2:0):k==='lampiran'?1:k==='identitas'?pIdent:k==='kk'?pKK:k==='ringkasan'?(pIdent===2&&nLap===4?2:(pIdent||nLap)?1:0):['sistem','kp3','isi3','ptj3'].includes(k)?pTemplat:2;tulis(b,progress)});
+document.querySelectorAll('#index [data-grup-lk]').forEach(ringkasGrup);
 /* L01: status per subbagian V.A–V.F, bukan satu status untuk seluruh CaLK. */
 const sl=all('#calk .slice'),pv=[];document.querySelectorAll('#index [data-ca]').forEach(b=>{const ts=sl[+b.dataset.ca]?[...sl[+b.dataset.ca].querySelectorAll('textarea[data-x]')]:[],n=ts.filter(e=>e.value.trim()).length,pr=!n?0:n===ts.length?2:1;pv.push(pr);tulis(b,pr)});
 {const g=document.querySelector('#index [data-grup="calk"]');if(g)tulis(g,pv.every(x=>x===2)?2:pv.some(x=>x>0)?1:0)}
@@ -2221,6 +2250,8 @@ const prev=refresh;refresh=function(){let x=prev.apply(this,arguments);enhance()
   h+=`<div class="kk-ttdblok"><p>${esc(S.id.kota||'')}, ${esc(typeof fdate==='function'?fdate(S.id.tgllap||''):'')}</p><div class="kk-ttd2">${ttd('Pejabat Penyusun LK',S.id.kkp_jab,S.id.kkp_nama,S.id.kkp_nip)}${ttd('Penelaah',S.id.kkt_jab,S.id.kkt_nama,S.id.kkt_nip)}</div><div class="kk-ttd3">${ttd('Mengetahui',S.id.kkm_jab,S.id.kkm_nama,S.id.kkm_nip)}</div></div>`;
   box.innerHTML=h};
  const ringkas=()=>{const b=$('kkRingkas');if(!b)return;const ids=profil(),c=k=>ids.filter(i=>status(i)===k).length;b.innerHTML=`<p>${c('ok')} sesuai · ${c('no')} tidak sesuai · ${c('konf')} perlu konfirmasi · ${c('belum')} data belum tersedia · ${c('kosong')} belum dijawab</p>`};
+ /* V-022: jumlah butir KK berjawaban sah (Sesuai, Tidak sesuai, Perlu konfirmasi, N/A) dari profil tingkat aktif. */
+ window.akKKHitung=()=>{const ids=profil();return {j:ids.filter(i=>['ok','no','konf','na'].includes(status(i))).length,n:ids.length}};
  window.akKKIsu=()=>{const ids=profil(),c=k=>ids.filter(i=>status(i)===k).length;return {no:c('no'),konf:c('konf'),belum:c('belum'),kosong:c('kosong'),pertama:ids.find(i=>['no','konf','belum','kosong'].includes(status(i)))}};
  /* IV-069: usulan jabatan penandatangan sesuai tingkat; tetap dapat disunting dan tidak mengambil nama contoh. */
  const isiDefault=()=>{const id=S.id;let ubah=false;const set=(k,v)=>{if(!id[k]&&v){id[k]=v;ubah=true}};
@@ -2261,6 +2292,34 @@ const prev=refresh;refresh=function(){let x=prev.apply(this,arguments);enhance()
    dan terkunci; narasi, centang dan tabel disimpan per kunci lewat portal (simpan_lk_e1), bukan salinan pribadi. */
 (()=>{if(!/[?&]e1=1\b/.test(location.search))return;
  document.body.classList.add('mode-e1');
+ /* V-020: konteks laporan Eselon I. Teks dan isian tingkat Satker diganti pada mode ini saja; Studio Satker tetap.
+    Naskah resmi templat pusat belum ada di repositori, jadi rumusan di bawah adalah rumusan kerja yang perlu
+    dicocokkan dengan templat DJP. */
+ const ganti=(sel,teks)=>{const n=document.querySelector(sel);if(n)n.textContent=teks};
+ const kick=document.querySelector('.intro .kicker');if(kick)kick.innerHTML='<i></i> LAPORAN KEUANGAN &nbsp; / &nbsp; ESELON I';
+ ganti('#identitas h2','Identitas Eselon I');
+ const sub=document.querySelector('#identitas .sub');if(sub)sub.textContent='Entitas pelapor Direktorat Jenderal Pajak. Isian ini dipakai di sampul, kop, narasi, dan tanda tangan pengantar serta pernyataan tanggung jawab.';
+ const lab=k=>document.querySelector('#identitas [data-i="'+k+'"]')?.closest('label');
+ ['kanwil','kode','unit'].forEach(k=>{const l=lab(k);if(l){l.hidden=true;l.style.display='none'}});
+ {const l=lab('nama');if(l){l.firstChild.textContent='Entitas pelapor';const i=l.querySelector('input');i.readOnly=true;i.classList.add('fixed');i.placeholder=''}}
+ {const l=lab('alamat');if(l)l.firstChild.textContent='Alamat kantor pusat (kop)'}
+ {const l=lab('kpa');if(l)l.firstChild.textContent='Nama penanda tangan pengantar dan PTJ'}
+ {const l=lab('jab');if(l){const i=l.querySelector('input');i.placeholder='Sesuai templat LK Eselon I DJP'}}
+ {const sj=document.querySelector('#identitas [data-i="jenis"]');if(sj){[...sj.options].forEach(o=>{if(/^Bulanan/.test(o.text))o.remove()});sj.disabled=true;sj.title='Mengikuti Periode LK Eselon I di atas editor'}
+  const lp=lab('per');if(lp){lp.hidden=true;lp.style.display='none'}
+  const lt=lab('ta');if(lt){const i=lt.querySelector('input');i.readOnly=true;i.classList.add('fixed');i.title='Mengikuti Periode LK Eselon I di atas editor'}}
+ const h2s=document.querySelector('#sistem h2');if(h2s)h2s.textContent='Sistematika Penyajian Laporan Keuangan Tingkat Eselon I';
+ document.querySelectorAll('#sistem .guide').forEach(g=>{g.textContent='Periode pembanding di setiap butir mengikuti Periode LK Eselon I.'});
+ document.querySelectorAll('#calk h4[data-toc]').forEach(h=>{if(/^A\.2 Kebijakan Teknis Satker/.test(h.textContent))h.textContent='A.2 Kebijakan Teknis Direktorat Jenderal Pajak'});
+ document.querySelectorAll('#calk .guide').forEach(g=>{if(/prototipe/i.test(g.textContent))g.textContent='Verifikasi dasar hukum dan kebijakan akuntansi untuk periode ini, lalu sesuaikan dengan lingkup Direktorat Jenderal Pajak.'});
+ document.querySelectorAll('#periksa .sub').forEach(g=>{g.textContent=g.textContent.replace('tingkat UAKPA','tingkat Eselon I')});
+ /* Contoh dan berkas JSON lokal tidak dipakai pada draf bersama; paket sumber aktif dilindungi. */
+ /* V-024: petunjuk impor E1 tidak meminta satu kode satker; delapan jenis sumber angka disebut per nama. */
+ {const h=document.querySelector('#impBox .hint');if(h)h.textContent='Satu periode pelaporan Direktorat Jenderal Pajak per paket. Sumber angka: LRA, Neraca (Face), LO, LPE, Neraca Percobaan Kas, Neraca Percobaan Akrual, Neraca Percobaan Akrual Saldo Awal, serta Realisasi Pendapatan dan Belanja per Akun. Laporan BMN tetap dokumen terpisah.'}
+ ['bSample','bOpen','bClear'].forEach(id=>{const b=document.getElementById(id);if(b){b.hidden=true;b.style.display='none'}});
+ {const bs=document.getElementById('bSave');if(bs)bs.title='Simpan draf bersama sekarang'}
+ const JENIS_P={T:'Tahunan (Unaudited)',TA:'Tahunan (Audited)',TW3:'Triwulan III',S1:'Semester I'};
+ const dariPeriode=p=>{const m=/^(\d{4})-(T|TA|TW3|S1)$/.exec(p||'');return m?{ta:m[1],jenis:JENIS_P[m[2]]}:null};
  let siap=false,kirimT=null,akhir={},bolehImpor=false,periode='';
  const kunciDari=()=>{const o={};for(const k in S.x)o['x:'+k]=S.x[k];for(const k in S.c)o['c:'+k]=S.c[k];for(const k in S.t)o['t:'+k]=S.t[k];for(const k in (S.idE1||{}))o['i:'+k]=S.idE1[k];for(const k in (S.kk||{}))o['k:'+k]=S.kk[k];return o};
  const terap=(isi)=>{Object.entries(isi||{}).forEach(([k,v])=>{const i=k.indexOf(':'),j=k.slice(0,i),kk=k.slice(i+1);if(j==='x')S.x[kk]=v;else if(j==='c')S.c[kk]=v;else if(j==='t')S.t[kk]=v;else if(j==='i'){(S.idE1??={})[kk]=v;S.id[kk]=v}else if(j==='k'){(S.kk??={})[kk]=v}})};
@@ -2270,7 +2329,7 @@ const prev=refresh;refresh=function(){let x=prev.apply(this,arguments);enhance()
  const banner=document.createElement('p');banner.className='msg e1-tunggu';banner.setAttribute('role','status');banner.hidden=true;banner.textContent='Menunggu impor data MyIntress. Identitas, sampul, pengantar, dasar hukum dan narasi tetap bisa disusun.';
  const ct=document.getElementById('content');if(ct)ct.prepend(banner);
  window.addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.ak!=='e1')return;const d=e.data;
-  if(d.tipe==='muat'){const b=blank();periode=d.periode||'';bolehImpor=!!d.bolehImpor;S=Object.assign(b,{id:Object.assign({},b.id,(d.sumber||{}).id||{}),n:Object.assign({},(d.sumber||{}).n||{}),src:{e1:(d.sumber||{}).versi||0}});terap(d.isi);akhir=kunciDari();siap=true;banner.hidden=!d.menunggu;aturImpor();fill();try{refresh()}catch(x){}}
+  if(d.tipe==='muat'){const b=blank();periode=d.periode||'';bolehImpor=!!d.bolehImpor;S=Object.assign(b,{id:Object.assign({},b.id,(d.sumber||{}).id||{}),n:Object.assign({},(d.sumber||{}).n||{}),src:{e1:(d.sumber||{}).versi||0}});terap(d.isi);{const pp=dariPeriode(periode);if(pp){S.id.ta=pp.ta;S.id.jenis=pp.jenis;S.id.per=''}S.id.nama=LV.entitas;S.id.kode='';S.id.kanwil='';S.id.unit=''}akhir=kunciDari();siap=true;banner.hidden=!d.menunggu;aturImpor();fill();try{refresh()}catch(x){}}
   if(d.tipe==='sumber-hasil'){const r=document.getElementById('impRes');if(r)r.insertAdjacentHTML('beforeend',`<p class="${d.ok?'ok':'bad'}">${esc(d.pesan||'')}</p>`)}
  });
  /* Hasil impor dikirim ke portal sebagai versi draf sumber E1 (hanya angka dan identitas, tanpa narasi pribadi). */
@@ -2284,8 +2343,54 @@ const prev=refresh;refresh=function(){let x=prev.apply(this,arguments);enhance()
 </script><script>
 (()=>{let rail=document.querySelector('#rail'),ix=document.querySelector('#index');
 ix.insertAdjacentHTML('beforeend',/[?&]e1=1\b/.test(location.search)?'<div class="legend4"><span>● Belum mulai</span><span>● Draf</span><span>● Selesai</span></div>':'<div class="legend4"><span>● Belum diisi</span><span>● Draf</span><span>● Terisi</span></div>');
-{const st=document.createElement('style');st.textContent='#index button .lbl{white-space:normal;overflow-wrap:anywhere}#index .st.st-titik{width:9px;height:9px;border-radius:50%;padding:0;font-size:0;justify-self:end;background:#c9ccd6}#index [data-prog="1"] .st-titik{background:#e0a400}#index [data-prog="2"] .st-titik{background:#08735d}';document.head.append(st)}
+{const st=document.createElement('style');st.textContent='#index button .lbl{white-space:normal;overflow-wrap:anywhere}#index .st.st-titik{width:9px;height:9px;border-radius:50%;padding:0;font-size:0;justify-self:end;background:#c9ccd6}#index [data-prog="1"] .st-titik{background:#e0a400}#index [data-prog="2"] .st-titik{background:#08735d}#index button[data-prog]:before{content:none!important;display:none!important}';document.head.append(st)}
 /* Unggah LK final ke Eselon I menyusul di tahap F (LK pusat). */
 })();
 
-</script></body></html>
+</script><script>
+/* V-018/V-025: satu alur gulir. Saat tertanam di portal (asal sama), tinggi bingkai mengikuti isi sehingga hanya
+   halaman portal yang bergulir. Portal mengirim posisi bingkai terhadap header; toolbar, daftar bagian dan dialog
+   diletakkan di bawah header portal. Tinggi tidak bergantung pada tinggi bingkai sendiri (tanpa 100vh), jadi tidak
+   ada siklus ukur ulang. Mode berdiri sendiri tidak berubah. */
+(()=>{let emb=false;try{emb=window.self!==window.top&&window.parent.location.origin===location.origin}catch(e){emb=false}
+if(!emb)return;
+const B=document.body,R=document.documentElement,stage=document.getElementById('stage'),bar=document.getElementById('bar'),rail=document.getElementById('rail');
+if(!stage||!bar)return;
+B.classList.add('tinggi-auto');
+const st=document.createElement('style');st.textContent=`
+html,body{height:auto!important;min-height:0!important;overflow:visible!important}
+.tinggi-auto #bar{position:relative!important;top:0!important;transform:translateY(var(--ak-bar,0px));z-index:12}
+.tinggi-auto #rail{top:0!important;bottom:auto!important;height:var(--ak-vh,100vh)!important;max-height:var(--ak-vh,100vh);transform:translateY(var(--ak-rail,0px))}
+@media (min-width:1100px){.embed.tinggi-auto #rail{position:absolute!important;float:none!important;left:0}.embed.tinggi-auto #stage{margin-left:min(27%,340px)!important}.embed.tinggi-auto.fokus #stage{margin-left:0!important}}
+.tinggi-auto dialog{inset:auto 0 auto 0!important;top:calc(var(--ak-geser,0px) + 16px)!important;margin:0 auto!important;max-height:calc(var(--ak-vh,90vh) - 32px)!important}
+.tinggi-auto dialog.view{height:calc(var(--ak-vh,90vh) - 32px)!important}
+.tinggi-auto #shade{position:absolute;top:var(--ak-geser,0px);height:var(--ak-vh,100vh)}`;
+document.head.append(st);
+let geser=0,vh=innerHeight,kirimH=0;
+const atur=()=>{const sh=stage.offsetHeight,bh=bar.offsetHeight;
+ R.style.setProperty('--ak-geser',geser+'px');R.style.setProperty('--ak-vh',vh+'px');
+ R.style.setProperty('--ak-bar',Math.max(0,Math.min(geser,sh-bh-8))+'px');
+ R.style.setProperty('--ak-rail',Math.max(0,Math.min(geser,Math.max(0,sh-vh)))+'px')};
+const lapor=()=>{const h=Math.max(480,Math.ceil(stage.getBoundingClientRect().height));if(Math.abs(h-kirimH)<2)return;kirimH=h;window.parent.postMessage({ak:'lk-tinggi',h},location.origin);atur()};
+if(typeof ResizeObserver==='function')new ResizeObserver(lapor).observe(stage);else setInterval(lapor,800);
+addEventListener('load',lapor);document.fonts&&document.fonts.ready.then(lapor);
+addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==window.parent||!e.data||e.data.ak!=='lk-viewport')return;geser=Math.max(0,+e.data.geser||0);vh=Math.max(240,+e.data.vh||innerHeight);atur()});
+/* Pindah bagian: showPage memanggil scrollTo(0,0). Di bingkai setinggi isi, permintaan itu diteruskan ke portal. */
+const asli=window.scrollTo.bind(window);
+window.scrollTo=function(x,y){const yy=typeof x==='object'&&x?x.top:y;if(!yy){window.parent.postMessage({ak:'lk-ke-atas'},location.origin);return}asli.apply(window,arguments)};
+/* V-021: warna tema portal diteruskan ke editor (hanya tampilan; dokumen cetak dan ekspor memakai gaya sendiri). */
+const tst=document.createElement('style');tst.id='ak-tema';document.head.append(tst);
+addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==window.parent||!e.data||e.data.ak!=='lk-tema')return;const t=e.data.tema;
+ if(!t||!/^#[0-9a-f]{3,8}$|^rgb/i.test(String(t.primer||''))){tst.textContent='';return}
+ const ok=v=>/^(#[0-9a-f]{3,8}|rgba?\([0-9., %]+\))$/i.test(String(v||'').trim())?String(v).trim():'';
+ const p=ok(t.primer),tk=ok(t.teks)||'#fff',aks=ok(t.aksen)||p;
+ tst.textContent=`:root{--red:${p};--blue:${p};--ak-t-primer:${p};--ak-t-teks:${tk};--ak-t-aksen:${aks}}
+ #bar #home3.active,#rail #send4,#bar button.primary,button.primary,.gold{background:var(--ak-t-primer)!important;color:var(--ak-t-teks)!important;border-color:var(--ak-t-primer)!important}
+ #index button[aria-current],#index button:hover{background:color-mix(in srgb,var(--ak-t-primer) 12%,#fff)!important;color:var(--ak-t-primer)!important}
+ .ico{color:inherit}#index button[aria-current] .ico{color:var(--ak-t-primer)}
+ .banner{background:linear-gradient(115deg,color-mix(in srgb,var(--ak-t-primer) 80%,#000),var(--ak-t-primer) 60%,var(--ak-t-aksen))!important}
+ .guide,.msg.info,.e1-tunggu{border-color:color-mix(in srgb,var(--ak-t-primer) 30%,#fff)}`});
+window.parent.postMessage({ak:'lk-siap'},location.origin);lapor();
+})();
+</script>
+</body></html>

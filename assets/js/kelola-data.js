@@ -128,8 +128,10 @@
     const bReset = tombol('Reset'); bReset.id = 'kd-master-reset';
     bar.append(cari, sSt, sTi, sDa, lPer, bReset);
     const info = el('p', 'kd-ket'); info.setAttribute('aria-live', 'polite');
-    const t = tabel(['Kode', 'Nama Akun', 'Status', 'Tindakan', 'Daduk', 'Instruksi untuk Satker', 'Berlaku', 'Aksi']);
-    t.w.classList.add('kd-master-tabel');
+    /* V-013: lima kolom. Status menjadi penanda di bawah nama akun; masa berlaku ada di Riwayat dan dialog Ubah. */
+    const t = tabel(['Akun', 'Tindakan', 'Daduk', 'Instruksi untuk Satker', 'Aksi']);
+    t.w.classList.add('kd-master-tabel', 'kd-master-5');
+    [...t.w.querySelectorAll('th')].forEach((th, i) => { th.style.width = ['23%', '16%', '11%', '37%', '13%'][i]; if (i === 4) th.classList.add('ak-kolom-aksi'); });
     const gambarTabel = () => {
       const qv = mst.q.trim().toLowerCase(), hari = mst.periode ? mst.periode + '-01' : null;
       const sumber = hari ? [...terbaru.keys()].map((k) => versiPada(k, hari)).filter(Boolean) : semua;
@@ -141,12 +143,14 @@
       isiBaris(t.tb, rows.map((m) => {
         const k = kond(m), nm = k.nama_sumber || '–';
         const aksi = window.AK.deretAksi(
-          window.AK.tombolIkon('pensil', 'Ubah aturan', () => bukaUbah(m.kode_akun), { objek: m.kode_akun, utama: true }),
+          window.AK.tombolIkon('pensil', 'Ubah aturan', () => bukaUbah(m.kode_akun), { objek: m.kode_akun }),
           window.AK.tombolIkon('riwayat', 'Riwayat versi', () => bukaRiwayatAturan(m.kode_akun), { objek: m.kode_akun }),
           window.AK.tombolIkon('aktif', m.status === 'nonaktif' ? 'Aktifkan' : 'Nonaktifkan', () => bukaUbah(m.kode_akun, { status: m.status === 'nonaktif' ? 'aktif' : 'nonaktif' }), { objek: m.kode_akun }));
-        return [el('b', '', m.kode_akun + (m.konflik ? ' ⚑' : '')), nm, LABEL_ST[m.status] || m.status, window.AK.badgeTindakan(k.tindakan || (m.status === 'nonaktif' ? 'Tidak terbit' : '—')), m.status === 'nonaktif' ? window.AK.badgeDaduk('—') : window.AK.badgeDaduk(k.daduk, k.syarat_daduk),
-          m.status === 'aktif' || m.status === 'khusus' ? (m.instruksi || '–') : '–', berlakuTeks(m), aksi];
-      }), sumber.length ? 'Tidak ada kode yang cocok dengan saringan.' : 'Belum ada aturan.', 8);
+        const akun = el('div', 'kd-akun-sel'); akun.append(el('b', 'kd-akun-kode', m.kode_akun + (m.konflik ? ' ⚑' : '')), el('span', 'kd-akun-nama', nm));
+        const st = el('span', 'ak-status-jenis kd-st-' + m.status, LABEL_ST[m.status] || m.status); st.title = berlakuTeks(m); akun.append(st);
+        return [akun, window.AK.badgeTindakan(k.tindakan || (m.status === 'nonaktif' ? 'Tidak terbit' : '—')), m.status === 'nonaktif' ? window.AK.badgeDaduk('—') : window.AK.badgeDaduk(k.daduk, k.syarat_daduk),
+          m.status === 'aktif' || m.status === 'khusus' ? (m.instruksi || '–') : '–', aksi];
+      }), sumber.length ? 'Tidak ada kode yang cocok dengan saringan.' : 'Belum ada aturan.', 5);
     };
     cari.addEventListener('input', () => { mst.q = cari.value; gambarTabel(); });
     sSt.addEventListener('change', () => { mst.status = sSt.value; gambarTabel(); });

@@ -31,7 +31,9 @@ test('L01.1 Satker dan Admin E1 membuka Ikhtisar; satu daftar tanpa tab A–F', 
       'V.A Umum', 'V.B LRA', 'V.C Neraca', 'V.D LO', 'V.E LPE', 'V.F Pengungkapan Lainnya', 'Sampul', 'Sistematika', 'Kata Pengantar', 'Daftar Isi', 'Pernyataan Tanggung Jawab'])
       assert.ok(t.includes(x), x + ' ada di daftar');
     const grup = [...d.querySelectorAll('#index small')].map((s) => s.textContent);
-    assert.deepEqual(JSON.parse(JSON.stringify(grup)), ['PERSIAPAN', 'LAPORAN POKOK', 'CATATAN ATAS LK', 'PELENGKAP', 'PEMERIKSAAN']);
+    // V-023: Persiapan dan Laporan Pokok menjadi grup lipat; grup satu butir memakai judul kecil.
+    assert.deepEqual(JSON.parse(JSON.stringify(grup)), ['CATATAN ATAS LAPORAN KEUANGAN', 'KK TELAAH', 'LAMPIRAN', 'PEMERIKSAAN']);
+    assert.deepEqual([...d.querySelectorAll('#index .grup-h')].map((s) => s.textContent.replace(/[▾▸]/g, '').trim()), ['Persiapan', 'Laporan Pokok']);
     for (const id of ['sampul', 'sistem', 'kp3', 'isi3', 'ptj3']) {
       d.querySelector(`#index [data-to="${id}"]`).click();
       assert.equal(d.querySelector('.sheet:not(.off)').id, id, 'halaman awal ' + id + ' terbuka sendiri');

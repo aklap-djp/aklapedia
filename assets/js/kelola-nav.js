@@ -49,7 +49,8 @@
     const akhir = new Map(); (data || []).forEach((x) => { if (!akhir.has(x.kode)) akhir.set(x.kode, x); });
     const rows = [...akhir.values()];
     const w = el('div', 'mi-tablewrap'), t = el('table', 'mi-table'), th = el('thead'), tr0 = el('tr'), tb = el('tbody');
-    ['Kode', 'Nama', 'Frekuensi', 'Status', 'Berlaku', 'Versi', 'Aksi'].forEach((k) => { const c = el('th', '', k); c.scope = 'col'; tr0.append(c); }); th.append(tr0); t.append(th, tb); w.append(t);
+    /* V-014: empat kolom. Slug, tanggal berlaku dan versi pindah ke Riwayat dan dialog Ubah. */
+    ['Jenis Telaah', 'Frekuensi', 'Status', 'Aksi'].forEach((k) => { const c = el('th', k === 'Aksi' ? 'ak-kolom-aksi' : '', k); c.scope = 'col'; tr0.append(c); }); th.append(tr0); t.append(th, tb); w.append(t);
     rows.forEach((x) => {
       const tr = el('tr');
       const aksi = AK.deretAksi ? AK.deretAksi([
@@ -57,8 +58,11 @@
         AK.tombolIkon('riwayat', 'Riwayat', () => riwayat(x.kode, data), { objek: x.nama }),
         AK.tombolIkon('aktif', x.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan', () => ubah({ ...x, status: x.status === 'aktif' ? 'nonaktif' : 'aktif' }, rows, true), { objek: x.nama })
       ]) : el('span');
-      const st = el('span', 'mi-lencana ' + (x.status === 'aktif' ? 'ak-frek-bln' : 'ak-frek-lain'), x.status === 'aktif' ? 'Aktif' : 'Nonaktif');
-      [x.kode, x.nama, AK.selJenis ? AK.selJenis(NAMA_FREK[x.frekuensi] || x.frekuensi, x.frekuensi) : x.frekuensi, st, `${tglD(x.berlaku_mulai)}${x.berlaku_sampai ? ' s.d. ' + tglD(x.berlaku_sampai) : ''}`, 'v' + x.versi, aksi]
+      const st = el('span', 'ak-status-jenis ' + (x.status === 'aktif' ? 'ak-status-aktif' : 'ak-status-nonaktif'), x.status === 'aktif' ? 'Aktif' : 'Nonaktif');
+      const nm = el('b', 'ak-jenis-nama', x.nama); nm.title = `${x.kode} · v${x.versi} · berlaku ${tglD(x.berlaku_mulai)}${x.berlaku_sampai ? ' s.d. ' + tglD(x.berlaku_sampai) : ''}`;
+      const fr = el('span', 'ak-frek ak-frek-' + ({ Bulanan: 'bln', Triwulanan: 'tw', Tahunan: 'thn' }[x.frekuensi] || 'lain'), x.frekuensi);
+      tr.dataset.id = x.kode;
+      [nm, fr, st, aksi]
         .forEach((v) => { const td = el('td'); if (v instanceof Node) td.append(v); else td.textContent = v; tr.append(td); });
       tb.append(tr);
     });
@@ -110,12 +114,40 @@
   const panel = () => [...hal.querySelectorAll('#kd > *, #kd-khusus > *')].filter((n) => n.nodeType === 1 && n !== nav);
   const belumSimpan = () => { try { return (window.AK_KELOLA && window.AK_KELOLA.belumSimpan && window.AK_KELOLA.belumSimpan()) || false; } catch (e) { return false; } };
   let aktif = null;
+  /* V-015: tiga subtab mendatar di dalam Pengaturan. Satu panel aktif; pilihan tersimpan di alamat (param kda)
+     sehingga Muat ulang, Kembali dan Maju bekerja. Panel lain hanya disembunyikan, jadi filter dan draf tetap ada. */
+  const SUB = [['master', 'Master Instruksi', 'kd-master'], ['jenis', 'Master Jenis Telaah', 'kd-jenis'], ['uybdt', 'Pengaturan UYBDT', 'kh-uy-param']];
+  const subBar = el('div', 'kd-subtab'); subBar.setAttribute('role', 'tablist'); subBar.setAttribute('aria-label', 'Pengaturan'); subBar.dataset.kdPanel = 'atur';
+  const subBtn = new Map(); let subAktif = 'master';
+  SUB.forEach(([id, label]) => {
+    const b = el('button', 'kd-subtab-btn', label); b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'kd-sub-' + id; b.dataset.sub = id;
+    b.addEventListener('click', () => pilihSub(id, true));
+    b.addEventListener('keydown', (e) => {
+      const ix = SUB.findIndex((m) => m[0] === id);
+      const ke = e.key === 'ArrowRight' ? ix + 1 : e.key === 'ArrowLeft' ? ix - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? SUB.length - 1 : null;
+      if (ke == null) return; e.preventDefault(); const m = SUB[(ke + SUB.length) % SUB.length]; subBtn.get(m[0]).focus(); pilihSub(m[0], true);
+    });
+    subBtn.set(id, b); subBar.append(b);
+  });
+  const subDari = (n) => { const s = SUB.find((m) => m[2] === n.id); return s ? s[0] : null; };
+  const terapSub = () => {
+    if (aktif !== 'atur') return;
+    panel().forEach((n) => { if ((n.dataset.kdPanel || 'impor') !== 'atur' || n === subBar) return; const s = subDari(n); n.hidden = s ? s !== subAktif : false; });
+    subBtn.forEach((b, k) => { b.setAttribute('aria-selected', String(k === subAktif)); b.tabIndex = k === subAktif ? 0 : -1; b.setAttribute('aria-controls', (SUB.find((m) => m[0] === k) || [])[2] || ''); });
+  };
+  function pilihSub(id, dariKlik) {
+    if (!SUB.some((m) => m[0] === id)) id = 'master';
+    subAktif = id; terapSub();
+    if (dariKlik && window.dash) window.dash.setParams({ kda: id === 'master' ? null : id });
+  }
   const pilih = (id, dariKlik) => {
     if (!MENU.some((m) => m[0] === id)) id = 'impor';
     if (dariKlik && aktif && aktif !== id && belumSimpan() && !confirm('Ada berkas yang belum disimpan. Pindah submenu tetap menyimpan pilihan berkas di sesi ini. Lanjutkan?')) return;
     aktif = id;
     if (kd && !kJenis.isConnected) { kd.append(kJenis); gambarJenis(); }
+    if (kd && !subBar.isConnected) { const m = document.getElementById('kd-master'); if (m) kd.insertBefore(subBar, m); else kd.append(subBar); }
     panel().forEach((n) => { const p = n.dataset.kdPanel || 'impor'; n.hidden = p !== 'semua' && p !== id; });
+    if (id === 'atur') { const pp = window.dash && window.dash.params ? window.dash.params() : {}; subAktif = SUB.some((m) => m[0] === pp.kda) ? pp.kda : 'master'; terapSub(); }
     tombol.forEach((b, k) => { b.setAttribute('aria-selected', String(k === id)); b.tabIndex = k === id ? 0 : -1; b.classList.toggle('aktif', k === id); });
     if (dariKlik && window.dash) window.dash.setParams({ kd: id === 'impor' ? null : id });
   };
@@ -123,7 +155,7 @@
   window.addEventListener('hashchange', dariAlamat);
   new MutationObserver(dariAlamat).observe(hal, { attributes: true, attributeFilter: ['hidden'] });
   /* Panel baru yang dipasang belakangan (setelah data dimuat) ikut disembunyikan sesuai submenu aktif. */
-  ['kd', 'kd-khusus'].forEach((id) => { const n = document.getElementById(id); if (n) new MutationObserver(() => { if (aktif) panel().forEach((x) => { const p = x.dataset.kdPanel || 'impor'; x.hidden = p !== 'semua' && p !== aktif; }); }).observe(n, { childList: true }); });
+  ['kd', 'kd-khusus'].forEach((id) => { const n = document.getElementById(id); if (n) new MutationObserver(() => { if (aktif) { panel().forEach((x) => { const p = x.dataset.kdPanel || 'impor'; x.hidden = p !== 'semua' && p !== aktif; }); terapSub(); } }).observe(n, { childList: true }); });
   window.dash && window.dash.onData(dariAlamat);
   dariAlamat();
   window.AK_KELOLA_NAV = { pilih };

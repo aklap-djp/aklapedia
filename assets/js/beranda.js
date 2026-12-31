@@ -107,11 +107,13 @@
  const stat=(kode,label,n,ket)=>{
   const b=el('button','z-stat');b.type='button';
   /* IV-001: satu label utuh di kanan angka; nilai gagal muat tampil "Belum tersedia", nol redup tetapi terbaca. */
-  const angka=el('span','z-stat-n',n==null?'–':fmt(n)),teks=el('span','z-stat-l',label);
+  const angka=el('span','z-stat-n',n==null?'–':fmt(n)),teks=el('span','z-stat-l',label); /* V-002: angka di atas label (CSS) */
   if(n==null){const k=el('span','z-stat-ket',' · Belum tersedia');k.style.fontWeight='500';teks.append(k)}
   b.append(angka,teks);
-  if(n==null||n===0){b.disabled=true;b.title=ket;b.setAttribute('aria-label',`${label}: ${ket}`)}
-  else{b.setAttribute('aria-label',`${fmt(n)} baris ${label.toLowerCase()}`);b.onclick=()=>{window.dash.setParams({tl:kode,satker:(window.AK.satkerTunggal()||{}).kode_satker||null,jenis:null,saring:null});window.miKe('hal-satker')}}
+  /* V-002: nol tetap dapat dipilih dan tampil lebih tenang; hanya data yang gagal dimuat yang nonaktif. */
+  if(n===0){b.dataset.nol='1';b.title=ket}
+  if(n==null){b.disabled=true;b.title=ket;b.setAttribute('aria-label',`${label}: ${ket}`)}
+  else{b.setAttribute('aria-label',`${label}: ${fmt(n)} baris`);b.onclick=()=>{window.dash.setParams({tl:kode,satker:(window.AK.satkerTunggal()||{}).kode_satker||null,jenis:null,saring:null});window.miKe('hal-satker')}}
   if(n!=null&&!b.disabled)b.dataset.tl=kode;
   return b;
  };

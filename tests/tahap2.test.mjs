@@ -30,7 +30,8 @@ test('H01 Beranda satker: identitas, tiga angka dengan sasaran berbeda, nol/tanp
   assert.equal(st[0].querySelector('.z-stat-n').textContent, String(rin.length - 1));
   assert.equal(st[1].querySelector('.z-stat-n').textContent, '1');
   // Pengungkapan CaLK: nol tetap terlihat tetapi nonaktif dan dijelaskan (VER-01 aktif di basis data uji).
-  assert.equal(st[2].disabled, true); assert.equal(st[2].querySelector('.z-stat-n').textContent, '0'); assert.match(st[2].getAttribute('aria-label'), /Belum ada transaksi/);
+  // V-002: nol tetap terlihat dan bisa dipilih.
+  assert.equal(st[2].disabled, false); assert.equal(st[2].dataset.nol, '1'); assert.equal(st[2].querySelector('.z-stat-n').textContent, '0'); assert.match(st[2].getAttribute('aria-label'), /: 0 baris/);
   assert.equal(d.getElementById('z-sat'), null, 'panel Satker saya dihapus'); assert.equal(d.getElementById('z-news'), null, 'panel kabar dihapus');
   assert.doesNotMatch(d.getElementById('depan').textContent, /\d+%/, 'tanpa persen fiktif');
   assert.match(d.getElementById('z-draf').textContent, /Susun Laporan Keuangan satuan kerja Anda/); // IV-002

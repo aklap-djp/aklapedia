@@ -72,20 +72,25 @@ html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
 @media(max-width:840px){.z-pair:not(.z-groups){grid-template-columns:minmax(0,1fr)}.z-main{min-height:0}}
 @media(max-width:520px){.z-main-copy,.z-monitor.z-angka-panjang .z-main-copy{width:100%}.z-art,.z-studio .z-art,.z-monitor.z-angka-panjang .z-art{position:static;transform:none;width:44%;max-width:160px;margin:12px 0 0 auto;display:block;order:2}.z-main{display:flex;flex-direction:column}}
 
-/* IV-003: tombol aksi ikon. */
-.ak-aksi-ikon{display:flex;gap:7px;align-items:center;flex-wrap:nowrap}
-.ak-ikon-aksi{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;min-height:36px!important;padding:0;border:1px solid var(--ak-border);border-radius:8px;background:var(--ak-surface-alt);color:var(--ak-blue);cursor:pointer}
-.ak-ikon-aksi::after{content:'';position:absolute;inset:-4px}
-.ak-ikon-aksi:hover{background:var(--ak-pink-soft);color:var(--ak-ink)}
-.ak-ikon-aksi:focus-visible{outline:3px solid var(--ak-gold);outline-offset:2px}
-.ak-ikon-utama{background:var(--ak-pil-on);color:var(--ak-pil-on-teks);border-color:transparent}
-.ak-ikon-utama:hover{background:var(--ak-blue);color:#fff}
-.ak-ikon-bahaya{color:var(--ak-danger)}
+/* IV-003 + V-005: tombol aksi ikon netral seragam (34 px, radius 8, ikon 18, sela 6). Ikon selalu currentColor
+   di atas permukaan normal; tema hanya mengubah warna saat hover/fokus. Spesifisitas dinaikkan supaya aturan tombol
+   umum (primer, sel tabel) tidak menimpa menjadi navy di atas navy atau putih di atas terang. */
+.ak-aksi-ikon{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+button.ak-ikon-aksi,.mi-app button.ak-ikon-aksi{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;min-width:34px;min-height:34px!important;padding:0;border:1px solid var(--ak-border)!important;border-radius:8px;background:var(--ak-surface)!important;color:var(--ak-ink)!important;cursor:pointer;opacity:1;box-shadow:none;transition:background-color .16s,color .16s,border-color .16s}
+button.ak-ikon-aksi svg{width:18px;height:18px;stroke:currentColor;fill:none;opacity:1;flex:none}
+button.ak-ikon-aksi::after{content:'';position:absolute;inset:-4px}
+button.ak-ikon-aksi:hover,.mi-app button.ak-ikon-aksi:hover,button.ak-ikon-aksi:focus-visible{background:var(--ak-blue)!important;border-color:var(--ak-blue)!important;color:var(--ak-surface)!important}
+button.ak-ikon-aksi:focus-visible{outline:3px solid var(--ak-gold);outline-offset:2px}
+button.ak-ikon-aksi.ak-ikon-bahaya{color:var(--ak-danger)!important}
+button.ak-ikon-aksi.ak-ikon-bahaya:hover{background:var(--ak-danger)!important;border-color:var(--ak-danger)!important;color:#fff!important}
+button.ak-ikon-aksi:disabled{opacity:.45;cursor:not-allowed}
+button.ak-ikon-aksi:disabled:hover{background:var(--ak-surface)!important;color:var(--ak-ink)!important;border-color:var(--ak-border)!important}
+@media (prefers-reduced-motion:reduce){button.ak-ikon-aksi{transition:none}}
 .ak-ikon-tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:var(--ak-ink);color:var(--ak-surface);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:30}
 .ak-ikon-aksi:hover .ak-ikon-tip,.ak-ikon-aksi:focus-visible .ak-ikon-tip{opacity:1}
 .mi-tablewrap:has(.ak-aksi-ikon){overflow:visible}
 .mi-table th.ak-kolom-aksi{text-align:left;white-space:nowrap}
-@media(hover:none){.ak-ikon-aksi{width:44px;height:44px}}
+@media(hover:none){button.ak-ikon-aksi{width:44px;height:44px}}
 
 /* IV-043: nama jenis dan badge frekuensi terpisah. */
 .ak-jenis-sel{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
@@ -192,3 +197,8 @@ html.ak-dialog-terbuka,html.ak-dialog-terbuka body{overflow:hidden}
 .ak-e1-simpan.mi-gagal{color:#a8261c}
 @media (max-width:900px){.ak-e1-badan{flex-direction:column}.ak-e1-komentar{position:fixed;right:8px;bottom:8px;z-index:50}}
 .ak-fokus-keluar{position:fixed;top:10px;right:12px;z-index:60}
+
+/* V-014: status jenis telaah sebagai teks yang jelas. */
+.ak-status-jenis{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px}
+.ak-status-jenis::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.ak-status-aktif{color:var(--ak-success,#17663f)}.ak-status-nonaktif{color:var(--ak-muted,#6b7280)}

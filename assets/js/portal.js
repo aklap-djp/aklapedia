@@ -161,7 +161,8 @@
     }
     const judul = document.getElementById('ak-judul');
     if (judul) {
-      const bagian = [m.judul || m.label];
+      /* V-003: nama modul singkat di samping hamburger; judul lengkap tetap di konten. */
+      const bagian = [m.label];
       const banyak = m.anak.filter((a) => !a.sembunyi).length > 1 || (anak && anak.sembunyi);
       if (hal !== 'beranda' && banyak && anak) bagian.push(anak.label);
       if (rinci) bagian.push(rinci);
